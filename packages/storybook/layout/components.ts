@@ -145,8 +145,8 @@ try {
     await j.locator(".pl-activity__col--dashboard > .pl-activity__text").first().evaluate((el) => (el.textContent = "A source with a very long name ".repeat(3)));
     const after = await activity();
     const [time, event, ...rest] = before.cols;
-    if (before.frame !== 960 || before.sideways > 0 || !before.chevronInside || time !== 56 || Math.abs(event! - 370) > 1 || rest.join() !== "128,176,112,64,52" || after.cols.join() !== before.cols.join())
-      problems.push(`[${theme}] the Activity table at 1440 px: ${JSON.stringify({ before, after })}; a 960 px frame, columns 56, 370, 128, 176, 112, 64, 52 that a long value does not move`);
+    if (before.frame !== 960 || before.sideways > 0 || !before.chevronInside || time !== 52 || Math.abs(event! - 386) > 1 || rest.join() !== "128,176,112,64,40" || after.cols.join() !== before.cols.join())
+      problems.push(`[${theme}] the Activity table at 1440 px: ${JSON.stringify({ before, after })}; a 960 px frame, columns 52, 386, 128, 176, 112, 64, 40 that a long value does not move`);
     await j.setViewportSize({ width: 700, height: 900 });
     const narrow = await activity();
     if (narrow.sideways <= 0 || !narrow.chevronInside || narrow.cols[1] !== 240 || (await sideways(j)) > 0) problems.push(`[${theme}] the Activity table at 700 px: ${JSON.stringify(narrow)}; Event 240, the frame scrolls, the chevron stays in it`);
@@ -363,6 +363,12 @@ try {
     if (end.fade !== "none" || !end.note.startsWith("13 rows")) problems.push(`[${theme}] a scrolling table at the end: ${JSON.stringify({ ...end, view: undefined })}`);
     const fits = await state(1);
     if (fits.scrollable || fits.fade !== "none" || !fits.note.startsWith("3 rows")) problems.push(`[${theme}] a table that fits: ${JSON.stringify({ ...fits, view: undefined })}`);
+    // a two-line label breaks at spaces first: the date of a name stays on one line
+    await open(tp, "searchableselect--source-date-name", theme);
+    await tp.locator(".pl-option__body").evaluate((el) => { el.style.flex = "none"; el.style.width = "180px"; });
+    await tp.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const words = await tp.locator(".pl-option__name .pl-cut__word").evaluateAll((els) => els.map((el) => ({ word: el.textContent, lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), top: el.getBoundingClientRect().top })));
+    if (words.some((w) => w.lines !== 1) || new Set(words.map((w) => w.top)).size !== 2) problems.push(`[${theme}] a name with a date breaks inside a word or is not two lines: ${JSON.stringify(words)}`);
     await tp.context().close();
   }
 } finally {

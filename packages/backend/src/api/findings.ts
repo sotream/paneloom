@@ -8,7 +8,7 @@ import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, findDashboard, getSettings, readDocument, sourceOfAuthorized } from "./store.js";
 import { synonymFinding } from "./synonyms.js";
-import { addRecords, auditRule, loadRecords, namedValues, nameTaken, nameTakenError, ruleAudit, ruleName, validValues, RULE_LIMITS, type Move, type RuleRecord } from "./value-rules.js";
+import { addRecords, auditRule, loadRecords, namedValues, nameTaken, nameTakenError, ruleAudit, ruleName, validValues, RECORD_COLUMNS, RULE_LIMITS, type Move, type RuleRecord } from "./value-rules.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid, type Issue } from "./util.js";
 import type { Actor } from "../auth/roles.js";
 
@@ -32,6 +32,8 @@ export type FindingGroup = {
   /** A new-spelling group: the rule the values join. */
   add?: string;
   ruleId?: string;
+  /** Decided together with other groups by one pick: the finding draws no line for it. */
+  bulk?: true;
   /** Added at read time: merged by a rule that another dashboard made. */
   elsewhere?: true;
 };
@@ -163,11 +165,11 @@ function alreadyOpen(d: FindingDetail, open: readonly FindingDetail[]): boolean 
   return pendingValues(d).every((v) => shown.has(v));
 }
 
-/** How many other dashboards of the source have a current version with a widget whose query reads the column (dimension, filter or measure, joined tables included). */
-export async function dashboardsReading(db: Db, sourceId: string, table: string, column: string, exceptId: string): Promise<number> {
+/** How many dashboards of the source, without `exceptId`, have a current version with a widget whose query reads the column (dimension, filter or measure, joined tables included). */
+export async function dashboardsReading(db: Db, sourceId: string, table: string, column: string, exceptId?: string): Promise<number> {
   const { rows } = await db.query<{ document: unknown }>(
-    "SELECT v.document FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version WHERE d.source_id = $1 AND d.id <> $2",
-    [sourceId, exceptId],
+    "SELECT v.document FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version WHERE d.source_id = $1 AND ($2::uuid IS NULL OR d.id <> $2)",
+    [sourceId, exceptId ?? null],
   );
   return rows.filter((r) => {
     let doc: Dashboard;
@@ -369,12 +371,18 @@ async function lookup(deps: ApiDeps, source: SourceRow, items: string[], name: s
   // none of the values is in a text column: it was not a merge, the model answers (and the guard covers its words)
   if (missing.length === items.length) return undefined;
   if (missing.length > 0) return say(missing.map((v) => `I couldn’t find “${v}”.`).join(" "));
+  const rules = (await loadRecords(deps.pool, source.id)).filter((r) => r.kind === "merge");
   const candidates: Candidate[] = [];
   for (const f of found.values()) {
     const per = matches.map((m) => m.find((x) => x.f === f)?.hit ?? []);
     if (per.some((h) => h.length === 0)) continue;
-    const values = [...new Map(per.flat().map((r) => [r.value, r])).values()];
-    if (values.length < 2) continue;
+    const hits = new Map(per.flat().map((r) => [r.value, r]));
+    if (hits.size < 2) continue;
+    // a typed value that a rule holds is the whole merged value: all the rule's spellings (value-merge-chat)
+    for (const rule of rules)
+      if (rule.table_name === f.table && rule.column_name === f.column && rule.values.some((v) => hits.has(v)))
+        for (const v of rule.values) hits.set(v, f.rows.find((r) => r.value === v) ?? { value: v, rows: 0 });
+    const values = [...hits.values()];
     candidates.push({ label: f.column, table: f.table, column: f.column, values, name: name ?? suggestName(values) });
   }
   const dup = (l: string) => candidates.filter((c) => c.label === l).length > 1;
@@ -473,16 +481,17 @@ async function extendRule(c: pg.PoolClient, sourceId: string, table: string, col
   const all = [...rule.values, ...fresh];
   if (!validValues(all)) throw new ApiError(422, "limit_reached", "The limit of value rules is reached.");
   const moves: Move[] = [];
-  for (const o of (await c.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE source_id = $1 AND kind = \'merge\' AND table_name = $2 AND column_name = $3 AND id <> $4', [sourceId, table, column, rule.id])).rows) {
+  for (const o of (await c.query<RuleRecord>(`SELECT ${RECORD_COLUMNS} FROM value_rules WHERE source_id = $1 AND kind = 'merge' AND table_name = $2 AND column_name = $3 AND id <> $4`, [sourceId, table, column, rule.id])).rows) {
     const left = o.values.filter((v) => !fresh.includes(v));
     if (left.length === o.values.length) continue;
-    const { values: _all, ...row } = o;
+    const { values: _all, previous: _undo, ...row } = o;
     void _all;
+    void _undo;
     moves.push({ ruleId: o.id, values: o.values.filter((v) => fresh.includes(v)), ...(left.length === 0 && { deleted: row }) });
     if (left.length === 0) await c.query("DELETE FROM value_rules WHERE id = $1", [o.id]);
-    else await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [o.id, JSON.stringify(left)]);
+    else await c.query('UPDATE value_rules SET "values" = $2, previous = NULL WHERE id = $1', [o.id, JSON.stringify(left)]);
   }
-  await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [rule.id, JSON.stringify(all)]);
+  await c.query('UPDATE value_rules SET "values" = $2, previous = NULL WHERE id = $1', [rule.id, JSON.stringify(all)]);
   return { fresh, moves };
 }
 
@@ -616,6 +625,7 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
             fresh.forEach((p, k) => { next.groups[p.i]!.status = "merged"; next.groups[p.i]!.ruleId = made.ids[k]!; if (p.name !== p.g.name) next.groups[p.i]!.name = p.name; });
             await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.added(detail.column, source.name, count, picked.length, detail.origin === "ai"));
           }
+          if (picked.length > 1) for (const p of picked) next.groups[p.i]!.bulk = true;
           await c.query("UPDATE dashboard_messages SET detail = $2 WHERE id = $1", [msg.id, JSON.stringify(next)]);
           const stored = await append(c, d.id, [user, {
             role: "assistant", text, outcome: "merged", ...(version !== null && { version }),
@@ -653,7 +663,7 @@ export async function undoMerge(c: pg.PoolClient, source: Pick<SourceRow, "id" |
     const d = m.detail;
     for (const a of [d?.added ?? []].flat()) {
       const r = (await c.query<{ values: string[] }>('SELECT "values" FROM value_rules WHERE id = $1 FOR UPDATE', [a.ruleId])).rows[0];
-      if (r) await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [a.ruleId, JSON.stringify(r.values.filter((v) => !a.values.includes(v)))]);
+      if (r) await c.query('UPDATE value_rules SET "values" = $2, previous = NULL WHERE id = $1', [a.ruleId, JSON.stringify(r.values.filter((v) => !a.values.includes(v)))]);
       columns.add(d.column);
     }
     // what the pick took from other rules goes back: to the rule, or to the rule as it was when it was left empty and deleted; never a value another rule holds now
@@ -662,12 +672,12 @@ export async function undoMerge(c: pg.PoolClient, source: Pick<SourceRow, "id" |
       const back = mv.values.filter((v) => !held.has(v));
       if (back.length === 0) continue;
       const r = (await c.query<{ values: string[] }>('SELECT "values" FROM value_rules WHERE id = $1 FOR UPDATE', [mv.ruleId])).rows[0];
-      if (r) await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [mv.ruleId, JSON.stringify([...r.values, ...back])]);
+      if (r) await c.query('UPDATE value_rules SET "values" = $2, previous = NULL WHERE id = $1', [mv.ruleId, JSON.stringify([...r.values, ...back])]);
       else if (mv.deleted) {
         const o = mv.deleted;
         await c.query(
-          'INSERT INTO value_rules (id, source_id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)',
-          [mv.ruleId, source.id, o.kind, o.table_name, o.column_name, o.name, JSON.stringify(back), o.actor_id, o.actor_kind, o.actor_label, o.dashboard_id, o.version, o.created_at],
+          'INSERT INTO value_rules (id, source_id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at, renamed_by_id, renamed_by_kind, renamed_by_label) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)',
+          [mv.ruleId, source.id, o.kind, o.table_name, o.column_name, o.name, JSON.stringify(back), o.actor_id, o.actor_kind, o.actor_label, o.dashboard_id, o.version, o.created_at, o.renamed_by_id, o.renamed_by_kind, o.renamed_by_label],
         );
       }
       columns.add(d.column);

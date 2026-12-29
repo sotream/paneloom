@@ -1,3 +1,4 @@
+import { singularNoun } from "@paneloom/catalog/describe-query";
 import { formatDay, formatDayTime, formatTime, isoDayOf } from "@paneloom/catalog/date-format";
 import { ApiError } from "./api.js";
 import { tooExpensiveSentence, words, type TooExpensive } from "./canvas/error-codes.js";
@@ -60,6 +61,7 @@ export const sourceErrors: Record<string, string> = {
 /** The messages of the forms (form-components): what is wrong and how to fix it, one sentence, no code. */
 export const NAME_EMPTY = "Enter a name for this source.";
 export const NAME_HINT = "Shown in Sources and in the chat.";
+export const UPLOAD_NAME_HINT = "Defaults to the file name.";
 export const TOKEN_NAME_EMPTY = "Enter a name for the token, so you can tell it apart later.";
 export const ROLE_WRITABLE = "This database user can change data. Use a read-only role.";
 export const DETAILS_INVALID = "Some details are not valid. Check the name.";
@@ -320,12 +322,11 @@ export const repeatsNote = (column: string, rows: number, distinct: number) => {
 /** "23 rows have resolution minutes of 0 or less" (avg), "1 row has a negative amount" (sum). */
 export const nonPositiveNote = (count: number, label: string, negativeOnly: boolean) =>
   `${rowsOf(count)} ${has(count)} ${negativeOnly ? `a negative ${label}` : `${label} of 0 or less`}`;
-// ponytail: an English plural rule good enough for table names; a table whose name is no regular plural reads oddly at 1
-// "es" goes only after these; anything else loses just the "s" ("warehouses", "caches")
-const takesEs = /(ss|x|(?<!ca|heada|ni)ch|sh|status|(?<![a-z])bus|bonus|campus|virus)es$/;
-const singular = (noun: string) => (takesEs.test(noun) ? noun.slice(0, -2) : noun.replace(/ies$/, "y").replace(/([^s])s$/, "$1"));
+/** "3 tickets dated after today excluded", "4 values of 99,999 excluded". */
+export const excludedAfterTodayNote = (count: number, noun: string) => `${grouped(count)} ${count === 1 ? singularNoun(noun) : noun} dated after today excluded`;
+export const excludedNinesNote = (count: number, value: number) => `${grouped(count)} ${count === 1 ? "value" : "values"} of ${grouped(value)} excluded`;
 /** "3 tickets are dated after today". */
-export const afterTodayNote = (count: number, noun: string) => (count === 1 ? `1 ${singular(noun)} is dated after today` : `${grouped(count)} ${noun} are dated after today`);
+export const afterTodayNote = (count: number, noun: string) => (count === 1 ? `1 ${singularNoun(noun)} is dated after today` : `${grouped(count)} ${noun} are dated after today`);
 /** "4 values of 99,999 raise the averages" (a sum: "raise the total"). */
 export const ninesNote = (count: number, value: number, agg: "avg" | "sum") =>
   `${grouped(count)} ${count === 1 ? "value" : "values"} of ${grouped(value)} ${count === 1 ? "raises" : "raise"} ${agg === "avg" ? "the averages" : "the total"}`;
@@ -408,6 +409,7 @@ export const START_DESCRIBE_LINE = "Paneloom picks the widgets and shows the que
 export const START_PLACEHOLDER = `${CHAT_NEW_PROMPT}, or type / for ideas`;
 export const START_IDEA_HEADING = "Start from an idea";
 export const START_IDEA_LINE = "Pick one to put it in the Ask AI field, then change it as you like.";
+export const START_WAITING_LINE = "Answer in Ask AI, and your first widget will appear here.";
 export const DASHBOARD_EMPTY = "This dashboard is empty.";
 export const BUILDING_FIRST = "building the first widgets";
 export const CHAT_CHANGED = "The dashboard changed";
@@ -545,6 +547,5 @@ export const SOURCE_SEARCH = "Search sources";
 export const SOURCE_ACTION_UPLOAD = "Upload CSV…";
 /** "A source change in the chat": the button under the latest answer and the line before it. */
 export const SOURCE_CHANGE = "Change source";
-export const sourceLine = (name: string) => `Source: ${name}`;
 export const SOURCE_ACTION_CONNECT = "Connect database…";
 export const sourceNoMatch = (query: string) => `No sources match “${query}”.`;

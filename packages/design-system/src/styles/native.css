@@ -1,0 +1,5 @@
+/* Native controls follow the theme in use, and every scrollbar is thin (as ScrollArea's); an element that hides its own keeps it hidden. Token variables only. */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }

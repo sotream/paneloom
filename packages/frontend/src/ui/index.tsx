@@ -376,6 +376,7 @@ export function Table({
   widths,
   fill,
   wide,
+  minWidth,
 }: {
   caption?: string;
   head: ReactNode[];
@@ -384,17 +385,19 @@ export function Table({
   body?: ReactNode;
   /** The width of each column in px (`pageColumnWidths`); give the same to the tables that line up. Without it the table sizes itself. */
   widths?: number[];
-  /** The index of the one column that takes the spare width (in a frame wider than the table: at least 560 px; with `wide`, the width of the page); with none the spare is shared by all columns. */
+  /** The index of the one column that takes the spare width (in a frame wider than the table: at least 560 px); with none the spare is shared by all columns. */
   fill?: number;
-  /** The table keeps the width of its page (View data: 1200 px) and not the 560 to 960 px of the other page tables. */
+  /** The frame grows to the width of its page (View data: 1200 px) and not only to the 960 px of the other page tables. */
   wide?: boolean;
+  /** With it the table is as wide as `widths` but gives way in a narrower frame, down to this many px (its fill column shrinks). */
+  minWidth?: number;
 }) {
   const total = widths?.reduce((a, b) => a + b, 0);
   return (
     <div className={wide ? "table-wrap pl-table-frame pl-table-frame--wide" : "table-wrap pl-table-frame"}>
       <table
         className={widths ? "page-table" : undefined}
-        style={widths && total !== undefined ? (wide ? { minWidth: total } : { width: total }) : undefined}
+        style={widths && total !== undefined ? { width: total, ...(minWidth !== undefined && { maxWidth: "100%", minWidth }) } : undefined}
       >
         {widths && (
           <colgroup>

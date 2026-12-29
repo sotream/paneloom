@@ -92,3 +92,7 @@ The #1259 note is built by `left-out-rows-notes` and is not changed here.
 3. Activity after `Include again`: "Rows included again by “<column>” (<source>)" (default), or "Row rule removed in …". She did not give the text.
 4. Texts she did not give: the value dialog's title ("4 tickets with first response minutes of 99,999"), the Include again title for a value, one row ("Exclude it?", "it"), "2 others".
 5. Figma not read: what the "Excluded" cell says ("Dated after today" / "99,999" is the default), what "Rows" and "Excluded by" hold ("You" or the name), card spacing and header layout, where the value stands in the header, dialog height and table styling, narrow layout.
+
+## Mockup pass
+
+- Excluded rows 772 px, ghost "Include again", dialog footer Keep secondary / Exclude primary, change line, KPI note on its own line (mockup, owner 29 Dec).

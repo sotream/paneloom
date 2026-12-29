@@ -70,6 +70,7 @@
 .pl-option--two { padding-block: var(--space-2); }
 .pl-option__body { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
 .pl-option__name { max-height: 2lh; color: var(--color-text-default); }
+.pl-cut__word { display: inline-block; max-width: 100%; vertical-align: top; }
 .pl-option__desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-subtle); }
 /* A trigger cut in the middle is one line; a placeholder reads as `text-subtle`. */
 .pl-searchable__text:has(> .pl-cut) { flex: 1 1 0; }

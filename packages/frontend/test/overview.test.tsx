@@ -61,7 +61,7 @@ describe("data overview", () => {
     }
   });
 
-  it("column widths: the tables share them; Sample values fills", async () => {
+  it("column widths: the tables share them; Sample values is as wide as its longest value", async () => {
     const schema = {
       ...SCHEMA,
       tables: [...SCHEMA.tables, { name: "customer_events", kind: "table", columns: [col("customer_lifetime_value_usd_total", "number")] }],
@@ -77,7 +77,25 @@ describe("data overview", () => {
     await screen.findAllByRole("columnheader", { name: "Sample values" });
     const t = screen.getAllByRole("table")[0] as HTMLElement;
     expect(widths(t)[3]).toBe("");
-    expect(t.style.width).toBe("");
+    // as wide as the columns, giving way down to 120 px of samples
+    expect(t.style.maxWidth).toBe("100%");
+    expect(parseInt(t.style.minWidth)).toBeLessThanOrEqual(parseInt(t.style.width));
+  });
+
+  it("Sample values: short samples do not stretch the table past 560 px, long ones have no 280 px cap", async () => {
+    const widthWith = async (samples: string[]) => {
+      const r = renderApp(setup({ ...SCHEMA, tables: [{ name: "leads", kind: "table", columns: [{ ...col("city", "text"), samples }] }] }), { hash: "#/sources/s1" });
+      await r.user.click(await screen.findByRole("switch", { name: "Show sample values" }));
+      await screen.findByRole("columnheader", { name: "Sample values" });
+      const style = (screen.getByRole("table") as HTMLElement).style;
+      const out = [parseInt(style.width), parseInt(style.minWidth)] as const;
+      r.unmount();
+      return out;
+    };
+    expect((await widthWith(["Kyiv", "Lviv"]))[0]).toBe(558);
+    const [width, min] = await widthWith(["x".repeat(40), "y".repeat(40), "z".repeat(40)]);
+    expect(width).toBeGreaterThan(900);
+    expect(min).toBeLessThan(width);
   });
 
   it("sample values: off by default, a request with samples=3 adds the column", async () => {

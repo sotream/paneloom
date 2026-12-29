@@ -1,27 +1,30 @@
 /* ActivityRow, ActivityDay, ActivityTable, ActivityCode (Figma "ActivityRow", kind=header | row). Only token variables;
-   the columns are fixed (activity-log "Fixed columns of the Activity table"): Time 56, By 128, Where 176, Status 112, Took 64, chevron 52 and Event the rest, padding included,
-   so that "Load older events" never moves one. The frame is 960 px; in a narrower window Event shrinks to 240 px (a table of 828 px), then the table scrolls and the chevron stays at the right. */
+   the columns are fixed (activity-log "Fixed columns of the Activity table"): Time 52, By 128, Where 176, Status 112, Took 64, chevron 40 and Event the rest, padding included,
+   so that "Load older events" never moves one. The frame is 960 px; in a narrower window Event shrinks to 240 px (a table of 812 px), then the table scrolls and the chevron stays at the right. */
 
 /* the frame of the wrap is the shared table look (alerts.css) */
 .pl-activity-wrap { width: 100%; }
-/* 828 = the fixed columns (588) and Event's 240 */
-.pl-activity { width: 100%; min-width: 828px; table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
+/* 812 = the fixed columns (572) and Event's 240 */
+.pl-activity { width: 100%; min-width: 812px; table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
 .pl-activity__th { box-sizing: border-box; background: var(--color-surface-sunken); height: 32px; padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
-.pl-activity__cell { box-sizing: border-box; height: 56px; padding: var(--space-3) 0 var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: top; }
+.pl-activity__cell { box-sizing: border-box; height: 56px; padding: calc(var(--space-2) + 2px) 0 calc(var(--space-2) + 2px) var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: top; }
 .pl-activity tr > :first-child { padding-left: var(--space-3); }
 /* the fixed layout takes the widths from the header row; Event has none and takes the rest */
 .pl-activity__col--time, .pl-activity__col--took { white-space: nowrap; }
-.pl-activity__col--time { width: 56px; }
+.pl-activity__col--time { width: 52px; }
+.pl-activity__cell.pl-activity__col--time { color: var(--color-text-muted); }
 .pl-activity__col--by { width: 128px; }
 .pl-activity__col--dashboard { width: 176px; }
 .pl-activity__col--status { width: 112px; }
 .pl-activity__col--took { width: 64px; }
-.pl-activity__col--toggle { position: sticky; right: 0; z-index: 1; width: 52px; padding: var(--space-2) var(--space-2) 0 var(--space-4); }
+.pl-activity__col--toggle { position: sticky; right: 0; z-index: 1; width: 40px; padding: var(--space-1) var(--space-1) 0 var(--space-2); }
 /* pinned over the scrolled columns, so opaque: it follows the row's fill (the header cell keeps its band) */
 .pl-activity__cell.pl-activity__col--toggle { background: var(--color-surface-canvas); }
-.pl-activity__row:hover > .pl-activity__col--toggle, .pl-activity__row[data-open] > .pl-activity__col--toggle { background: var(--color-surface-hover); }
+.pl-activity__row:hover > .pl-activity__col--toggle { background: var(--color-surface-hover); }
+.pl-activity__row[data-open] > .pl-activity__col--toggle { background: var(--color-surface-sunken); }
 .pl-activity__row { cursor: pointer; }
-.pl-activity__row:hover, .pl-activity__row[data-open] { background: var(--color-surface-hover); }
+.pl-activity__row:hover { background: var(--color-surface-hover); }
+.pl-activity__row[data-open] { background: var(--color-surface-sunken); }
 /* the details continue the row: no line between them, the line is under the details */
 .pl-activity__row[data-open] > .pl-activity__cell { border-bottom-color: transparent; }
 .pl-activity__inner { display: flex; flex-direction: column; }
@@ -29,13 +32,15 @@
 .pl-activity__col--event .pl-activity__primary, .pl-activity__col--event .pl-activity__secondary { overflow-wrap: anywhere; }
 /* By, Where and Status: two lines, then "…" (the whole value is in the title) */
 .pl-activity__col--by > .pl-activity__text, .pl-activity__col--dashboard > .pl-activity__text, .pl-activity__col--status > .pl-activity__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.pl-activity__secondary { color: var(--color-text-subtle); }
+.pl-activity__secondary { color: var(--color-text-muted); }
 .pl-activity__text[data-muted] { color: var(--color-text-muted); }
 .pl-activity__text[data-error] { color: var(--color-status-error); }
 .pl-activity__toggle[aria-expanded="true"] .pl-icon { transform: rotate(90deg); }
+/* an open row keeps its chevron quiet: no fill of an expanded button */
+.pl-icon-button.pl-activity__toggle[aria-expanded="true"]:not(:hover) { background: transparent; }
 
-.pl-activity__day th { background: transparent; padding: var(--space-4) 0 var(--space-2) var(--space-3); text-align: start; font-weight: inherit; color: var(--color-text-subtle); }
-.pl-activity__details { background: var(--color-surface-hover); }
+.pl-activity__day th { background: transparent; padding: var(--space-3) 0 var(--space-2) var(--space-3); text-align: start; font-weight: inherit; color: var(--color-text-subtle); }
+.pl-activity__details { background: var(--color-surface-sunken); }
 .pl-activity__details > td { padding: 0 0 var(--space-3); border-bottom: 1px solid var(--color-border-default); }
 /* the lead cell sits under the Time column, so the content starts at the left edge of the Event column, on the text of its name */
 .pl-activity__details > td + td { padding-left: var(--space-4); padding-right: var(--space-2); }

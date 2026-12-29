@@ -20,6 +20,7 @@
 .pl-popover__title, .pl-popover__more, .pl-popover__note { margin: 0; }
 .pl-popover__more { color: var(--color-text-muted); }
 .pl-popover__note { color: var(--color-text-muted); }
+.pl-popover__note a { color: var(--color-text-default); }
 .pl-popover__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .pl-popover__item { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
 .pl-popover__value { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -37,6 +38,11 @@
 .pl-finding__chip { display: inline-flex; align-items: baseline; gap: var(--space-2); box-sizing: border-box; max-width: 100%; padding: 0 var(--space-2); background: var(--color-surface-sunken); border-radius: var(--radius-control); }
 .pl-finding__value { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .pl-finding__count { flex: none; color: var(--color-text-muted); }
+/* a value of a merge (ValueCard): no fill, bordered chips */
+.pl-finding[data-variant="value"] { background: transparent; }
+.pl-finding[data-variant="value"] .pl-finding__title { flex: 1 1 auto; }
+.pl-finding[data-variant="value"] .pl-finding__chips { gap: calc(var(--space-1) + 2px); }
+.pl-finding[data-variant="value"] .pl-finding__chip { gap: calc(var(--space-1) + 2px); padding: 2px var(--space-2); border: 1px solid var(--color-border-default); }
 .pl-finding__left { margin: 0; color: var(--color-text-muted); }
 .pl-finding__note { margin: 0; color: var(--color-text-muted); }
 .pl-finding__top { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
@@ -57,3 +63,7 @@
 .pl-filter > .pl-merged { margin-left: var(--space-2); }
 .pl-filter-menu-item .pl-merged-marker { cursor: inherit; }
 .pl-filter:has(> .pl-merged) { display: inline-flex; align-items: center; }
+.pl-finding__text { margin: 0; color: var(--color-text-muted); }
+/* the card about unusual rows: an 8 px radius, 10 px above and below, 18 px lines */
+.pl-finding[data-variant="rows"] { border-radius: calc(var(--radius-control) * 2); padding-block: calc(var(--space-2) + 2px); }
+.pl-finding[data-variant="rows"] .pl-finding__text, .pl-finding[data-variant="rows"] .pl-finding__rows { line-height: 18px; }

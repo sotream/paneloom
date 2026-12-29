@@ -189,7 +189,7 @@ describe("The Activity list", () => {
     });
   /** Time, Event, By, Where, Status, Took, chevron (padding included). */
   const fixed = (w: number[], event: number, what: string) => {
-    const want = [56, event, 128, 176, 112, 64, 52];
+    const want = [52, event, 128, 176, 112, 64, 40];
     expect(w.length, what).toBe(7);
     w.forEach((x, i) => expect(Math.abs(x - want[i]!), `${what}: column ${i} is ${x}, wanted ${want[i]} (${w})`).toBeLessThanOrEqual(i === 1 ? 3 : 1));
   };
@@ -205,7 +205,7 @@ describe("The Activity list", () => {
       expect(c.frameLeft).toBe(40);
       expect(c.sideways).toBe(0);
       expect(c.chevronRight, "the chevron is in view").toBeLessThanOrEqual(c.frameRight);
-      fixed(c.widths, 370, `${width}`);
+      fixed(c.widths, 386, `${width}`);
       for (const label of ["Event", "Where"]) {
         const b = await page.getByLabel(label, { exact: true }).first().boundingBox();
         expect(Math.round(b.width), label).toBe(200);
@@ -214,13 +214,13 @@ describe("The Activity list", () => {
     }
   });
 
-  it("Event shrinks first (a 900 px frame: about 310, no scroll); at 700 px the table scrolls and the chevron stays pinned and opens its row", async () => {
+  it("Event shrinks first (a 900 px frame: about 326, no scroll); at 700 px the table scrolls and the chevron stays pinned and opens its row", async () => {
     const a = await open("admin", { width: 948 }); // under 1024 px the page padding is 24
     await waitList(a.page);
     const ca = await cols(a.page);
     expect(ca.frame).toBe(900);
     expect(ca.sideways).toBe(0);
-    fixed(ca.widths, 310, "900 px frame");
+    fixed(ca.widths, 326, "900 px frame");
     await a.context.close();
     const { page, context } = await open("admin", { width: 700 });
     await waitList(page);

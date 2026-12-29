@@ -138,6 +138,11 @@
   overflow-x: auto; border: 1px solid var(--color-border-default); border-radius: var(--radius-widget);
 }
 .pl-jobs-wrap > table, .pl-table-frame > table { min-width: 100%; }
+/* the header of a frontend page table: the 32 px band with label text, muted */
+.pl-table-frame th {
+  box-sizing: border-box; height: var(--size-control-m); padding-top: 0; padding-bottom: 0; color: var(--color-text-muted);
+  font-family: var(--typography-label-font-family); font-size: var(--typography-label-font-size); font-weight: var(--typography-label-font-weight); line-height: var(--typography-label-line-height);
+}
 /* A table narrower than the frame's 560 px gives the spare width to the column before ⋯ (Secret in Webhooks): every column has a width of 1 px, which its content (at most 280 px) lifts to its own width,
    and only that column stays auto, so it is the one that takes the rest. The explicit width of the ⋯ column wins (it is a class). Activity has fixed columns (activity.css). */
 :where(.pl-jobs) :is(th, td) { width: 1px; }

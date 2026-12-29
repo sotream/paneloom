@@ -26,11 +26,17 @@ export const breakParts = (text: string): string[] => text.split(/(?<=[_.-])/);
 
 function paint(el: HTMLElement, text: string, breaks: boolean) {
   if (!breaks) return void (el.textContent = text);
-  const nodes: Node[] = [];
-  for (const [i, part] of breakParts(text).entries()) {
-    if (i > 0) nodes.push(document.createElement("wbr"));
-    nodes.push(document.createTextNode(part));
-  }
+  // each word is its own inline block (`.pl-cut__word`): a line breaks at a space first, and inside a word only when the word is longer than the line
+  const nodes = text.split(/(\s+)/).map((word, n) => {
+    if (n % 2 === 1 || word === "") return document.createTextNode(word);
+    const span = document.createElement("span");
+    span.className = "pl-cut__word";
+    for (const [i, part] of breakParts(word).entries()) {
+      if (i > 0) span.append(document.createElement("wbr"));
+      span.append(part);
+    }
+    return span;
+  });
   el.replaceChildren(...nodes);
 }
 

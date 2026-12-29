@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState, type ReactNode } from "react";
 import { ForcedStates } from "./forced.js";
 import { Stack } from "./frame.js";
-import { IdeasMenu, type IdeaRow, type IdeasSection, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatRemoveRow, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, ChevronRightIcon, FindingActions, FindingCard, FindingLine, FindingSummary, MessageBox, PencilIcon, ScopeChip, SparklesIcon, differenceNote } from "@paneloom/design-system";
+import { IdeasMenu, type IdeaRow, type IdeasSection, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatRemoveRow, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, ChevronRightIcon, FindingActions, FindingCard, FindingLine, FindingSummary, RowFindingCard, ValueCard, MessageBox, PencilIcon, ScopeChip, SparklesIcon, differenceNote } from "@paneloom/design-system";
 
 const meta = { title: "Product/Chat", id: "chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
 export default meta;
@@ -92,20 +92,20 @@ export const ClarifyLongOption: Story = {
 
 const ChangeSource = () => <SearchableSelect label="Data source" options={[{ value: "a", label: "Shop" }]} value="a" onChange={() => {}} searchLabel="Search sources" noMatch="No sources" trigger="button" triggerName="Change source" valueText={() => "Change source"} />;
 
-/** The line under the latest answer: "Source: <name>" (cut in the middle when it does not fit) and the ghost `s` button "Change source" (the select with `trigger="button"`). */
+/** The row under the latest answer: the ghost `s` button "Change source" with its chevron (the select with `trigger="button"`). */
 export const SourceLine: Story = {
   render: () => (
     <div style={{ width: 340, padding: "var(--space-4)" }}>
       <ChatMessage from="assistant">
         <span>There is no such data in this source.</span>
-        <ChatSourceLine text="Source: Shop" title="Shop">
+        <ChatSourceLine>
           <ChangeSource />
         </ChatSourceLine>
       </ChatMessage>
       <ChatMessage from="assistant">
         <span>Which one did you mean?</span>
         <ChatOptions options={["city", "channel"]} onPick={() => {}} />
-        <ChatSourceLine text="Source: quarterly_revenue_export_all_regions_final_reviewed_by_finance_2024-Q3_v12.csv" title="quarterly_revenue_export_all_regions_final_reviewed_by_finance_2024-Q3_v12.csv">
+        <ChatSourceLine>
           <ChangeSource />
         </ChatSourceLine>
       </ChatMessage>
@@ -290,6 +290,27 @@ export const Finding: Story = {
       </FindingCard>
     </ChatMessage>,
   ),
+};
+
+/** A finding about unusual rows: the question, then the card with a sentence and three actions. */
+export const FindingRows: Story = {
+  render: () => panel(
+    <ChatMessage from="assistant">
+      <span>3 tickets are dated 5–7 Jan 2027. Exclude them?</span>
+      <RowFindingCard title="After today" rows="3 of 8,978 rows" text="Excluding them changes the numbers in this dashboard and 1 other. The rows stay in your file, so you can include them again.">
+        <FindingActions>
+          <Button variant="ghost" size="s">Show rows</Button>
+          <Button variant="ghost" size="s">Keep</Button>
+          <Button variant="secondary" size="s">Exclude</Button>
+        </FindingActions>
+      </RowFindingCard>
+    </ChatMessage>,
+  ),
+};
+
+/** One value of a merge, step 2 of "Merge with…" on the Value rules page. */
+export const MergeValue: Story = {
+  render: () => <ValueCard name="Kyiv" rows={rowsText(11)} spellings={KYIV} />,
 };
 
 /** A suggestion of a model (value-synonyms): the same card and buttons, the note line says it is a judgement (for review by the designer). */

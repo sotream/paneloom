@@ -39,7 +39,7 @@ The toolbar row SHALL hold two `Select`s, each 200 px wide (the second is the de
 
 ### Requirement: The Activity list
 
-The list SHALL be a table of `ActivityRow`s (`kind=header`, then `kind=row`): the columns Time, Event, By, Dashboard, Status, Took and the chevron. Event SHALL be 400 px wide, and text longer than that wraps (`page-table-widths`); Time, By, Dashboard, Status and Took SHALL be as wide as their longest value, header included, within the min and max of `page-table-widths`, and the table SHALL be as wide as its columns and not stretch to the content width. Text that is wider than its column wraps and is not cut with an ellipsis, and a row is 56 px high at least and grows with its wrapped lines. Every cell of a row SHALL start on the line of the event's name, aligned to the top of the row and not to its middle, so that Time, By, Dashboard, Status, Took and the chevron are level with the name. The header row and the day rows ("Today", "Yesterday", the date) SHALL have no fill. The chevron SHALL point right when the row is closed and down when it is open, as `Disclosure` does (`alert-components`). The header labels SHALL be "Time", "Event", "By", "Dashboard", "Status" and "Took". The entries of `GET /api/v1/runs` SHALL be listed newest first and grouped by the day of `at` in the viewer's time zone under "Today", "Yesterday", then the short date ("Nov 25"). The list SHALL read 50 entries a page. While `next` is not `null`, a secondary `s` button "Load older events" SHALL be under the list and read the next page with `before=<next>` and the same filters. A failed read SHALL show a `Notice` error "The activity could not be loaded." with "Try again". The cells:
+The list SHALL be a table of `ActivityRow`s (`kind=header`, then `kind=row`): the columns Time, Event, By, Dashboard, Status, Took and the chevron. Event SHALL be 400 px wide, and text longer than that wraps (`page-table-widths`); Time, By, Dashboard, Status and Took SHALL be as wide as their longest value, header included, within the min and max of `page-table-widths`, and the table SHALL be as wide as its columns and not stretch to the content width. Text that is wider than its column wraps and is not cut with an ellipsis, and a row is 56 px high at least, with 10 px above and below and grows with its wrapped lines. Every cell of a row SHALL start on the line of the event's name, aligned to the top of the row and not to its middle, so that Time, By, Dashboard, Status, Took and the chevron are level with the name. The header row and the day rows ("Today", "Yesterday", the date; `caption`) SHALL have no fill. The Time column is 52 px and `text-muted`, the chevron column 40 px; an open row's chevron has no fill. The chevron SHALL point right when the row is closed and down when it is open, as `Disclosure` does (`alert-components`). The header labels SHALL be "Time", "Event", "By", "Dashboard", "Status" and "Took". The entries of `GET /api/v1/runs` SHALL be listed newest first and grouped by the day of `at` in the viewer's time zone under "Today", "Yesterday", then the short date ("Nov 25"). The list SHALL read 50 entries a page. While `next` is not `null`, a secondary `s` button "Load older events" SHALL be under the list and read the next page with `before=<next>` and the same filters. A failed read SHALL show a `Notice` error "The activity could not be loaded." with "Try again". The cells:
 
 - **Time**: `at` as `HH:mm` (within its day group) in the viewer's time zone, in tabular figures.
 - **Event**: see "The event column".
@@ -101,7 +101,7 @@ The list SHALL be a table of `ActivityRow`s (`kind=header`, then `kind=row`): th
 
 ### Requirement: The event column
 
-Line 1 of the Event cell SHALL be the kind in words: `generate` "Generated", `edit` "Edited", `run` "Query", `delete` "Deleted", `chat` "Chat", `replace` "File replaced", `export` "Exported", `alert` "Alert check", `report` "Report", `notify` "Notification", `job` "Alert or report changed", `access` "Access", `settings` "Settings changed". A kind not in this list SHALL be shown as it is. Line 2, in `label` / `text-subtle`, one line with an ellipsis, SHALL be the entry's `text`, or, when it has none, its `widgetTitle` (`audit-log` "An entry names its widget"), or the dashboard's title, or nothing.
+Line 1 of the Event cell SHALL be the kind in words: `generate` "Generated", `edit` "Edited", `run` "Query", `delete` "Deleted", `chat` "Chat", `replace` "File replaced", `export` "Exported", `alert` "Alert check", `report` "Report", `notify` "Notification", `job` "Alert or report changed", `access` "Access", `settings` "Settings changed". A kind not in this list SHALL be shown as it is. Line 2, in `label` / `text-muted`, one line with an ellipsis, SHALL be the entry's `text`, or, when it has none, its `widgetTitle` (`audit-log` "An entry names its widget"), or the dashboard's title, or nothing.
 
 #### Scenario: Words and the second line
 
@@ -319,12 +319,12 @@ This extends `source-screens` "A source card". For an `admin`, the ⋯ menu of e
 
 ### Requirement: Fixed columns of the Activity table
 
-The Activity columns SHALL have fixed widths, padding included: Time 56 px, By 128, Where 176, Status 112, Took 64, chevron 52; Event takes the rest (about 370 px). This replaces the Event width of 400 px and the content widths of "The Activity list" and of its scenario "Event fills, the rest fits". Loading older events SHALL NOT move a column.
+The Activity columns SHALL have fixed widths, padding included: Time 52 px, By 128, Where 176, Status 112, Took 64, chevron 40; Event takes the rest (about 386 px). This replaces the Event width of 400 px and the content widths of "The Activity list" and of its scenario "Event fills, the rest fits". Loading older events SHALL NOT move a column.
 
 #### Scenario: A wide window
 
 - **GIVEN** an admin in a 1440 px window
-- **THEN** the framed table is 960 px wide with no sideways scroll, Took is whole, the chevron is in view and Event is about 370 px
+- **THEN** the framed table is 960 px wide with no sideways scroll, Took is whole, the chevron is in view and Event is about 386 px
 
 #### Scenario: Older events
 
@@ -342,7 +342,7 @@ A By, Where or Status value wider than its column SHALL wrap to at most two line
 
 ### Requirement: A narrow window
 
-In a window narrower than the table needs, Event SHALL shrink first, down to 240 px (the table is then 828 px plus its frame). Narrower still, the table SHALL scroll sideways inside its frame, and the chevron column, header cell included, SHALL stay pinned at the right edge over the scrolled columns. The page itself SHALL NOT scroll sideways.
+In a window narrower than the table needs, Event SHALL shrink first, down to 240 px (the table is then 812 px plus its frame). Narrower still, the table SHALL scroll sideways inside its frame, and the chevron column, header cell included, SHALL stay pinned at the right edge over the scrolled columns. The page itself SHALL NOT scroll sideways.
 
 #### Scenario: Event shrinks
 

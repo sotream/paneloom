@@ -13,6 +13,7 @@ import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, findDashboard, findSource, getSettings, readDocument, sourceOfAuthorized, UNTITLED_DASHBOARD } from "./store.js";
+import { readRowFindings, rowFindingAfterTurn } from "./row-findings.js";
 import { withPromptRulesOf } from "./value-rules.js";
 import { ApiError, actorOf, bodyObject, invalid, isUuid } from "./util.js";
 
@@ -136,6 +137,13 @@ export function withoutHiddenSpellings<T extends { role: string; text: string; d
   return rows.map((r, i) => {
     const d = code(r);
     if (!d) return r;
+    // a row finding or its result about a column hidden since: no value and no date
+    if (typeof d["test"] === "string" && gone(d["table"], d["column"])) {
+      const column = d["column"] as string;
+      const text = d["action"] === undefined ? `Some rows looked unusual in “${column}”.` : `${d["action"] === "keep" ? "Kept" : "Excluded"} rows by “${column}”.`;
+      const rest = Object.fromEntries(Object.entries(d).filter(([k]) => !["value", "from", "to"].includes(k)));
+      return { ...r, text, detail: rest };
+    }
     if (r.role === "user") {
       const next = rows[i + 1] && code(rows[i + 1]!);
       return next && gone(next["table"], next["column"]) && r.text.startsWith("Add to “") ? { ...r, text: "Add" } : r;
@@ -170,7 +178,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       // the stored assistant turns were written after the model saw the schema: the source grant is needed too (design 4)
       const source = await sourceOfAuthorized(pool, d, "use", req.actor);
       const stored = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq LIMIT ${MAX_MESSAGES}`, [d.id]);
-      const rows = await readFindings(pool, source.id, d.id, stored.rows);
+      const rows = await readRowFindings(deps, source, d, await readFindings(pool, source.id, d.id, stored.rows));
       const widgets = await widgetsOf(pool, d.id, d.document, rows);
       // a code-made message lists raw spellings of a column (a finding's groups, a pick's added and moved values, the candidates of a question): for every caller,
       // a viewer included, they go for a column that is hidden (the Settings list or the default pattern), as in `value-rules`; the rest of the detail stays
@@ -327,8 +335,12 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       const [u, a] = stored!;
       const widgets = await widgetsOf(pool, d.id, result.outcome === "changes" ? result.dashboard : d.document, [u!]);
       // after a turn that ended as changes or a message, a finding of spellings of one value for a column the widgets read (code, no model)
-      const found = result.outcome === "changes" || result.outcome === "message" ? await findingAfterTurn(deps, d, result.outcome === "changes" ? result.dashboard : d.document, source, undefined, { traceId: req.traceId, actor: req.actor }) : undefined;
-      const finding = found && (await readFindings(pool, source.id, d.id, [found]))[0]!;
+      // spellings first; a row finding comes in a turn with no spelling card (`leave-out-chat`)
+      const doc = result.outcome === "changes" ? result.dashboard : d.document;
+      const found = result.outcome === "changes" || result.outcome === "message"
+        ? (await findingAfterTurn(deps, d, doc, source, undefined, { traceId: req.traceId, actor: req.actor })) ?? (await rowFindingAfterTurn(deps, d, doc, source))
+        : undefined;
+      const finding = found && (await readRowFindings(deps, source, { id: d.id, document: doc }, await readFindings(pool, source.id, d.id, [found])))[0]!;
       return {
         ...(finding && { finding: view(finding, req.actor?.id) }),
         status: "ok", outcome: result.outcome, version, user: view(u!, req.actor?.id, widgets.get(u!.id)), assistant: view(a!, req.actor?.id),

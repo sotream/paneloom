@@ -175,7 +175,7 @@ describe("rename-refuses-existing-value", () => {
       const field = row.getByRole("textbox", { name: "Name shown on charts" });
       await field.fill("email");
       await row.getByRole("button", { name: "Save", exact: true }).click();
-      await row.getByText("“email” is already a value here. Choose another name.").waitFor();
+      await row.getByText("“email” is already a value here. Choose another name, or merge them.").waitFor();
       expect(await field.inputValue()).toBe("email");
       await field.fill("emails");
       expect(await row.getByText("is already a value here").count()).toBe(0);

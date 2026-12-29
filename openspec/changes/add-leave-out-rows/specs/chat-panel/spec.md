@@ -39,7 +39,7 @@ The text SHALL be “Excluding them changes the numbers in this dashboard and <k
 
 ### Requirement: The footer of the Show rows dialog
 
-The footer SHALL hold `Keep` and `Exclude`, which do what they do on the card and close the dialog. Close, `Esc` and the scrim change nothing.
+The footer SHALL hold, on one row, the line about the rows at the left and `Keep` (`secondary`) and `Exclude` (`primary`), size `m`, at the right. They do what they do on the card and close the dialog. Close, `Esc` and the scrim change nothing.
 
 #### Scenario: Closed
 

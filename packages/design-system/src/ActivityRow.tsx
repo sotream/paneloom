@@ -76,7 +76,7 @@ export function ActivityRow(p: ActivityRowProps) {
 export function ActivityDay({ children }: { children: ReactNode }) {
   return (
     <tr className="pl-activity__day">
-      <th scope="rowgroup" colSpan={7} className="pl-t-label">{children}</th>
+      <th scope="rowgroup" colSpan={7} className="pl-t-caption">{children}</th>
     </tr>
   );
 }

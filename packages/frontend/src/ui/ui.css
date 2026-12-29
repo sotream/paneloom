@@ -47,7 +47,7 @@ a { color: var(--color-accent-text); }
 @media (max-width: 639px) { .screen--canvas { padding-inline: var(--space-4); } }
 /* list pages: no header; space-7 above a list (the padding above), space-8 above an empty state, --pl-toolbar-gap (space-6) from the toolbar row to the list */
 .screen--list:has(> .pl-empty) { padding-top: var(--space-8); max-width: none; } /* an empty page is centred between the insets, not in the 1200 px of its list */
-.activity-filters { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.activity-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .activity-filters .pl-searchable { width: 200px; }
 .activity-empty { margin: var(--space-4) 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .activity-more { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); }
@@ -82,7 +82,8 @@ a { color: var(--color-accent-text); }
 .tab-intro { margin: 0 0 var(--space-6); }
 /* the toolbar row of a tab is space-3 above its table */
 .screen--tabbed .screen-toolbar { margin-bottom: var(--space-3); }
-.screen h2 { font-size: 1.2rem; }
+/* a heading with a text style class of its own keeps it (a dialog title is an h2 inside the screen) */
+:where(.screen) h2 { font-size: 1.2rem; }
 
 .btn-link-anchor { display: inline-flex; align-items: center; text-decoration: none; color: var(--color-text-default); }
 .btn-link-anchor.pl-button--primary { color: var(--color-text-inverse); }
@@ -130,6 +131,8 @@ table.page-table { table-layout: fixed; }
 .dialog-text p { margin: 0; }
 /* A form inside a dialog: the box's gap spaces the fields, so a field has no margin of its own there, and the statement has none. */
 .pl-dialog .pl-field { margin-bottom: 0; }
+/* the upload dialog's helper lines are label text */
+.pl-dialog[data-type="upload"] .pl-field__line:not(.pl-field__line--error) { font-size: var(--typography-label-font-size); line-height: var(--typography-label-line-height); }
 .pl-dialog pre { margin: 0; }
 /* The Connect form: Host and Port on one row (Port is 96 px, the designer's width); "Advanced" is a native disclosure that holds the rarely used fields. */
 .field-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: var(--space-3); align-items: start; }
@@ -180,6 +183,10 @@ code { font-family: var(--typography-code-font-family); }
    Measured in the Figma frame "Empty canvas - screens (#523)". */
 .start { container: start / inline-size; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: var(--layout-max-readable); margin-inline: auto; }
 .start__art { margin-bottom: var(--space-6); }
+/* while the AI waits: the drawing at its own 432 x 192, lower, space-7 above the line */
+.start--waiting { padding-top: var(--space-8); }
+.start--waiting > .start__art { margin-bottom: var(--space-7); }
+.start--waiting > .start__art > .pl-illustration { width: 432px; }
 .start__art > .pl-illustration { width: 324px; max-width: 100%; }
 .start__art > .pl-illustration svg { width: 100%; height: auto; }
 .start__heading { margin: 0 0 var(--space-2); color: var(--color-text-default); text-align: center; }
@@ -214,7 +221,7 @@ code { font-family: var(--typography-code-font-family); }
 @media (prefers-reduced-motion: reduce) {
   .chat-source { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .chat-source__inner { animation: none; }
-  .chat-source-reserve { display: block; height: 42px; margin-top: -6px; }
+  .chat-source-reserve { display: block; height: 34px; margin-top: -6px; }
 }
 
 /* a button's wait: a ring that turns (the design system has none); still with reduced motion */
@@ -263,7 +270,6 @@ code { font-family: var(--typography-code-font-family); }
 
 /* the plain word "view" after a table name in View data: a fact about the table, not a state */
 .view-mark { color: var(--color-text-subtle); }
-.screen h2.pl-t-heading { font-size: var(--typography-heading-font-size); }
 
 /* The layer of the start-screen motions (`screens/start-motion.ts`): copies of what leaves, laid over the page at the place they were, and the field and the first bubble that travel. */
 .start-ghost { position: fixed; inset: 0; z-index: var(--z-sheet); pointer-events: none; overflow: hidden; }
@@ -285,13 +291,65 @@ code { font-family: var(--typography-code-font-family); }
 }
 
 /* the Value rules list of a source page: one row per rule, its buttons under the spellings; a rule whose column is gone is muted */
+.value-rules, .row-rules { margin-top: var(--space-7); }
+/* "Show sample values" of a source page: body text */
+.screen > .pl-switch-field .pl-switch-field__label { font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); color: var(--color-text-default); }
+.value-rules > h2, .row-rules > h2 { margin: 0 0 var(--space-2); }
+.section-description { margin: 0 0 var(--space-4); color: var(--color-text-muted); }
 .value-rules__column { margin-block-end: var(--space-4); }
-.value-rule[data-inactive] .pl-settings-row__label,
-.value-rule[data-inactive] .pl-settings-row__line { color: var(--color-text-muted); }
-.value-rule__actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
-.value-rule__edit { display: flex; flex-direction: column; gap: var(--space-3); }
-/* View data keeps the width of its page: the frame is as wide as the page (at most 1200 px) and its fill column takes the rest */
-.pl-table-frame--wide { width: 100%; max-width: 100%; }
+.value-rules__column:last-of-type { margin-block-end: 0; }
+/* The table is as wide as its columns (no 560 px frame, no spare to share): the actions sit next to the spellings. Narrow, the columns take what there is and the text wraps. */
+.value-rules .pl-table-frame { width: fit-content; max-width: 100%; min-width: 0; }
+.value-rules .pl-table-frame > table { min-width: 0; }
+/* rows are 41 px: a 28 px button, 6 px above and below, the line */
+.value-rules td { vertical-align: middle; overflow-wrap: anywhere; padding-block: calc(var(--space-2) - 2px); }
+.value-rules td:first-child { overflow-wrap: break-word; }
+.value-rule[data-inactive] td { color: var(--color-text-muted); }
+.value-rule__error { margin: var(--space-1) 0 0; color: var(--color-status-error); }
+/* the line of a refused name is a row of its own, the whole width of the table */
+/* the refusal of a name is one line across the whole row, under its cells */
+.value-rule[data-message] { position: relative; }
+.value-rule[data-message] td { padding-bottom: var(--space-7); }
+.value-rule__message { position: absolute; inset: auto var(--space-3) var(--space-1); margin: 0; color: var(--color-status-error); }
+.value-rule__count { color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
+.value-rule__merged { margin-top: var(--space-1); color: var(--color-text-subtle); }
+/* the row's menu: 190 px, body text, the highlight 4 px inside */
+.value-rule__menu .pl-menu__popover { min-width: 0; width: 190px; }
+.value-rule__menu .pl-menu__list { padding: var(--space-1); }
+.value-rule__menu .pl-menu-item { padding: 0 var(--space-2); border-radius: var(--radius-control); font-weight: var(--typography-body-font-weight); font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); }
+.value-rule__link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+/* the merge dialog stands 200 px from the top, so it does not move between its steps */
+.pl-dialog__scrim:has(.merge-values) { align-items: flex-start; padding-top: min(200px, 20vh); }
+.merge-values__options { padding: var(--space-1); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); }
+.merge-values__options .pl-filter-option { font-size: var(--typography-body-font-size); font-weight: var(--typography-body-font-weight); line-height: var(--typography-body-line-height); }
+.merge-values__options .pl-filter-box { border-radius: var(--radius-control); }
+.merge-values__selected { color: var(--color-text-muted); }
+.merge-values__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-4); overflow-wrap: anywhere; }
+.value-rule__actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: var(--space-1); }
+@media (max-width: 719px) {
+  .value-rules .pl-table-frame, .value-rules .pl-table-frame > table.page-table { width: 100% !important; }
+  .value-rules table.page-table { table-layout: auto; }
+  .value-rules col { width: auto !important; }
+  .value-rules td:first-child > * { min-width: 7rem; }
+}
+/* View data: as wide as its table, at most its page (1200 px) and not 960 */
+.pl-table-frame--wide { max-width: 100%; }
+.page-table .pl-colrow__samples { overflow-wrap: anywhere; }
 .shell-notice { padding: var(--space-4) var(--space-4) 0; max-width: 1400px; width: 100%; margin: 0 auto; }
 /* The scroll to what an answer changed stops below the sticky header (the dashboard page sets its height). */
 .widget, .filter-item { scroll-margin-top: var(--pl-topbar, 0px); }
+.row-rule td { box-sizing: border-box; height: calc(var(--size-control-m) + var(--space-2)); padding-block: var(--space-1); }
+.row-rules .pl-table-frame { width: fit-content; max-width: 100%; }
+.row-rule__rows { font-variant-numeric: tabular-nums; }
+.row-rule__by { color: var(--color-text-muted); }
+.row-rule[data-inactive] td { color: var(--color-text-muted); }
+/* the rows of a finding (`leave-out-chat`): the first column stays while the table scrolls sideways */
+.finding-rows { width: 100%; max-width: 100%; }
+.finding-rows table { border-collapse: separate; border-spacing: 0; min-width: 100%; white-space: nowrap; }
+.finding-rows th, .finding-rows td { padding-inline: var(--space-3); border-bottom: 1px solid var(--color-border-default); text-align: start; }
+.finding-rows td { padding-block: calc(var(--space-2) + 2px); }
+.finding-rows [data-num] { text-align: end; }
+.finding-rows tr > :first-child { position: sticky; left: 0; background: var(--color-surface-sunken); }
+.finding-rows th:first-child { color: var(--color-text-default); }
+.finding-rows tr > :last-child { width: 100%; }
+.finding-rows__note { color: var(--color-text-subtle); }

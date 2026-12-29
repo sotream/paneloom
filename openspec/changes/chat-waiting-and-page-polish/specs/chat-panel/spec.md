@@ -31,3 +31,12 @@ Under the latest answer there SHALL be no "Source: <name>" text: only the button
 
 - **WHEN** the person chooses "CRM"
 - **THEN** the meta line under the title names "CRM" and the chat shows no source name
+
+### Requirement: Escape closes the sheet
+
+Under 1024 px `Escape` pressed in the Ask AI sheet SHALL close it, unless a menu or a dialog takes the key.
+
+#### Scenario: Escape
+
+- **WHEN** the person presses Escape in the message box with no menu open
+- **THEN** the sheet closes

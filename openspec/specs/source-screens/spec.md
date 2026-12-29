@@ -94,7 +94,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 ### Requirement: Upload a CSV
 
-"Upload CSV" SHALL open a `dialog` of that name with a required `FileDrop` "CSV file", a required "Name" (prefilled from the file name, `readable-names`), the currency select "Show money values in", "Upload" and "Cancel". No "Key" field; no `Notice` unless there is an error. The file field hint SHALL be: "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns. Paneloom keeps a copy: later changes to your file won't show here until you replace it."
+"Upload CSV" SHALL open a `dialog` of that name with a required `FileDrop` "File", a required "Name" (prefilled from the file name, `readable-names`; hint "Defaults to the file name."), the currency select "Show money values in", "Upload" and "Cancel". No "Key" field; a `Notice` only for an error. The file field hint SHALL be: "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns. Paneloom keeps a copy: later changes to your file won't show here until you replace it."
 
 #### Scenario: Upload
 

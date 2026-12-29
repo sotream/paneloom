@@ -198,7 +198,7 @@ async function probe(o: { reduced: boolean; locked?: boolean }): Promise<Run> {
               }
               prev = cur;
               const b = ls.find((e) => e.textContent === "probe");
-              const src = ls.find((e) => /^Source: /.test(e.textContent ?? ""));
+              const src = [...document.querySelectorAll("aside button")].find((e) => e.textContent?.trim() === "Change source");
               // the line's box: the smallest box among the text and its ancestors up to the one that also holds the answer text
               let sh = -1;
               if (src) {
@@ -247,14 +247,14 @@ const working = (r: Run) => r.frames.filter((f) => f.working);
 describe("chat-panel: The working row reserves the Source line (#1067)", () => {
   // these fail on a build without the change
   it(
-    "reduced motion: the working row holds one empty aria-hidden box 42 px high",
+    "reduced motion: the working row holds one empty aria-hidden box 34 px high",
     async () => {
       const r = await probe({ reduced: true });
       const w = working(r);
       expect(w.length, "no working frame sampled").toBeGreaterThan(5);
       for (const f of w) {
         expect(f.boxes.length, `boxes at ${f.t} ms`).toBe(1);
-        expect(f.boxes[0]!.h).toBeCloseTo(42, 0);
+        expect(f.boxes[0]!.h).toBeCloseTo(34, 0);
       }
     },
     60_000,
@@ -283,7 +283,7 @@ describe("chat-panel: The working row reserves the Source line (#1067)", () => {
       const r = await probe({ reduced: true });
       const w = working(r);
       const withLine = r.frames.filter((f) => f.sourceH >= 0);
-      expect(withLine.length, "the Source line never appeared").toBeGreaterThan(0);
+      expect(withLine.length, "the Change source row never appeared").toBeGreaterThan(0);
       expect(w[0]!.boxes[0]!.h).toBeGreaterThanOrEqual(withLine[0]!.sourceH);
       const tops = r.frames.filter((f) => f.bubble !== null).map((f) => f.bubble!);
       expect(tops.length).toBeGreaterThan(10);
@@ -317,7 +317,7 @@ describe("chat-panel: The Source line and reduced motion, widened window (#1067)
   it("normal motion keeps the growing line: from height 0 over the reveal duration", async () => {
     const r = await probe({ reduced: false });
     const withLine = r.frames.filter((f) => f.sourceH >= 0);
-    expect(withLine.length, "the Source line never appeared").toBeGreaterThan(0);
+    expect(withLine.length, "the Change source row never appeared").toBeGreaterThan(0);
     expect(withLine[0]!.sourceH).toBeLessThan(40);
     expect(new Set(withLine.map((f) => Math.round(f.sourceH))).size).toBeGreaterThan(3);
   }, 60_000);

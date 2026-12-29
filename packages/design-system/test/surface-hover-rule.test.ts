@@ -11,6 +11,8 @@ describe("No state selector uses surface-sunken", () => {
       .filter((r) => STATE.test(r.selector) && fill(r.body) === "var(--color-surface-sunken)")
       // a read-only field is recessed and has no hover change: its :hover only keeps the recessed fill
       .filter((r) => r.selector !== ".pl-field-native--readonly, .pl-field-native--readonly:hover")
+      // the designer's open Activity row, its details and its chevron are recessed (mockup 1092:4205)
+      .filter((r) => !(r.file === "activity.css" && r.selector.includes(".pl-activity__row[data-open]")))
       .map((r) => `${r.file}: ${r.selector}`);
     expect(bad).toEqual([]);
   });

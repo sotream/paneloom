@@ -1,8 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject, type TextareaHTMLAttributes } from "react";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
-import { MiddleText } from "./MiddleText.js";
-import { ArrowUpIcon, ChartBarIcon, ChartLineIcon, CircleAlertIcon, CloseIcon, FunnelIcon, HashIcon, LayoutGridIcon, LightbulbIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon, Table2Icon, UndoIcon } from "./icons.js";
+import { ArrowUpIcon, ChartBarIcon, ChartLineIcon, CircleAlertIcon, CloseIcon, FunnelIcon, HashIcon, LayoutGridIcon, LightbulbIcon, MergeIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon, Table2Icon, UndoIcon } from "./icons.js";
 
 export type ChatPanelProps = {
   /** The 48 px strip with one icon button; false is the 340 px panel. */
@@ -40,7 +39,17 @@ export function ChatPanel({ collapsed, onCollapsedChange, unread, working, scope
   }
   if (sheet && collapsed) return null;
   return (
-    <aside aria-labelledby={titleId} className="pl-chat" data-collapsed={collapsed ? "true" : "false"} data-sheet={sheet ? "true" : undefined} data-state={state}>
+    <aside
+      aria-labelledby={titleId}
+      className="pl-chat"
+      data-collapsed={collapsed ? "true" : "false"}
+      data-sheet={sheet ? "true" : undefined}
+      data-state={state}
+      // Escape closes the sheet; a menu that took the key, or an open dialog, keeps it
+      onKeyDown={(e) => {
+        if (sheet && e.key === "Escape" && !e.defaultPrevented && !(e.target as HTMLElement).closest(".pl-dialog__scrim")) onCollapsedChange(true);
+      }}
+    >
       {collapsed && (
         <div className="pl-chat__strip">
           <IconButton icon={<SparklesIcon morph={morph} />} aria-label="Open Ask AI" aria-expanded={false} onClick={() => onCollapsedChange(false)} />
@@ -200,7 +209,7 @@ export type ChatChangeRow = {
   title: string;
   /** The action word in lower case ("added", "changed", "removed"); a row of a proposal that is not applied has none. */
   action?: string;
-  /** The widget's catalog component name, or `Several` for a row that stands for more than one widget; it draws the 16 px icon. A row with none keeps an empty slot. */
+  /** The widget's catalog component name, `Several` for a row that stands for more than one widget, or `ValueRule`; it draws the 16 px icon. A row with none keeps an empty slot. */
   type?: string;
   /** Low confidence: the assumption, a second line under the title (the same text as the widget's Hint). */
   assumption?: string;
@@ -215,6 +224,7 @@ const TYPE_ICON: Record<string, (size: number) => ReactNode> = {
   DataTable: (size) => <Table2Icon size={size} />,
   Filter: (size) => <FunnelIcon size={size} />,
   Several: (size) => <LayoutGridIcon size={size} />,
+  ValueRule: (size) => <MergeIcon size={size} />,
 };
 
 /** The icon of a widget's catalog component type (the one place of the map: change rows, the scope chip, a scoped message); nothing for an unknown type. */
@@ -313,16 +323,9 @@ export function ChatOptions({ options, onPick, disabled, onMoreIdeas }: { option
   );
 }
 
-/** The line under the latest answer that names the source ("Source: Shop") with the button that changes it (`children`). The text is cut in the middle when it does not fit; `title` is the whole name. */
-export function ChatSourceLine({ text, title, children }: { text: string; title: string; children?: ReactNode }) {
-  return (
-    <div className="pl-source-line">
-      <span className="pl-source-line__text pl-t-label" title={title}>
-        <MiddleText text={text} oneLine />
-      </span>
-      {children}
-    </div>
-  );
+/** The row under the latest answer that holds the button that changes the source ("Change source", `children`). */
+export function ChatSourceLine({ children }: { children?: ReactNode }) {
+  return <div className="pl-source-line">{children}</div>;
 }
 
 /** The selected widget, above the box: "▤ Sales by category ×". The glyph and the title are one button (`onOpen`: the canvas scrolls to the widget); the × clears it. */

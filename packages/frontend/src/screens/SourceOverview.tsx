@@ -1,12 +1,13 @@
 import { useRef, useState } from "react";
 import { ColumnRow, Identifier, pageColumnWidths, hasInvisibleDifference, spellingText } from "@paneloom/design-system";
+import { RowRules } from "./row-rules-list.js";
 import { ValueRules } from "./value-rules-list.js";
 import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { errorText, readFailures, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
+import { dateLabel, errorText, readFailures, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
 import { sourceMeta } from "../source-meta.js";
-import type { SchemaColumn, SchemaView, SettingsView } from "../types.js";
+import type { SchemaColumn, SchemaView, SettingsView, SourceView } from "../types.js";
 import { Button, Notice, Screen, Skeleton, Switch, Table } from "../ui/index.js";
 import { NotFound } from "./NotFound.js";
 
@@ -14,6 +15,10 @@ const cut = (v: unknown) => {
   const s = String(v);
   return s.length > 40 ? `${s.slice(0, 40)}…` : s;
 };
+
+/** The meta line of the source page: a CSV says it is a file and when it was uploaded. */
+const pageMeta = (s: SourceView): string =>
+  s.type === "csv" ? `${sourceMeta(s).replace(/^CSV/, "CSV file")} · Uploaded ${dateLabel(Date.parse(s.createdAt), Date.now())}` : sourceMeta(s);
 
 /** The sample values of a column: `, ` between them; a value with an invisible difference is in quotes and the monospace style, so `"Kyiv ", kyiv` does not read as a typo. */
 function sampleCells(values: readonly unknown[]) {
@@ -25,6 +30,16 @@ function sampleCells(values: readonly unknown[]) {
     </span>
   ));
 }
+
+/** The text of a Sample values cell as it is drawn, for the column's width. */
+const sampleText = (values: readonly unknown[]) => values.map((v) => (hasInvisibleDifference(String(v)) ? spellingText(cut(v)) : cut(v))).join(", ");
+
+/** The narrowest Sample values gets before the table scrolls inside its frame, and the narrowest frame (560 less its border). */
+const MIN_SAMPLES_WIDTH = 120;
+const MIN_TABLE_WIDTH = 558;
+// the designer's narrowest Column and "Hide from model" columns, each with the 16 px gap after it
+const COLUMN_WIDTH = 160;
+const HIDE_WIDTH = 128;
 
 /** Why a column the built-in pattern hides is hidden (the pattern also catches names like `card_type`). */
 const PATTERN_REASON = "Always hidden: the name looks like a password, token or card number.";
@@ -97,19 +112,26 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
   }
 
   const csv = source.state === "ok" && source.data.type === "csv";
-  // the tables of a source share their column widths, from the longest value across all of them; Samples fills when it is shown
+  // the tables of a source share their column widths, from the longest value across all of them; Sample values is as wide as its longest cell, with no cap
   const columns = shown ? shown.data.tables.flatMap((t) => t.columns) : [];
   const shownSamples = shown?.samples ?? samples;
   const hideHead = admin ? "Hide from model" : "Hidden from model";
   const head = shownSamples ? ["Column", hideHead, "Type", "Sample values"] : ["Column", hideHead, "Type"];
-  const widths = pageColumnWidths(
+  const natural = pageColumnWidths(
     head.map((header, i) => ({
       header,
-      lines: i === 0 ? columns.map((c) => c.name) : i === 1 ? (admin ? [] : ["Always hidden"]) : i === 2 ? columns.map((c) => c.type) : [],
+      lines: i === 0 ? columns.map((c) => c.name) : i === 1 ? (admin ? [] : ["Always hidden"]) : i === 2 ? columns.map((c) => c.type) : columns.map((c) => sampleText(c.samples ?? [])),
       ...(i === 2 && { mono: true }),
-      ...(i === 3 && { fill: true }),
+      // a quoted spelling is set in the mono font
+      ...(i === 3 && { cap: false, mono: columns.some((c) => c.samples?.some((v) => hasInvisibleDifference(String(v)))) }),
     })),
   );
+  natural[0] = Math.max(COLUMN_WIDTH, natural[0]!);
+  natural[1] = Math.max(HIDE_WIDTH, natural[1]!);
+  // with samples the last column takes what the 560 px frame has to spare, and gives way (down to 120 px) when the table is wider than the page
+  const total = natural.reduce((a, b) => a + b, 0);
+  const widths = shownSamples ? [...natural.slice(0, 3), natural[3]! + Math.max(0, MIN_TABLE_WIDTH - total)] : natural;
+  const minWidth = Math.min(total, total - (natural[3] ?? 0) + MIN_SAMPLES_WIDTH);
 
   const row = (table: string, c: SchemaColumn) => {
     const key = `${table}.${c.name}`;
@@ -138,7 +160,7 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
       width="page"
       title={source.state === "ok" ? source.data.name : "Source"}
       back={{ label: "Sources", href: "#/sources" }}
-      {...(source.state === "ok" && { meta: sourceMeta(source.data) })}
+      {...(source.state === "ok" && { meta: pageMeta(source.data) })}
     >
       {/* sample values are raw rows: the server gives them to editors and admins only, and only while "Send sample values" is on */}
       {me?.role !== "viewer" && (
@@ -177,10 +199,11 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
                   {t.kind === "view" && <span className="view-mark">{" view"}</span>}
                 </h2>
               )}
-              <Table caption={csv ? t.name : undefined} head={head} widths={widths} {...(shownSamples ? { fill: 3, wide: true } : { fill: 2 })} body={t.columns.map((c) => row(t.name, c))} />
+              <Table caption={csv ? t.name : undefined} head={head} widths={widths} wide {...(shownSamples ? { fill: 3, minWidth } : { fill: 2 })} body={t.columns.map((c) => row(t.name, c))} />
             </section>
           ))}
           <ValueRules sourceId={sid} csv={csv} focus={rules} />
+          <RowRules sourceId={sid} csv={csv} />
         </>
       )}
     </Screen>

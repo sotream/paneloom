@@ -20,10 +20,11 @@
 .pl-settings-row__segmented { padding-top: var(--space-1); width: 352px; max-width: 100%; }
 
 /* View data and access tokens rows reuse the cells of the list tables (`pl-jobs__cell`); a column row is lower than a job row. */
-.pl-colrow > .pl-jobs__cell { height: auto; padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.pl-colrow > .pl-jobs__cell { height: calc(var(--size-control-m) + var(--space-2)); padding-top: var(--space-1); padding-bottom: var(--space-1); }
 .pl-colrow[data-hidden] .pl-colrow__name { color: var(--color-text-muted); }
 .pl-colrow__type { color: var(--color-text-muted); }
-.pl-colrow__samples { color: var(--color-text-subtle); }
+.pl-colrow > .pl-jobs__cell { padding-left: var(--space-3); }
+.pl-colrow__samples { color: var(--color-text-default); font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); }
 .pl-colrow__tip { display: inline-flex; border-radius: var(--radius-control); }
 .pl-colrow__tip:focus-visible { outline: none; box-shadow: var(--pl-ring, 0 0 0 2px var(--color-text-default)); }
 .pl-colrow--error > .pl-jobs__cell { padding-top: 0; }

@@ -197,7 +197,20 @@ export function periodFilterIndex(query: QuerySpec, baseOnly = false): number {
 const ymd = ymdOf;
 
 /** The table name as a plural noun: underscores become spaces ("support_tickets" is "support tickets"). */
-export const tableNoun = (table: string): string => table.replace(/_/g, " ");
+// a file name's tail ("support_tickets_export") is not part of the noun
+export const tableNoun = (table: string): string => table.replace(/_/g, " ").replace(/(?: (?:data|dataset|table|sheet|export|file|csv|raw|temp|tmp|view))+$/i, "");
+
+// ponytail: an English plural rule good enough for table names; a table whose name is no regular plural reads oddly at 1
+// "es" goes only after these; anything else loses just the "s" ("warehouses", "caches")
+const takesEs = /(ss|x|(?<!ca|heada|ni)ch|sh|status|(?<![a-z])bus|bonus|campus|virus)es$/;
+export const singularNoun = (noun: string): string => (takesEs.test(noun) ? noun.slice(0, -2) : noun.replace(/ies$/, "y").replace(/([^s])s$/, "$1"));
+
+/** The rows of a row finding or rule: "3 tickets dated after today", "4 tickets with first response minutes of 99,999". */
+export function rowsPhrase(table: string, column: string, test: "after_today" | "nines", value: number | null | undefined, count: number): string {
+  const noun = count === 1 ? singularNoun(tableNoun(table)) : tableNoun(table);
+  const which = test === "after_today" ? "dated after today" : `with ${inSentence(humanColumn(column))} of ${Number(value).toLocaleString("en-US")}`;
+  return `${count.toLocaleString("en-US")} ${noun} ${which}`;
+}
 
 /** "1 to 28 Feb 2025", "1 Jan to 28 Feb 2025", "1 Jan 2025 to 28 Feb 2026", or "28 Feb 2025" for one day; text that is not a date is used as written ("x to y"). See `date-formats`. */
 export const shortDateSpan = (from: string, to: string): string => formatRange(from, to, { sentence: true });

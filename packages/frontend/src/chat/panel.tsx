@@ -1,14 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Button, ChatActions, ChatRemoveRow, ChevronRightIcon, CloseIcon, FindingActions, FindingCard, FindingLine, FindingSummary, PencilIcon, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
+import { Button, ChatActions, ChatRemoveRow, ChevronRightIcon, CloseIcon, FindingActions, FindingCard, RowFindingCard, FindingLine, FindingSummary, PencilIcon, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 import { ApiError, nameTakenMessage, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { useValueRules } from "../value-rules.js";
+import { singularNoun, tableNoun } from "@paneloom/catalog/describe-query";
+import { FindingRowsDialog, rowCardText, rowCardTitle } from "./row-finding.js";
 import { layoutOf, nameError, type FindingBlock, type FindingButton } from "./findings.js";
 import { useIdeasMenu } from "./ideas-menu.js";
 import { SourceTrigger } from "./source-picker.js";
-import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_PICK_FAILED, CHAT_PLACEHOLDER, CHAT_PLACEHOLDER_NEW, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, readFailures, serverTokenName, sourceErrors, sourceLine, roomLine } from "../messages.js";
-import type { ChatMessageView, Dashboard, FindingDetailView, SourceView } from "../types.js";
+import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_PICK_FAILED, CHAT_PLACEHOLDER, CHAT_PLACEHOLDER_NEW, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, readFailures, serverTokenName, sourceErrors, roomLine } from "../messages.js";
+import type { ChatMessageView, Dashboard, FindingDetailView, RowFindingDetailView, SourceView } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
 import { VIEWS_HINT, VIEWS_HINT_FROM, asksAboutData, carried, dataIdeas, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
@@ -57,7 +59,7 @@ export interface AskAiProps {
   /** The panel is shown (the layouts of `dashboard-start-screen`); while it is not, the component stays mounted (it loads the conversation) and draws nothing. */
   visible: boolean;
   /** The conversation as the page needs it to choose a layout: whether it is loaded, how many messages it has, whether a turn is on screen (running or failed). */
-  onConversation: (c: { id: string | undefined; settled: boolean; count: number; turn: boolean; /** The panel is an open sheet, over the canvas. */ covering: boolean }) => void;
+  onConversation: (c: { id: string | undefined; settled: boolean; count: number; turn: boolean; /** The latest stored answer is a question still unanswered ("The canvas while the AI waits for an answer"). */ waiting: boolean; /** The panel is an open sheet, over the canvas. */ covering: boolean }) => void;
   /** The first request, sent from the start screen: a new `n` sends `text` at once (the panel opens, expanded or as a sheet, with the message and the running answer). */
   first?: { text: string; n: number; /** An unedited idea from the start screen. */ plain?: boolean } | undefined;
   /** The panel has taken `first`: the page forgets it. */
@@ -97,6 +99,8 @@ export function AskAi(p: AskAiProps) {
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState<{ id: string; index: number; value: string; taken?: string }>();
   const [reviewing, setReviewing] = useState<ReadonlySet<string>>(new Set());
+  // the finding whose rows are shown in the dialog
+  const [showing, setShowing] = useState<ChatMessageView>();
   // the model's provider, from the settings, asked once when a first turn starts: a local one (`ollama`) gets its second working line
   const [provider, setProvider] = useState<string>();
   const asked = useRef(false);
@@ -117,6 +121,8 @@ export function AskAi(p: AskAiProps) {
   const [sourceError, setSourceError] = useState<string>();
   // the server cleared the chat with a source change: the stored messages that were loaded no longer count
   const [cleared, setCleared] = useState(false);
+  // the question whose options a source change removed: it no longer counts as one the AI waits on (until a reload)
+  const [dropped, setDropped] = useState<string>();
   const live = useRef(true);
   // StrictMode mounts, unmounts and mounts again: the flag is set on every mount, not only once
   useEffect(() => {
@@ -175,10 +181,13 @@ export function AskAi(p: AskAiProps) {
   const settled = chat.state !== "loading";
   // the stored messages count from the load itself: `messages` is filled by an effect a render later, and a layout must not flash between the two
   const count = cleared ? messages.length : Math.max(chat.state === "ok" && chat.data ? chat.data.messages.length : 0, messages.length);
+  // the latest stored answer, from the load itself for the same reason as `count`; a running, failed or stopped turn stores none, so the canvas does not flash
+  const lastAnswer = [...(messages.length > 0 || cleared ? messages.map((i) => i.m) : chat.state === "ok" && chat.data ? chat.data.messages : [])].reverse().find((m) => m.role === "assistant");
+  const waiting = lastAnswer?.outcome === "clarify";
   useEffect(() => {
-    p.onConversation({ id, settled, count, turn: turn !== undefined, covering: p.sheet && open });
+    p.onConversation({ id, settled, count, turn: turn !== undefined, waiting, covering: p.sheet && open });
     // the callback is the page's setter
-  }, [id, settled, count, turn !== undefined, p.sheet && open]);
+  }, [id, settled, count, turn !== undefined, p.sheet && open, waiting]);
   // the first request, from the start screen: the panel opens at once with the message and the running answer, and the box takes focus. A layout effect, so the running turn
   // is in the DOM in the same synchronous commit as the panel (the motion of the switch measures it)
   useLayoutEffect(() => {
@@ -213,6 +222,13 @@ export function AskAi(p: AskAiProps) {
   useEffect(() => {
     if (p.sheet && open) box.current?.focus();
   }, [p.sheet, open]);
+  // closing the sheet gives the focus back to the button that opens it
+  const reopen = useRef(false);
+  useEffect(() => {
+    if (open || !reopen.current) return;
+    reopen.current = false;
+    document.querySelector<HTMLElement>(".chat-open")?.focus();
+  }, [open]);
 
   /** A request that did not reach a result goes back into the field, with the cursor at its end, unless the person typed there meanwhile. */
   function putBack(message: string) {
@@ -239,8 +255,6 @@ export function AskAi(p: AskAiProps) {
       asked.current = true;
       api.getSettings().then((s) => live.current && setProvider(s.model.provider), () => { asked.current = false; });
     }
-    // a sheet closes to show the canvas; the first request from the start screen keeps it open (the answer is in it)
-    if (p.sheet && !first) setOpen(false);
     let target = id ? { id, version: base } : undefined;
     // the first request from the start screen goes at once; its answer or its error is shown after the motion of the switch
     const motion = first ? whenMotionDone() : undefined;
@@ -369,9 +383,11 @@ export function AskAi(p: AskAiProps) {
       setText("");
       return;
     }
+    const asked = known.current[known.current.length - 1]?.m;
+    if (asked) setDropped(asked.id);
     // the findings stored before a source change are not open
     setMessages((ms) => ms.map((i, n) => {
-      if (i.m.outcome === "propose_merge") return { ...i, m: { ...i.m, detail: { ...i.m.detail, open: false } } };
+      if (i.m.outcome === "propose_merge" || i.m.outcome === "propose_rows") return { ...i, m: { ...i.m, detail: { ...i.m.detail, open: false } } };
       return n === ms.length - 1 && i.m.detail?.options ? { ...i, m: { ...i.m, detail: { ...i.m.detail, options: [] } } } : i;
     }));
     if (request !== undefined && text.trim() === "") {
@@ -391,6 +407,8 @@ export function AskAi(p: AskAiProps) {
       p.onRecord({ id: r.id, version: r.version, layoutRevision: r.layoutRevision ?? 0, dashboard: r.dashboard });
       // the server deleted the rules of that version: the widgets that read the column run again without them
       if (m.outcome === "merged" && m.detail?.table && m.detail.column) rules.changed(m.detail.table, m.detail.column);
+      // excluded rows count again in every widget of the table
+      if (m.outcome === "rows_decided" && m.detail?.table) rules.changed(m.detail.table, "*");
     } catch {
       setNote(CHAT_UNDO_FAILED);
     }
@@ -430,6 +448,35 @@ export function AskAi(p: AskAiProps) {
         if (taken && name !== undefined) setEditing((x) => (x ? { ...x, taken } : x));
         else setNote(CHAT_PICK_FAILED);
       }
+    }
+    setPicking(false);
+  }
+
+  /** `Keep` or `Exclude` of a row finding, from the card or from the dialog. */
+  async function pickRows(m: ChatMessageView, action: "keep" | "leave_out") {
+    setShowing(undefined);
+    if (!id || picking) return;
+    const table = (m.detail as unknown as RowFindingDetailView).table;
+    setPicking(true);
+    setNote(undefined);
+    try {
+      const r = await api.pickRows(id, { messageId: m.id, action });
+      if (!live.current) return;
+      setMessages((ms) => [...ms.map((i) => (i.m.id === m.id ? { ...i, m: r.finding } : i)), { key: r.user.id, m: r.user, fresh: true }, { key: r.assistant.id, m: r.assistant, fresh: true }]);
+      if (action === "leave_out") {
+        p.onRecord({ id, version: r.version, layoutRevision: 0, dashboard: latest.current.record!.dashboard });
+        rules.changed(table, "*");
+      }
+      // the card's buttons are gone: focus goes on to the message box, not to the page
+      window.setTimeout(() => box.current?.focus(), 0);
+    } catch (e) {
+      if (!live.current) return;
+      if (e instanceof ApiError && e.code === "finding_decided") {
+        const h = await api.getChat(id).catch(() => undefined);
+        if (!live.current) return;
+        if (h) setMessages(h.messages.map((x) => ({ key: x.id, m: x, fresh: false })));
+        rules.changed(table, "*");
+      } else setNote(CHAT_PICK_FAILED);
     }
     setPicking(false);
   }
@@ -486,7 +533,6 @@ export function AskAi(p: AskAiProps) {
   }
 
   // "A source change in the chat": under the latest answer when it is a question or a text, nothing runs, the dashboard never had a widget and there is a source to choose
-  const sourceName = p.sources.find((x) => x.id === p.sourceId)?.name ?? "";
   const showSourceNow = p.editor && !p.sourceLocked && (!!id || !!p.onStore) && p.sources.some((x) => x.id === p.sourceId) && (p.sources.some((x) => x.id !== p.sourceId) || admin);
   const showSource = showSourceNow && !turn && !!id;
   // the line grows in; a log that scrolls stays at its end while it does (frame by frame, so the newest line never steps)
@@ -507,7 +553,7 @@ export function AskAi(p: AskAiProps) {
   const sourceChange = (
     <div className="chat-source" ref={sourceEl}>
       <div className="chat-source__inner">
-      <ChatSourceLine text={sourceLine(sourceName)} title={sourceName}>
+      <ChatSourceLine>
         <SourceTrigger
           sources={p.sources}
           sourceId={p.sourceId}
@@ -567,7 +613,51 @@ export function AskAi(p: AskAiProps) {
     });
   }
 
+  const canDecide = (m: ChatMessageView) => p.editor && !turn && (m.detail as unknown as RowFindingDetailView).open === true;
+  // on the card `Keep` is quiet and `Exclude` secondary; in the rows dialog they are its footer: secondary and primary, 32 px
+  const rowButtons = (m: ChatMessageView, inDialog = false) => (
+    <>
+      <Button variant={inDialog ? "secondary" : "ghost"} size={inDialog ? "m" : "s"} disabled={picking} onClick={() => void pickRows(m, "keep")}>Keep</Button>
+      <Button variant={inDialog ? "primary" : "secondary"} size={inDialog ? "m" : "s"} disabled={picking} onClick={() => void pickRows(m, "leave_out")}>Exclude</Button>
+    </>
+  );
+  const csv = p.sources.find((x) => x.id === p.sourceId)?.type === "csv";
+
+  /** The change line of an exclusion: "created_at · 3 tickets" — excluded. */
+  function excluded(m: ChatMessageView): ReactNode {
+    const d = m.detail as { action?: string; table?: string; column?: string; rows?: number } | null;
+    if (d?.action !== "leave_out" || d.rows === undefined || !d.table) return null;
+    const noun = tableNoun(d.table);
+    return <ChatSummary rows={[{ id: m.id, title: `${d.column} · ${d.rows.toLocaleString("en-US")} ${d.rows === 1 ? singularNoun(noun) : noun}`, action: "excluded", type: "ValueRule", inert: true }]} />;
+  }
+
   function answer({ key, m, fresh }: Item): ReactNode {
+    if (m.outcome === "propose_rows") {
+      const d = m.detail as unknown as RowFindingDetailView;
+      return (
+        <ChatMessage key={key} from="assistant" enter={fresh}>
+          <span>{m.text}</span>
+          {d.count !== undefined && (d.test === "after_today" || d.value !== undefined) && (
+            <RowFindingCard title={rowCardTitle(d)} rows={`${d.count.toLocaleString("en-US")} of ${d.total.toLocaleString("en-US")} rows`} text={rowCardText(d, csv)}>
+              {canDecide(m) && (
+                <FindingActions>
+                  <Button variant="ghost" size="s" disabled={picking} onClick={() => setShowing(m)}>Show rows</Button>
+                  {rowButtons(m)}
+                </FindingActions>
+              )}
+            </RowFindingCard>
+          )}
+        </ChatMessage>
+      );
+    }
+    if (m.outcome === "rows_decided")
+      return (
+        <ChatMessage key={key} from="assistant" enter={fresh}>
+          <span>{m.text}</span>
+          {excluded(m)}
+          {actions(m)}
+        </ChatMessage>
+      );
     if (m.outcome === "propose_merge")
       return (
         <ChatMessage key={key} from="assistant" enter={fresh}>
@@ -576,7 +666,11 @@ export function AskAi(p: AskAiProps) {
         </ChatMessage>
       );
     if (m.outcome === "merged") {
-      const rows = (Array.isArray(m.detail?.rows) ? m.detail.rows : []).map((t) => ({ id: `${m.id}:${t}`, title: t, inert: true }));
+      // the row is stored as "plan · 5 groups — merged": the word after the last dash is the action
+      const rows = (Array.isArray(m.detail?.rows) ? m.detail.rows : []).map((t) => {
+        const at = t.lastIndexOf(" — ");
+        return { id: `${m.id}:${t}`, title: at < 0 ? t : t.slice(0, at), ...(at >= 0 && { action: t.slice(at + 3) }), type: "ValueRule", inert: true };
+      });
       return (
         <ChatMessage key={key} from="assistant" enter={fresh}>
           <span>{m.text}</span>
@@ -614,7 +708,7 @@ export function AskAi(p: AskAiProps) {
           </ChatNote>
         )}
         {m.outcome === "changes" && actions(m)}
-        {m.outcome === "clarify" && last?.m.id === m.id && !turn && p.editor && (
+        {m.outcome === "clarify" && m.id !== dropped && last?.m.id === m.id && !turn && p.editor && (
           // the model's own options win; with none, up to three ideas of the source that the dashboard does not show yet, and "More ideas" opens the menu
           (m.detail?.options?.length ?? 0) > 0
             ? <ChatOptions options={m.detail?.options ?? []} onPick={(o) => void send(o, version, undefined, false, true)} />
@@ -704,8 +798,10 @@ export function AskAi(p: AskAiProps) {
         state={state}
         collapsed={hidden}
         onCollapsedChange={(c) => {
-          if (p.sheet) setOpen(!c);
-          else p.onCollapsedChange(c);
+          if (p.sheet) {
+            reopen.current = c;
+            setOpen(!c);
+          } else p.onCollapsedChange(c);
           if (!c) setUnread(false);
         }}
         unread={unread}
@@ -716,7 +812,7 @@ export function AskAi(p: AskAiProps) {
             <>
               {note && <Notice tone="error">{note}</Notice>}
               {p.scope && <ScopeChip title={p.scope.title} type={p.scope.type} onOpen={() => p.onReveal(p.scope!.id)} onClear={p.onClearScope} />}
-              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} saving={saving} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} {...menu.props} />
+              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} saving={saving} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} {...menu.props} onIdeas={waiting ? undefined : menu.props.onIdeas} />
             </>
           ) : (
             <p className="help">You can view this conversation but can’t send messages.</p>
@@ -731,6 +827,9 @@ export function AskAi(p: AskAiProps) {
         )}
         <ChatLog scrollKey={`${messages.length}:${turn?.status ?? ""}`}>{rows}</ChatLog>
       </ChatPanel>
+      {showing && id && (
+        <FindingRowsDialog dashboardId={id} message={showing} csv={csv} onClose={() => setShowing(undefined)} actions={canDecide(showing) ? rowButtons(showing, true) : null} />
+      )}
     </>
   );
 }

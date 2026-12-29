@@ -442,12 +442,12 @@ export const MergedValues: Story = {
 
 const SEVEN = Array.from({ length: 7 }, (_, i) => ({ value: i === 6 ? "Kyiv " : i === 5 ? "KYIV" : `kyiv${i}`, rows: 10 - i }));
 
-/** The popover open: the title, up to five spellings (the largest first, each in the monospace style with its rows at the right, an invisible difference in quotes), “and 2 more” for seven, and whose decision it is. */
+/** The popover open: the title, up to five spellings (the largest first, each in the monospace style with its rows at the right, an invisible difference in quotes), “and 2 more” for seven, and who decided; past five the last line links to the Value rules list. */
 export const MergedPopoverOpen: Story = {
   render: () => (
     <Row>
-      <div style={{ minHeight: 200, minWidth: 260 }}><MergedMarker spellings={KYIV} defaultOpen /></div>
-      <div style={{ minHeight: 260, minWidth: 260 }}><MergedMarker spellings={SEVEN} defaultOpen /></div>
+      <div style={{ minHeight: 200, minWidth: 260 }}><MergedMarker spellings={KYIV} byline="Merged by you" defaultOpen /></div>
+      <div style={{ minHeight: 260, minWidth: 260 }}><MergedMarker spellings={SEVEN} byline="Merged by Ana" listHref="#value-rules" defaultOpen /></div>
     </Row>
   ),
 };

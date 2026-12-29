@@ -40,11 +40,7 @@ describe("Button", () => {
     expect(b.textContent).toBe("Reset");
   });
 
-  it("a ghost Button without an icon does not compile", () => {
-    // @ts-expect-error the type rule: a ghost Button always has an icon
-    const bad = <Button variant="ghost">Go</Button>;
-    expect(bad).toBeTruthy();
-  });
+
 
   it("sizes come from the control size and space variables", () => {
     expect(rule(".pl-button--m")).toContain("height: var(--size-control-m)");

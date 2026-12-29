@@ -129,7 +129,7 @@ export function ColumnRow({ name, type, admin = false, hidden = false, hiddenBy 
   return (
     <>
       <tr className="pl-colrow pl-t-label" data-hidden={hidden || undefined} data-error={(error !== undefined && error !== "") || undefined}>
-        <td className="pl-jobs__cell pl-colrow__name"><Identifier>{name}</Identifier></td>
+        <td className="pl-jobs__cell pl-colrow__name pl-t-body-strong"><Identifier>{name}</Identifier></td>
         <td className="pl-jobs__cell">{hide}{admin && reason && <span id={reasonId} className="pl-colrow__reason">{reason}</span>}</td>
         <td className="pl-jobs__cell pl-colrow__type pl-t-code">{type}</td>
         {showSamples && <td className="pl-jobs__cell pl-colrow__samples">{hidden ? (pattern ? hiddenReason : "Hidden") : samples}</td>}

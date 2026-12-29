@@ -240,7 +240,7 @@ export interface RunResult {
   hints?: Hints;
   comparison?: { previous: { from: string; to: string; value: number | null }; total?: number | null };
   /** Rows dated after today and repeated values made of nines, under the widget's filters. */
-  unusual?: ({ kind: "after_today"; column: string; count: number; from: string; to: string } | { kind: "nines"; column: string; value: number; count: number; agg: "avg" | "sum" })[];
+  unusual?: (({ kind: "after_today"; column: string; count: number; from: string; to: string } | { kind: "nines"; column: string; value: number; count: number; agg: "avg" | "sum" }) & { /** A row rule excluded these rows. */ leftOut?: true })[];
 }
 
 export interface Trace {
@@ -255,7 +255,7 @@ export interface Selection {
   total: number;
 }
 
-export type ChatOutcome = "changes" | "clarify" | "message" | "propose_remove" | "propose_merge" | "merged";
+export type ChatOutcome = "changes" | "clarify" | "message" | "propose_remove" | "propose_merge" | "merged" | "propose_rows" | "rows_decided";
 
 /** One group of spellings of a finding (`value-merge-chat`): what a merge of it would make. */
 export interface FindingGroupView {
@@ -271,6 +271,8 @@ export interface FindingGroupView {
   add?: string;
   /** Merged by a rule that another dashboard made. */
   elsewhere?: boolean;
+  /** Decided together with other groups by one pick: no line of its own. */
+  bulk?: true;
 }
 
 /** The `detail` of a message of outcome `propose_merge`, made by the server's code (every caller reads it; for a column that is hidden, the groups are dropped). */
@@ -304,10 +306,62 @@ export interface ValueRuleView {
   /** False when the column is no longer a text column of the source. */
   active: boolean;
   actor: { id: string; kind: string; label: string } | null;
+  /** The name is not one of the spellings. */
+  renamed: boolean;
+  /** Who renamed it; null when not renamed or unknown. */
+  renamedBy: { id: string; kind: string; label: string } | null;
+  /** How many dashboards of the source read the column. */
+  dashboards: number;
   createdAt: string;
+  /** A merge made on the Value rules page can be undone. */
+  canUndo?: boolean;
+  /** What the undoable merges brought together, largest first; only with `canUndo`. */
+  merged?: { values: ValueRuleView["values"] }[];
+}
+
+/** What a rule can be merged with: another rule of the column (`ruleId`) or a raw value no rule holds (`value`). */
+export interface MergeOption {
+  ruleId?: string;
+  value?: string;
+  name: string;
+  values: ValueRuleView["values"];
 }
 
 /** A message of the conversation as `GET /dashboards/{id}/chat` gives it. */
+/** The `detail` of a message of outcome `propose_rows`; `value`, `from` and `to` are dropped for a column that is hidden. */
+export interface RowFindingDetailView {
+  codeMade: true;
+  table: string;
+  column: string;
+  test: "after_today" | "nines";
+  value?: number;
+  count: number;
+  total: number;
+  open?: boolean;
+  others?: number;
+  agg?: "avg" | "sum";
+}
+
+/** The rows of a row finding (`Show rows`), values as stored. */
+export interface FindingRows {
+  total: number;
+  columns: string[];
+  rows: (string | number | boolean | null)[][];
+}
+
+export interface RowRuleView {
+  id: string;
+  table: string;
+  column: string;
+  test: "after_today" | "nines";
+  value: number | null;
+  active: boolean;
+  actor: { id: string; kind: string; label: string } | null;
+  createdAt: string;
+  rows: number | null;
+  dashboards: number;
+}
+
 export interface ChatMessageView {
   id: string;
   role: "user" | "assistant";

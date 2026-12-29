@@ -8,6 +8,9 @@ import type {
   ChatHistory,
   ChatResponse,
   FindingPickResult,
+  FindingRows,
+  RowRuleView,
+  MergeOption,
   ValueRuleView,
   ReplacePreview,
   ReplaceResponse,
@@ -527,9 +530,16 @@ export function createApi(env: { fetch: typeof fetch; onUnauthorized: () => void
     pickFinding: (id: string, body: { messageId: string; action: "merge" | "keep" | "add"; groups?: number[]; names?: Record<number, string> }) =>
       request<FindingPickResult>("POST", `/dashboards/${enc(id)}/chat/finding`, { body }),
     /** The rules of a source that merge spellings of one text column; any role that can use the source. */
+    pickRows: (id: string, body: { messageId: string; action: "keep" | "leave_out" }) => request<FindingPickResult>("POST", `/dashboards/${enc(id)}/chat/rows`, { body }),
+    findingRows: (id: string, messageId: string, signal?: AbortSignal) => request<FindingRows>("GET", `/dashboards/${enc(id)}/chat/rows/${enc(messageId)}`, { signal }),
+    rowRules: (sourceId: string, signal?: AbortSignal) => request<{ rules: RowRuleView[] }>("GET", `/sources/${enc(sourceId)}/row-rules`, { signal }),
+    removeRowRule: (sourceId: string, ruleId: string) => request<void>("DELETE", `/sources/${enc(sourceId)}/row-rules/${enc(ruleId)}`),
     valueRules: (sourceId: string, signal?: AbortSignal) => request<{ rules: ValueRuleView[] }>("GET", `/sources/${enc(sourceId)}/value-rules`, { signal }),
     renameValueRule: (sourceId: string, ruleId: string, name: string) => request<ValueRuleView>("PATCH", `/sources/${enc(sourceId)}/value-rules/${enc(ruleId)}`, { body: { name } }),
     removeValueRule: (sourceId: string, ruleId: string) => request<void>("DELETE", `/sources/${enc(sourceId)}/value-rules/${enc(ruleId)}`),
+    mergeOptions: (sourceId: string, ruleId: string, signal?: AbortSignal) => request<{ options: MergeOption[]; dashboards: number }>("GET", `/sources/${enc(sourceId)}/value-rules/${enc(ruleId)}/merge-options`, { signal }),
+    mergeValueRule: (sourceId: string, ruleId: string, body: { with: ({ ruleId: string } | { value: string })[]; name: string }) => request<ValueRuleView>("POST", `/sources/${enc(sourceId)}/value-rules/${enc(ruleId)}/merge`, { body }),
+    unmergeValueRule: (sourceId: string, ruleId: string) => request<ValueRuleView>("POST", `/sources/${enc(sourceId)}/value-rules/${enc(ruleId)}/unmerge`),
     /** Who has access to a dashboard (`manage`; `403` otherwise, `404` when hidden). */
     getDashboardGrants: (id: string, signal?: AbortSignal) => request<GrantList>("GET", `/dashboards/${enc(id)}/grants`, { signal }),
     /** Grants `level` to a principal (`201`, or `200` when it changed the principal's grant). */

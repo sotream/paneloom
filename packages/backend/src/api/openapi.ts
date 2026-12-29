@@ -126,17 +126,29 @@ export const operations: Doc = {
       body: ["message", "baseVersion", "widgetId?"], codes: [200, 400, 404, 409, 413, 415, 502, ...err],
     },
   },
-  "/api/v1/sources/{id}/value-rules": { get: { summary: "The value rules of a source that merge spellings of a text column (viewer too, who can use the source): { rules: [{ id, table, column, name, values: [{ value, rows }], active, actor, createdAt }] }; rows is from a bounded read of the column, 0 when not found; active is false when the column is gone", codes: [200, 404, ...err] } },
+  "/api/v1/sources/{id}/value-rules": { get: { summary: "The value rules of a source that merge spellings of a text column (viewer too, who can use the source): { rules: [{ id, table, column, name, values: [{ value, rows }], active, actor, renamed, renamedBy, dashboards, createdAt }] }; renamed is true when name is not one of the spellings, renamedBy { id, kind, label } or null; dashboards counts the dashboards of the source that read the column, those the caller cannot see included; rows is from a bounded read of the column, 0 when not found; active is false when the column is gone; canUndo is true for a rule with a page merge to undo, and then merged lists what was brought together: [{ values: [{ value, rows }] }]", codes: [200, 404, ...err] } },
   "/api/v1/sources/{id}/value-rules/{ruleId}": {
     patch: { summary: "Editor: rename a rule (name: 1 to 100 characters, trimmed, no control character); answers the rule; one Activity row of kind settings; 409 name_taken for a name another rule of the column has or a raw value outside the rule (case and spaces ignored); 422 source_unreachable, column_too_large or column_hidden when the values cannot be read", body: ["name"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err] },
     delete: { summary: "Editor: remove a rule; the widgets change on their next run, no dashboard version; one Activity row of kind settings", codes: [204, 403, 404, ...err] },
   },
+  "/api/v1/sources/{id}/value-rules/{ruleId}/merge-options": { get: { summary: "Editor: what a rule can be merged with: { options: [{ ruleId?, value?, name, values: [{ value, rows }] }], dashboards }, every other rule of the column (ruleId) and every raw value no rule holds (value), largest first; dashboards counts the dashboards of the source that read the column; 422 source_unreachable, column_too_large or column_hidden", codes: [200, 403, 404, 422, ...err] } },
+  "/api/v1/sources/{id}/value-rules/{ruleId}/merge": { post: { summary: "Editor: merge values into this rule (with: a list of { ruleId } or { value }; name) and answer the rule; the other rules are deleted; no dashboard version; one Activity row of kind settings; 409 name_taken as a rename, 409 finding_decided for an option that is gone, 422 limit_reached over 100 spellings", body: ["with", "name"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err] } },
+  "/api/v1/sources/{id}/value-rules/{ruleId}/unmerge": { post: { summary: "Editor: undo the latest merge of the rule and answer it; the rules are as before the merge; one Activity row of kind settings; 409 nothing_to_undo, 422 limit_reached", codes: [200, 403, 404, 409, 422, ...err] } },
   "/api/v1/dashboards/{id}/chat/finding": {
     post: {
       summary: "Editor: pick on a finding of the chat (a message of outcome propose_merge): merge (creates the rules and a dashboard version of reason merge), keep (a kept record, no version) or add (new spellings join a rule); groups are indexes of the finding (default all pending), names a name by index; the answer is composed by the code, no model is called; 409 finding_decided for a group already decided (by this finding, or by a rule or kept record made elsewhere) and for a finding from before a source change; the detail of a finding carries open, others and elsewhere; a changed name is checked as a rename (409 name_taken at /names/<index>, the same 422 codes); a merge whose name a rule already has adds to that rule",
       body: ["messageId", "action", "groups?", "names?"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err],
     },
   },
+  "/api/v1/sources/{id}/row-rules": { get: { summary: "The excluded rows of a source (viewer too, who can use the source): { rules: [{ id, table, column, test, value, active, actor, createdAt, rows, dashboards }] }; rows is what the rule drops now, null when it cannot be read; value is null for a hidden column; dashboards counts the dashboards of the source that read the table", codes: [200, 404, ...err] } },
+  "/api/v1/sources/{id}/row-rules/{ruleId}": { delete: { summary: "Editor: include the rows again (removes the rule); no dashboard version; one Activity row of kind settings", codes: [204, 403, 404, ...err] } },
+  "/api/v1/dashboards/{id}/chat/rows": {
+    post: {
+      summary: "Editor: pick on a row finding of the chat (a message of outcome propose_rows): keep (stops the question, no version) or leave_out (the rows are skipped by every query of the table, a dashboard version of reason merge); no model is called; 409 finding_decided for a finding already decided",
+      body: ["messageId", "action"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err],
+    },
+  },
+  "/api/v1/dashboards/{id}/chat/rows/{messageId}": { get: { summary: "Editor: the rows of a row finding, { total, columns, rows }: at most 20 rows and 8 columns, the finding's column first, hidden columns left out, values as stored; nothing is stored", codes: [200, 400, 403, 404, 422, ...err] } },
   "/api/v1/sources/{id}/suggestions": { get: { summary: "What to ask for on an empty dashboard, `{ suggestions: [{ text, type }] }` built from the column names of the source (no model call); `?all=true` gives every idea of every table", codes: [200, 400, 404, 502, ...err] } },
   "/api/v1/generate": {
     post: { summary: "Generate a dashboard from a request", body: ["sourceId", "request", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },

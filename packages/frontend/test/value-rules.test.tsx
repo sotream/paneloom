@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FindingDetailView, FindingGroupView, ValueRuleView } from "../src/types.js";
 import { layoutOf, nameError } from "../src/chat/findings.js";
 import { columnsRead, filteredRule, markerOf, ruleLine, rulesOf } from "../src/value-rules.js";
+import { removalText } from "../src/remove-rules-dialog.js";
 import { useValueRulesState, type ValueRulesState } from "../src/value-rules.js";
 import { D, EMPTY_ID, emptyDashboardApi, fakeApi, renderApp, SRC } from "./helpers.js";
 import { answerAll, renderCanvas, viewport } from "./canvas-helpers.js";
@@ -121,7 +122,7 @@ describe("the layout of a finding", () => {
   });
 });
 
-const RULE: ValueRuleView = { id: "r1", table: "leads", column: "stage", name: "Won", values: [{ value: "won", rows: 3 }, { value: "WON", rows: 2 }], active: true, actor: { id: "u1", kind: "user", label: "Ada" }, createdAt: "2026-12-01T10:00:00.000Z" };
+const RULE: ValueRuleView = { id: "r1", table: "leads", column: "stage", name: "Won", values: [{ value: "won", rows: 3 }, { value: "WON", rows: 2 }], active: true, actor: { id: "u1", kind: "user", label: "Ada" }, createdAt: "2026-12-01T10:00:00.000Z", renamed: false, renamedBy: null, dashboards: 0 };
 
 describe("the rules of a widget", () => {
   it("the columns a widget reads, its marker and its Choices line", () => {
@@ -132,6 +133,33 @@ describe("the rules of a widget", () => {
     expect(markerOf({ ...RULE, values: [] })).toBeUndefined();
     expect(ruleLine("stage", [RULE])).toBe("“stage”: 2 spellings merged as “Won”.");
     expect(ruleLine("stage", [RULE, { ...RULE, id: "r2" }])).toBe("“stage”: 2 groups merged, 4 spellings in all.");
+    expect(ruleLine("stage", [RULE, { ...RULE, id: "r2", renamed: true }])).toBe("“stage”: 2 groups merged, 1 renamed");
+  });
+
+  it("the marker says who merged or renamed, and links to the list", () => {
+    const me = { kind: "user", role: "editor", label: "Ada@x.test" } as never;
+    expect(markerOf(RULE, { me })?.byline).toBe("Merged by you");
+    expect(markerOf(RULE)?.byline).toBe("Merged by Ada");
+    expect(markerOf({ ...RULE, actor: null })?.byline).toBe("Merged manually");
+    const renamed = markerOf({ ...RULE, renamed: true, renamedBy: { id: "u2", kind: "user", label: "Ben" } }, { sourceId: "s1" });
+    expect(renamed).toMatchObject({ title: "Renamed from won", byline: "Renamed by Ben", listHref: "#/sources/s1?table=leads&column=stage" });
+    expect(markerOf({ ...RULE, renamed: true })?.byline).toBe("Renamed manually");
+  });
+
+  it("the removal dialog says what comes back, how many dashboards and what stays", () => {
+    const email = { ...RULE, values: [{ value: "email", rows: 2 }, { value: "email ", rows: 1 }] };
+    expect(removalText([email], 2, true)).toBe("“email” and “email ” will show as separate values again. The numbers will change in 2 dashboards. Your file stays as it is.");
+    expect(removalText([{ ...RULE, values: [{ value: "a", rows: 1 }] }], 0, false)).toBe("“a” will show again as stored. Your database stays as it is.");
+    expect(removalText([RULE, RULE], 1, true)).toBe("They will show as separate values again. The numbers will change in 1 dashboard. Your file stays as it is.");
+    expect(removalText([{ ...RULE, active: false }], 3, true)).toBe("Your file stays as it is.");
+  });
+
+  it("a bulk pick leaves no line; decisions one at a time do", () => {
+    const g = many(3);
+    g.forEach((x) => Object.assign(x, { status: "merged", bulk: true }));
+    expect(labels(finding(g))).toEqual([]);
+    delete g[0]!.bulk;
+    expect(labels(finding(g))).toEqual(["Merged 2 spellings as “G0”."]);
   });
 
   it("a KPI that filters on a merged value has the rule", () => {
@@ -233,7 +261,7 @@ describe("markers on the canvas", () => {
     expect(bad).toEqual([]);
   });
 
-  it("the Choices row of a merged column has Undo, which removes the rules and tells the page", async () => {
+  it("the Choices row of a merged column has Change and Undo; Undo asks first", async () => {
     const api = fakeApi();
     answerAll(api);
     api.on("DELETE", "/api/v1/sources/s1/value-rules/r1", { status: 204 });
@@ -245,7 +273,13 @@ describe("markers on the canvas", () => {
     const row = within(panel).getByText("“stage”: 2 spellings merged as “Won”.").closest("li")!;
     expect(within(row).getByText("You")).toBeTruthy();
     expect(within(row).queryByRole("button", { name: /^Show/ })).toBeNull();
+    expect(within(row).getByRole("button", { name: /^Change/ })).toBeTruthy();
     await user.click(within(row).getByRole("button", { name: /^Undo/ }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Remove the rule “Won”?" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(api.callsTo("DELETE", "/api/v1/sources/s1/value-rules/r1")).toHaveLength(0);
+    await user.click(within(row).getByRole("button", { name: /^Undo/ }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove rule" }));
     await waitFor(() => expect(changed).toHaveBeenCalledWith("leads", "stage"));
     expect(api.callsTo("DELETE", "/api/v1/sources/s1/value-rules/r1")).toHaveLength(1);
   });
@@ -284,14 +318,15 @@ describe("markers on the canvas", () => {
     }
   });
 
-  it("a viewer sees the row and no button", async () => {
+  it("a viewer sees the row and Show only", async () => {
     const api = fakeApi();
     answerAll(api);
     const { user } = renderCanvas(api, { role: "viewer", rules: state([RULE]) });
     await waitFor(() => expect(screen.getByRole("region", { name: "Leads by stage" }).querySelector('[data-state="ready"]')).toBeTruthy());
     await user.click(screen.getByRole("button", { name: "Show query for Leads by stage" }));
     const row = within(screen.getByRole("complementary", { name: "Leads by stage" })).getByText("“stage”: 2 spellings merged as “Won”.").closest("li")!;
-    expect(within(row).queryByRole("button")).toBeNull();
+    expect(within(row).getByRole("button", { name: /^Show/ })).toBeTruthy();
+    expect(within(row).queryByRole("button", { name: /^(Change|Undo)/ })).toBeNull();
   });
 });
 
@@ -338,7 +373,8 @@ describe("a finding in the chat", () => {
     await user.click(within(panel).getByRole("button", { name: "Merge" }));
     expect(await within(panel).findByText("Merged 2 spellings of “city” as “Kyiv”.")).toBeTruthy();
     expect(api.callsTo("POST", `${chat}/finding`)[0]!.body).toEqual({ messageId: "f1", action: "merge", groups: [0] });
-    expect(within(panel).getByText("city · 2 spellings — merged")).toBeTruthy();
+    expect(within(panel).getByText("city · 2 spellings")).toBeTruthy();
+    expect(within(panel).getByText("merged")).toBeTruthy();
     // the card has no buttons any more: its group is decided
     expect(within(panel).queryByRole("button", { name: "Merge" })).toBeNull();
     expect(within(panel).getByText("Merged 2 spellings as “Kyiv”.")).toBeTruthy();
@@ -406,16 +442,35 @@ describe("the Value rules list of a source", () => {
     return { api, ...view };
   }
 
-  it("lists rules by column with spellings and counts, and Remove goes at once", async () => {
+  it("lists a table per column, and Remove rule in the menu asks first", async () => {
     const { api, user } = await open([RULE, { ...RULE, id: "r2", column: "city", name: "Kyiv", values: [{ value: "Kyiv ", rows: 1 }, { value: "kyiv", rows: 4 }] }]);
     api.on("DELETE", `${P}/value-rules/r1`, { status: 204 });
     const section = await screen.findByRole("region", { name: "Value rules" });
-    expect(within(section).getByText("leads.stage")).toBeTruthy();
-    expect(within(section).getByText("Won")).toBeTruthy();
-    expect(within(section).getByText(/"Kyiv "/)).toBeTruthy();
-    await user.click(within(section).getByRole("button", { name: "Remove: Won" }));
-    expect(within(section).queryByText("Won")).toBeNull();
+    expect(within(section).getAllByRole("table")).toHaveLength(2);
+    const row = within(section).getByText("Won").closest("tr")!;
+    expect(row.cells[1]!.textContent).toBe("won 3 · WON 2");
+    expect(within(row).queryByRole("button", { name: /^Remove/ })).toBeNull();
+    await user.click(within(row).getByRole("button", { name: "Actions for Won" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Remove rule" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Remove the rule “Won”?" });
+    expect(api.callsTo("DELETE", `${P}/value-rules/r1`)).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Remove rule" }));
+    await waitFor(() => expect(within(section).queryByText("Won")).toBeNull());
     expect(api.callsTo("DELETE", `${P}/value-rules/r1`)).toHaveLength(1);
+  });
+
+  it("a failed removal stays in the dialog and marks the row", async () => {
+    const { api, user } = await open([RULE]);
+    api.on("DELETE", `${P}/value-rules/r1`, { status: 500, body: { error: "x" } });
+    const section = await screen.findByRole("region", { name: "Value rules" });
+    await user.click(within(section).getByRole("button", { name: "Actions for Won" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Remove rule" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Remove rule" }));
+    expect(await within(dialog).findByText("The change was not saved. Try again.")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(within(section).getByText("Won")).toBeTruthy();
+    expect(within(section).getByText("The change was not saved. Try again.")).toBeTruthy();
   });
 
   it("Edit name patches the name", async () => {
@@ -441,10 +496,10 @@ describe("the Value rules list of a source", () => {
     await user.clear(field);
     await user.type(field, "email");
     await user.click(within(section).getByRole("button", { name: "Save" }));
-    expect(await within(section).findByText(message)).toBeTruthy();
+    expect((await within(section).findByRole("alert")).textContent).toBe("“email” is already a value here. Choose another name, or merge them.");
     expect(within(section).queryByText("The change was not saved. Try again.")).toBeNull();
     await user.type(field, "s");
-    expect(within(section).queryByText(message)).toBeNull();
+    expect(within(section).queryByRole("alert")).toBeNull();
   });
 
   it("active rules of one column with exactly the same name are marked", async () => {
@@ -453,12 +508,12 @@ describe("the Value rules list of a source", () => {
     expect(within(section).getAllByText(/Same name as another rule\. Their rows are counted together\./)).toHaveLength(2);
   });
 
-  it("a rule whose column is gone is marked and has Remove only", async () => {
+  it("a rule whose column is gone is marked and has the menu only", async () => {
     await open([{ ...RULE, active: false }]);
     const section = await screen.findByRole("region", { name: "Value rules" });
     expect(within(section).getByText(/column not in the source/)).toBeTruthy();
     expect(within(section).queryByRole("button", { name: /^Edit name/ })).toBeNull();
-    expect(within(section).getByRole("button", { name: /^Remove/ })).toBeTruthy();
+    expect(within(section).getByRole("button", { name: "Actions for Won" })).toBeTruthy();
   });
 
   it("no rule, no section; a viewer sees no button", async () => {

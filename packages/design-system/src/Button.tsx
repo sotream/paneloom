@@ -9,22 +9,12 @@ type ButtonBase = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   children: ReactNode;
 };
 
-/** A ghost button always has a leading icon (the type rule); the other variants may have one. */
-export type ButtonProps = ButtonBase &
-  (
-    | {
-        /** ghost: quiet, neutral, always with a leading icon. */
-        variant: "ghost";
-        /** Leading icon, 16 px. Required for a ghost button. */
-        icon: ReactNode;
-      }
-    | {
-        /** primary: the one main action of a group. secondary: everything else with a frame. danger: only the confirm button of a destructive dialog. */
-        variant?: "primary" | "secondary" | "danger";
-        /** Leading icon, 16 px. */
-        icon?: ReactNode;
-      }
-  );
+export type ButtonProps = ButtonBase & {
+  /** primary: the one main action of a group. secondary: everything else with a frame. ghost: quiet, neutral, with a leading icon unless the mockup draws none. danger: only the confirm button of a destructive dialog. */
+  variant?: "primary" | "secondary" | "ghost" | "danger";
+  /** Leading icon, 16 px. */
+  icon?: ReactNode;
+};
 
 /** Hover and focus are CSS (:hover, :focus-visible); disabled is the native attribute and changes colour only. */
 export function Button({ variant = "secondary", size = "m", icon, trailingIcon, children, className, type = "button", ...rest }: ButtonProps) {

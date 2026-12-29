@@ -75,5 +75,5 @@ it("the Source line under reduced motion has its final box and only fades in; no
 
 it("the Source line's reserve in the working row is hidden, and only under reduced motion it has the line's height (#1067)", () => {
   expect(ui).toMatch(/\n\.chat-source-reserve \{ display: none; \}/);
-  expect(ui).toMatch(/prefers-reduced-motion: reduce\) \{[^@]*\.chat-source-reserve \{ display: block; height: 42px; margin-top: -6px; \}/);
+  expect(ui).toMatch(/prefers-reduced-motion: reduce\) \{[^@]*\.chat-source-reserve \{ display: block; height: 34px; margin-top: -6px; \}/);
 });

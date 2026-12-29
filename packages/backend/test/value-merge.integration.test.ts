@@ -385,20 +385,24 @@ describe("review fixes", () => {
   it("Undo gives back the spellings a merge took from another rule, and a rule it emptied", async () => {
     await withClient((c) => c.query("DELETE FROM value_rules"));
     await hand("treat Kiev and Київ as Kyiv");
+    // a typed value that a rule holds brings the whole rule (merge-values-on-rules-page)
     await hand("treat Kiev and kyiv as Other");
     const names = async () => Object.fromEntries((await rules()).map((r: any) => [r.name, r.values.map((v: any) => v.value).sort()]));
-    expect(await names()).toEqual({ Kyiv: ["Київ"], Other: ["Kiev", "kyiv"] });
+    expect(await names()).toEqual({ Other: ["Kiev", "kyiv", "Київ"] });
     const cur = (await versions())[0].version;
     await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: cur - 1, undoTurn: true }, { token: editor });
     expect(await names()).toEqual({ Kyiv: ["Kiev", "Київ"] });
     // a rule left empty by a move comes back whole
     await withClient((c) => c.query("DELETE FROM value_rules"));
     await hand("treat Kiev and Київ as Kyiv");
+    await withClient((c) => c.query("UPDATE value_rules SET renamed_by_id = 'u1', renamed_by_kind = 'user', renamed_by_label = 'ana'"));
     await hand("treat Kiev, Київ and kyiv as Other");
     expect(await names()).toEqual({ Other: ["Kiev", "kyiv", "Київ"] });
     const cur2 = (await versions())[0].version;
     await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: cur2 - 1, undoTurn: true }, { token: editor });
     expect(await names()).toEqual({ Kyiv: ["Kiev", "Київ"] });
+    // and with who renamed it
+    expect((await withClient((c) => c.query("SELECT renamed_by_id, renamed_by_label FROM value_rules"))).rows).toEqual([{ renamed_by_id: "u1", renamed_by_label: "ana" }]);
     await withClient((c) => c.query("DELETE FROM value_rules"));
   });
 
@@ -438,5 +442,38 @@ describe("review fixes", () => {
     } finally {
       await svc.api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: [] });
     }
+  });
+});
+
+describe("a merge by hand takes the whole merged value (merge-values-on-rules-page)", () => {
+  it("lists all spellings of both rules, leaves one rule, and Undo restores both", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    await withClient((c) => c.query(`INSERT INTO value_rules (source_id, kind, table_name, column_name, name, "values") VALUES ($1, 'merge', 'dirty', 'city', 'Kyiv', '["Kyiv","kyiv"]'), ($1, 'merge', 'dirty', 'city', 'Kiev', '["Kiev","Київ"]')`, [srcId]));
+    const r = await send("merge Kyiv and Kiev");
+    const card = r.body.assistant.detail.groups[0];
+    expect(card.values.map((v: any) => v.value).sort()).toEqual(["Kiev", "Kyiv", "kyiv", "Київ"].sort());
+    expect((await pick({ messageId: r.body.assistant.id, action: "merge" }, editor)).status).toBe(200);
+    const after = await rules();
+    expect(after).toHaveLength(1);
+    expect(after[0].values).toHaveLength(4);
+    const v = (await versions())[0].version;
+    expect((await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: v - 1, undoTurn: true })).status).toBe(200);
+    expect((await rules()).map((x: any) => [x.name, x.values.map((y: any) => y.value).sort()]).sort()).toEqual([["Kiev", ["Kiev", "Київ"]], ["Kyiv", ["Kyiv", "kyiv"]]]);
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+  });
+});
+
+describe("a pick of several groups (merged-spelling-fixes)", () => {
+  it("marks its groups bulk; a pick of one group does not", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    await admin("INSERT INTO crm.dirty (city) VALUES ('Lviv'), ('lviv'), ('Dnipro'), ('dnipro')", "pa_src");
+    await dropCache();
+    svc.script([say("ok")]);
+    const f = (await send("sort again")).body.finding;
+    expect(f.detail.groups.length).toBeGreaterThanOrEqual(3);
+    const one = await pick({ messageId: f.id, action: "merge", groups: [0] }, editor);
+    expect(one.body.finding.detail.groups[0].bulk).toBeUndefined();
+    const rest = await pick({ messageId: f.id, action: "keep" }, editor);
+    expect(rest.body.finding.detail.groups.map((g: any) => g.bulk ?? false)).toEqual(rest.body.finding.detail.groups.map((_: unknown, i: number) => i > 0));
   });
 });

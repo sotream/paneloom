@@ -41,7 +41,7 @@ export { PasswordField, type PasswordFieldProps } from "./PasswordField.js";
 export { FormField, type FieldControlProps, type FormFieldProps } from "./FormField.js";
 export { Switch, type SwitchProps } from "./Switch.js";
 export { FileDrop, formatFileSize, type FileDropProps } from "./FileDrop.js";
-export { FunnelIcon, Table2Icon, ChartColumnIcon, ChartLineIcon, ChartBarIcon, HashIcon, DownloadIcon, GripVerticalIcon, type CheckIconProps, type EyeIconProps } from "./icons.js";
+export { FunnelIcon, MergeIcon, Table2Icon, ChartColumnIcon, ChartLineIcon, ChartBarIcon, HashIcon, DownloadIcon, GripVerticalIcon, type CheckIconProps, type EyeIconProps } from "./icons.js";
 export * as icons from "./icons.js";
 export { ICON_CATALOGUE, type IconInfo, type IconKind } from "./icon-catalogue.js";
 export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon, ArrowUpIcon, SquareIcon, SparklesIcon, PanelCloseIcon, CloseIcon, EyeIcon, UploadIcon, FileTextIcon, CircleAlertIcon, TriangleAlertIcon, PlusIcon, DatabaseIcon, LayoutGridIcon, BellIcon, BellRingIcon, MailIcon, WebhookIcon, PlayIcon, SendIcon, PauseIcon, PlugZapIcon, RotateCcwIcon, SearchIcon, UserIcon, UsersIcon, KeyRoundIcon, LockIcon, CopyIcon, BanIcon, LightbulbIcon } from "./icons.js";
@@ -89,5 +89,5 @@ export { RunTag, RunRow, RunDetails, RunDetail, RunGroup, RunHistoryPanel, type 
 export { SettingsRow, ColumnRow, TokenRow, type SettingsRowProps, type ColumnRowProps, type TokenRowProps } from "./SettingsRows.js";
 export { Popover, type PopoverProps } from "./PopoverPanel.js";
 export { MergedMarker, MERGED_POPOVER_MAX, type MergedMarkerProps } from "./MergedMarker.js";
-export { FindingCard, FindingSummary, FindingActions, FindingLine, FINDING_CHIPS_MAX, type FindingCardProps, type FindingEdit, type FindingSummaryProps } from "./FindingCard.js";
+export { FindingCard, RowFindingCard, ValueCard, FindingSummary, FindingActions, FindingLine, FINDING_CHIPS_MAX, type FindingCardProps, type RowFindingCardProps, type ValueCardProps, type FindingEdit, type FindingSummaryProps } from "./FindingCard.js";
 export { differenceNote, hasInvisibleDifference, spellingText, groupedCount, type Spelling } from "./spellings.js";

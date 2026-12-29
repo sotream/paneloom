@@ -788,7 +788,7 @@ describe("a failed Test or Connect", () => {
 });
 
 const csv = () => new File(["a,b,c\n1,2,3\n"], "sales.csv", { type: "text/csv" });
-const fileInput = (root: HTMLElement | Document = document) => within(root as HTMLElement).getByLabelText("CSV file", { selector: "input" }) as HTMLInputElement;
+const fileInput = (root: HTMLElement | Document = document) => within(root as HTMLElement).getByLabelText("File", { selector: "input" }) as HTMLInputElement;
 
 /** Opens a form: from the empty page's button, or from the Add source menu when there is a source. */
 async function openForm(user: ReturnType<typeof renderApp>["user"], name: "Upload CSV" | "Connect PostgreSQL") {
@@ -833,7 +833,7 @@ describe("connect PostgreSQL: focus after a failure", () => {
 describe("upload a CSV", () => {
   it("shows the hint, chooses a file and prefills the name; there is no Key field", async () => {
     const { user } = await openUpload(setup(), null);
-    expect(screen.getByRole("group", { name: "CSV file" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "File" })).toBeTruthy();
     expect(zoneLine()).toBe("Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns. Paneloom keeps a copy: later changes to your file won't show here until you replace it.");
     expect(document.activeElement).toBe(fileInput());
     await user.upload(fileInput(), csv());
@@ -846,7 +846,7 @@ describe("upload a CSV", () => {
   it("the hint under Name shows the key the server will derive", async () => {
     const { user } = await openUpload(setup([{ ...SRC, key: "shop_orders" }]), null);
     await user.upload(fileInput(), new File(["a\n1\n"], "Shop orders.csv", { type: "text/csv" }));
-    expect(document.getElementById(screen.getByLabelText("Name").getAttribute("aria-describedby")!)!.textContent).toBe("Shown in Sources and in the chat. Key: shop_orders_2");
+    expect(document.getElementById(screen.getByLabelText("Name").getAttribute("aria-describedby")!)!.textContent).toBe("Defaults to the file name. Key: shop_orders_2");
   });
 
   it("uploads", async () => {
@@ -891,7 +891,7 @@ describe("upload a CSV", () => {
   it("the checks of the screen, with no request: two files, not a CSV, empty, too large", async () => {
     const api = setup();
     await openUpload(api, null);
-    const zone = screen.getByRole("group", { name: "CSV file" });
+    const zone = screen.getByRole("group", { name: "File" });
     // two files dropped on the zone. The message is read from the zone line: the zone repeats it in its live region (role status), so findByText finds two elements once that renders
     const dropped = (files: File[]) => {
       const e = new Event("drop", { bubbles: true, cancelable: true });
@@ -921,7 +921,7 @@ describe("upload a CSV", () => {
     await user.click(screen.getByRole("button", { name: "Upload" }));
     expect(screen.getByRole("progressbar", { name: "Uploading sales.csv" })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Upload" }) as HTMLButtonElement).disabled).toBe(true);
-    const cancel = within(screen.getByRole("group", { name: "CSV file" })).getByRole("button", { name: "Cancel" });
+    const cancel = within(screen.getByRole("group", { name: "File" })).getByRole("button", { name: "Cancel" });
     await user.click(cancel);
     expect((await api.waitForCalls("POST", `${S}/csv`, 1))[0]?.signal?.aborted).toBe(true);
     expect(screen.queryByRole("alert")).toBeNull();

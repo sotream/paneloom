@@ -67,3 +67,7 @@ Designer decisions from [#1271](https://github.com/sotream/paneloom/issues/1271)
 2. The AI's other questions (merge these spellings? remove this widget?) keep the idea cards. Default: only `clarify`, the AI's question in words.
 3. Long samples at page width: default is today's (40 characters per value, the cell wraps). Alternative: one line ending in "…".
 4. The tab strip hides its own scrollbar today. Default: unchanged.
+
+## Mockup pass
+
+- Waiting canvas 432 × 192 and no Ideas button; a source change keeps the question waiting; Escape closes the sheet; "no widgets yet" (mockup, owner 29 Dec).

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { isAbort } from "./api.js";
 import type { Widget } from "@paneloom/catalog";
-import type { MergedMarkerProps, Spelling } from "@paneloom/design-system";
+import { spellingText, type MergedMarkerProps, type Spelling } from "@paneloom/design-system";
 import type { Me, ValueRuleView } from "./types.js";
 
 /**
@@ -10,6 +10,8 @@ import type { Me, ValueRuleView } from "./types.js";
  */
 export type ValueRulesState = {
   sourceId: string | undefined;
+  /** The signed-in person, for a marker's "by you". */
+  me?: Me | undefined;
   rules: readonly ValueRuleView[];
   /** The list has been read (or failed, or took too long): results may paint, so a marker is never added to a value that was already on screen. */
   ready: boolean;
@@ -30,10 +32,25 @@ export const columnKey = (table: string, column: string) => `${table}\0${column}
 export const rulesOf = (rules: readonly ValueRuleView[], table: string, column: string): ValueRuleView[] =>
   rules.filter((r) => r.active && r.table === table && r.column === column);
 
+/** The page of a source's Value rules list at a column; `edit` opens the name field of its first rule. */
+export const rulesHref = (sourceId: string, c: { table: string; column: string }, edit = false): string =>
+  `#/sources/${encodeURIComponent(sourceId)}?table=${encodeURIComponent(c.table)}&column=${encodeURIComponent(c.column)}${edit ? "&edit=1" : ""}`;
+
+/** Who sees a marker: the signed-in person (for "by you") and the dashboard's source (for the link to the list). */
+export type MarkerViewer = { me?: Me | undefined; sourceId?: string | undefined };
+
 /** The marker's data for a rule, or undefined when the server lists no spelling (a column that Settings hide). */
-export function markerOf(rule: ValueRuleView | undefined): MergedMarkerProps | undefined {
+export function markerOf(rule: ValueRuleView | undefined, { me, sourceId }: MarkerViewer = {}): MergedMarkerProps | undefined {
   if (!rule || rule.values.length === 0) return undefined;
-  return { spellings: rule.values as Spelling[], count: rule.values.length };
+  const who = rule.renamed ? rule.renamedBy : rule.actor;
+  const verb = rule.renamed ? "Renamed" : "Merged";
+  return {
+    spellings: rule.values as Spelling[],
+    count: rule.values.length,
+    ...(rule.renamed && { title: `Renamed from ${spellingText(rule.values.reduce((a, b) => (b.rows > a.rows ? b : a)).value)}` }),
+    byline: !who ? `${verb} manually` : mine({ actor: who }, me) ? `${verb} by you` : `${verb} by ${who.label}`,
+    ...(sourceId && { listHref: rulesHref(sourceId, rule) }),
+  };
 }
 
 /** The rule of the column whose name is `label` (the label a widget shows for a value that the rule made). */
@@ -82,16 +99,18 @@ export const spellingsText = (n: number) => `${n} ${plural(n, "spelling", "spell
 /** The Choices line of a column: one rule, or two or more groups (the `value-rules` wording). */
 export function ruleLine(column: string, rules: readonly ValueRuleView[]): string {
   if (rules.length === 1) return `“${column}”: ${spellingsText(rules[0]!.values.length)} merged as “${rules[0]!.name}”.`;
+  const renamed = rules.filter((r) => r.renamed).length;
+  if (renamed > 0) return `“${column}”: ${rules.length} groups merged, ${renamed} renamed`;
   const n = rules.reduce((sum, r) => sum + r.values.length, 0);
   return `“${column}”: ${rules.length} groups merged, ${n} spellings in all.`;
 }
 
 /** The lookup a widget's models use: the marker of a text that a rule made, for a dimension alias of the widget's query. Undefined while the source has no rule. */
-export function mergedLookup(q: Query, rules: readonly ValueRuleView[]): ((alias: string, text: string) => MergedMarkerProps | undefined) | undefined {
+export function mergedLookup(q: Query, rules: readonly ValueRuleView[], viewer: MarkerViewer = {}): ((alias: string, text: string) => MergedMarkerProps | undefined) | undefined {
   if (rules.length === 0) return undefined;
   return (alias, text) => {
     const c = dimensionColumn(q, alias);
-    return c ? markerOf(ruleNamed(rules, c.table, c.column, text)) : undefined;
+    return c ? markerOf(ruleNamed(rules, c.table, c.column, text), viewer) : undefined;
   };
 }
 
@@ -102,7 +121,7 @@ export const RULES_WAIT_MS = 2500;
  * The state the Dashboard provides: the source's rules (the last good list stays on screen while it is read again, an error reads as no rules) and the revision counters.
  * The read starts with the page, before any widget has an answer, so a marker is there when the values are.
  */
-export function useValueRulesState(sourceId: string | undefined, read: (sourceId: string, signal: AbortSignal) => Promise<{ rules: ValueRuleView[] }>): ValueRulesState {
+export function useValueRulesState(sourceId: string | undefined, read: (sourceId: string, signal: AbortSignal) => Promise<{ rules: ValueRuleView[] }>, me?: Me): ValueRulesState {
   const [rules, setRules] = useState<{ sourceId: string; list: readonly ValueRuleView[] }>();
   const [again, setAgain] = useState(0);
   // a read that does not answer in time does not hold the results: they paint without markers
@@ -150,5 +169,5 @@ export function useValueRulesState(sourceId: string | undefined, read: (sourceId
   }, [flush]);
   const list = rules && rules.sourceId === sourceId ? rules.list : NO_RULES.rules;
   const ready = !sourceId || (rules !== undefined && rules.sourceId === sourceId) || late === sourceId;
-  return useMemo(() => ({ sourceId, rules: list, ready, changed, revision: (t: string, c: string) => revisions.current.get(columnKey(t, c)) ?? 0 }), [sourceId, list, ready, changed, tick]);
+  return useMemo(() => ({ sourceId, me, rules: list, ready, changed, revision: (t: string, c: string) => revisions.current.get(columnKey(t, c)) ?? 0 }), [sourceId, me, list, ready, changed, tick]);
 }

@@ -16,6 +16,7 @@
   .pl-kpi__main { flex: 0 1 auto; }
   .pl-kpi__inline > .pl-spark { display: block; flex: 1 1 0; width: auto; min-width: 0; min-height: 0; }
 }
+.pl-kpi__footnote { flex: none; margin: 0; color: var(--color-text-subtle); overflow-wrap: anywhere; }
 .pl-kpi__row { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); overflow: clip; }
 /* The line (badge, then notes) is one line that gives way to the change beside it: cut with an ellipsis at the end (its tooltip is the whole text), never wrapped, never past the card. */
 .pl-kpi__row > .pl-tooltip-anchor, .pl-meter__row > .pl-tooltip-anchor { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; }

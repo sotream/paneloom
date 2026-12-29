@@ -20,4 +20,4 @@ Slice 1 (`add-unusual-row-notes`) says that rows are unusual, but the person wou
 
 ## Impact
 
-Migration `0032_row_rules.sql` (new table, two new chat outcomes). API: new routes and a new run-result field. `data/src/compile.ts`, `types.ts`; `backend/src/api/row-rules.ts`, `row-findings.ts` (new), `value-rules.ts`, `chat.ts`, `dashboards.ts`, `run-extras.ts`, `openapi.ts`; `frontend/src/chat/panel.tsx`, `canvas/data-notes.ts`, `screens/SourceOverview.tsx`; design-system `FindingCard`. No prompt change.
+Migration `0033_row_rules.sql` (new table, two new chat outcomes). API: new routes and a new run-result field. `data/src/compile.ts`, `types.ts`; `backend/src/api/row-rules.ts`, `row-findings.ts` (new), `value-rules.ts`, `chat.ts`, `dashboards.ts`, `run-extras.ts`, `openapi.ts`; `frontend/src/chat/panel.tsx`, `canvas/data-notes.ts`, `screens/SourceOverview.tsx`; design-system `FindingCard`. No prompt change.

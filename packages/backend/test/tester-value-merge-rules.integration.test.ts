@@ -558,7 +558,8 @@ describe("value rules: the routes", () => {
     expect(r.status).toBe(200);
     expect(r.body.rules).toHaveLength(1);
     const rule = r.body.rules[0];
-    expect(Object.keys(rule).sort()).toEqual(["active", "actor", "column", "createdAt", "id", "name", "table", "values"]);
+    expect(Object.keys(rule).sort()).toEqual(["active", "actor", "canUndo", "column", "createdAt", "dashboards", "id", "name", "renamed", "renamedBy", "table", "values"]);
+    expect(rule).toMatchObject({ renamed: false, renamedBy: null, dashboards: 1, canUndo: false }); // made by the chat, not by the merge route
     expect(rule).toMatchObject({ table: w.table, column: "city", name: "Kyiv", active: true });
     expect([...rule.values].sort((a: Any, b: Any) => a.value.localeCompare(b.value))).toEqual([{ value: "KYIV", rows: 2 }, { value: "Kyiv", rows: 5 }, { value: "Kyiv ", rows: 1 }, { value: "kyiv", rows: 3 }].sort((a, b) => a.value.localeCompare(b.value)));
     expect(rule.actor).toHaveProperty("label");
@@ -571,6 +572,42 @@ describe("value rules: the routes", () => {
     const rule = (await rulesOf(w))[0];
     expect(rule.name).toBe("New York");
     expect(rule.values.map((x: Any) => x.value).sort()).toEqual(["New York", "New  York", `New${NBSP}York`].sort());
+  });
+  it("renamed and renamedBy: who renamed it, the maker kept; renamed back is not renamed", async () => {
+    const w = await world({ city: CITY });
+    const f = await first(w);
+    await pick(w, { messageId: f.id, action: "merge" });
+    const [made] = await rulesOf(w);
+    const patch = (name: string) => api("PATCH", `/api/v1/sources/${w.src}/value-rules/${made.id}`, { name }, editor);
+    const r = await patch("kyiv town");
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body).toMatchObject({ renamed: true, renamedBy: { kind: expect.any(String), label: expect.any(String), id: expect.any(String) } });
+    const [after] = await rulesOf(w);
+    expect(after.renamed).toBe(true);
+    expect(after.actor).toEqual(made.actor);
+    expect(after.renamedBy.id).not.toBe(made.actor.id);
+    expect((await patch("kyiv")).body).toMatchObject({ renamed: false, renamedBy: null });
+  });
+  it("a rule made with a name that is not one of its spellings is renamed by its maker", async () => {
+    const w = await world({ city: CITY });
+    const f = await first(w);
+    expect((await pick(w, { messageId: f.id, action: "merge", names: { "0": "Kyiv city" } })).status).toBe(200);
+    const [rule] = await rulesOf(w);
+    expect(rule).toMatchObject({ name: "Kyiv city", renamed: true });
+    expect(rule.renamedBy).toMatchObject({ label: rule.actor.label });
+  });
+  it("dashboards counts the dashboards that read the column, those the caller cannot see included, and names none", async () => {
+    const w = await world({ city: CITY, status: pad(STATUS, CITY.length, "x") });
+    const f = await first(w);
+    await pick(w, { messageId: f.id, action: "merge" });
+    const more = async (col: string) => (await api("POST", "/api/v1/dashboards", { sourceId: w.src, dashboard: { version: 2, title: "Secret one", widgets: [bar(w.key, w.table, col, 0)] } })).body.id as string;
+    const second = await more("city");
+    await more("status");
+    expect((await api("PATCH", `/api/v1/dashboards/${second}/access`, { mode: "restricted" })).status).toBe(200);
+    const r = await api("GET", `/api/v1/sources/${w.src}/value-rules`, undefined, viewer);
+    expect(r.body.rules[0].dashboards).toBe(2);
+    expect(JSON.stringify(r.body)).not.toContain("Secret one");
+    expect(JSON.stringify(r.body)).not.toContain(second);
   });
   it("no token is 401; an unknown source or a source the caller cannot see is 404", async () => {
     const { w } = await merged();
@@ -1014,23 +1051,24 @@ describe("a merge by hand: the grammar", () => {
     expect(sent).not.toContain("treat Kiev");
     expect(sent).not.toContain("spellings of one value");
   });
-  it("a hand-merge moves a string: a rule that held it no longer does, and a rule left with no value is deleted", async () => {
+  it("a hand-merge of a string a rule holds brings all of that rule's spellings, and no rule keeps the old name", async () => {
     const { w } = await merged();
     expect((await rulesOf(w))[0].values).toHaveLength(4);
     await hand(w, 'merge kyiv, Kiev as "Kyiv two"');
     const f = await lastFinding(w);
+    expect(f.detail.groups[0].values.map((v: Any) => v.value).sort()).toEqual(["KYIV", "Kiev", "Kyiv", "Kyiv ", "kyiv"]);
     expect((await pick(w, { messageId: f.id, action: "merge" })).status).toBe(200);
     let rules = await rulesOf(w);
-    expect(rules).toHaveLength(2);
-    expect(rules.find((r) => r.name === "Kyiv")!.values.map((v: Any) => v.value).sort()).toEqual(["KYIV", "Kyiv", "Kyiv "]);
-    expect(rules.find((r) => r.name === "Kyiv two")!.values.map((v: Any) => v.value).sort()).toEqual(["Kiev", "kyiv"]);
+    expect(rules.map((r) => r.name)).toEqual(["Kyiv two"]);
+    expect(rules[0].values.map((v: Any) => v.value).sort()).toEqual(["KYIV", "Kiev", "Kyiv", "Kyiv ", "kyiv"]);
     await hand(w, 'merge Kyiv, KYIV, "Kyiv " as "Kyiv three"');
     const g = await lastFinding(w);
-    // the rule “Kyiv” holds all these values, but the name differs: the card stays pending and the pick renames
+    // the rule holds all these values, but the name differs: the card stays pending and the pick renames
     expect(g.detail.groups[0]).toMatchObject({ name: "Kyiv three", status: "pending" });
     expect((await pick(w, { messageId: g.id, action: "merge" })).status).toBe(200);
     rules = await rulesOf(w);
-    expect(rules.map((r) => r.name).sort()).toEqual(["Kyiv three", "Kyiv two"]);
+    expect(rules.map((r) => r.name)).toEqual(["Kyiv three"]);
+    expect(rules[0].values).toHaveLength(5);
   });
 });
 

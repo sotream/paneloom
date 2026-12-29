@@ -1,30 +1,35 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, CloseIcon, FINDING_CHIPS_MAX, PencilIcon, SettingsRow, TrashIcon, groupedCount, hasInvisibleDifference, spellingText } from "@paneloom/design-system";
+import { Button, TextField, TrashIcon, groupedCount, hasInvisibleDifference, spellingText } from "@paneloom/design-system";
 import { nameError } from "../chat/findings.js";
 import { nameTakenMessage } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import type { ValueRuleView } from "../types.js";
-import { TextInput } from "../ui/index.js";
+import { Menu, MenuDivider, MenuItem, Table } from "../ui/index.js";
+import { MergeValuesDialog } from "./merge-values-dialog.js";
+import { NOT_SAVED, RemoveRulesDialog } from "../remove-rules-dialog.js";
 
-const NOT_SAVED = "The change was not saved. Try again.";
 const SAME_NAME = "Same name as another rule. Their rows are counted together.";
 
-/** The spellings of a rule: each with its rows, an invisible difference in quotes and the monospace style (at most 5, then "and k more"). */
-function Spellings({ values }: { values: ValueRuleView["values"] }) {
-  const shown = values.slice(0, FINDING_CHIPS_MAX);
+/** Every spelling of a rule with its rows, " · " between them; an invisible difference in quotes and the monospace style. */
+export function Spellings({ values }: { values: ValueRuleView["values"] }) {
   return (
     <>
-      {shown.map((v, i) => (
+      {values.map((v, i) => (
         <span key={v.value}>
-          {i > 0 && ", "}
-          <span className={hasInvisibleDifference(v.value) ? "pl-t-code" : undefined}>{spellingText(v.value)}</span> {groupedCount(v.rows)}
+          {i > 0 && " · "}
+          <span className={hasInvisibleDifference(v.value) ? "pl-t-code" : undefined}>{spellingText(v.value)}</span> <span className="value-rule__count pl-t-label">{groupedCount(v.rows)}</span>
         </span>
       ))}
-      {values.length > shown.length && `, and ${values.length - shown.length} more`}
     </>
   );
 }
+
+/** The designer's column widths (px): Name, Spellings, actions; the actions are wider with "Undo merge" and Spellings takes what is left. */
+const TABLE_WIDTH = 700;
+const NAME_COLUMN = 160;
+const ACTIONS_COLUMN = 160;
+const UNDO_ACTIONS_COLUMN = 224;
 
 /**
  * The "Value rules" list of a source page (`source-screens`): the rules by column, each with its spellings; an editor or an admin renames or removes one.
@@ -35,11 +40,16 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
   const canEdit = me !== undefined && me.role !== "viewer";
   const [load, , set] = useLoad((s) => api.valueRules(sourceId, s), [sourceId]);
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
+  const [removing, setRemoving] = useState<ValueRuleView>();
+  const [merging, setMerging] = useState<{ rule: ValueRuleView; taken?: string }>();
   const [editing, setEditing] = useState<{ id: string; value: string; taken?: string }>();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string>();
+  const [refocus, setRefocus] = useState<string>();
+  const [said, setSaid] = useState("");
+  const section = useRef<HTMLElement>(null);
   const opened = useRef(false);
-  const target = useRef<HTMLElement>(null);
+  const target = useRef<HTMLDivElement>(null);
   const rules = load.state === "ok" ? load.data.rules.filter((r) => !gone.has(r.id)) : [];
 
   const columns = new Map<string, { table: string; column: string; rules: ValueRuleView[] }>();
@@ -60,22 +70,20 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
     if (focus?.edit && canEdit && first.active) setEditing({ id: first.id, value: first.name });
   }, [load.state, focusKey]);
 
+  // after an action whose button goes away, focus returns to the rule's row ("Edit name", else its first button)
+  useEffect(() => {
+    if (!refocus) return;
+    const row = section.current?.querySelector(`tr[data-rule="${refocus}"]`);
+    (row?.querySelector<HTMLElement>("[data-edit]") ?? row?.querySelector<HTMLElement>("button"))?.focus();
+    setRefocus(undefined);
+  }, [refocus]);
+
   if (rules.length === 0) return null;
 
-  async function remove(r: ValueRuleView) {
-    setGone((s) => new Set(s).add(r.id));
-    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== r.id)));
-    try {
-      await api.removeValueRule(sourceId, r.id);
-    } catch {
-      setGone((s) => {
-        const n = new Set(s);
-        n.delete(r.id);
-        return n;
-      });
-      setErrors((e) => ({ ...e, [r.id]: NOT_SAVED }));
-    }
-  }
+  const cancel = (id: string) => {
+    setEditing(undefined);
+    setRefocus(id);
+  };
 
   async function save(r: ValueRuleView, name: string) {
     setBusy(r.id);
@@ -93,69 +101,173 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
     setBusy(undefined);
   }
 
+  // the list is read again in place: a reload would show nothing for a moment
+  async function refresh() {
+    set(await api.valueRules(sourceId));
+  }
+
+  async function undo(r: ValueRuleView) {
+    setBusy(r.id);
+    setSaid("");
+    try {
+      await api.unmergeValueRule(sourceId, r.id);
+      await refresh();
+      setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== r.id)));
+      setSaid("Merge undone.");
+      setRefocus(r.id);
+    } catch {
+      setErrors((e) => ({ ...e, [r.id]: NOT_SAVED }));
+    }
+    setBusy(undefined);
+  }
+
+  const lines = (r: ValueRuleView) => (r.canUndo && r.merged ? r.merged.map((m) => m.values) : [r.values]);
+
+  const actionsWidth = rules.some((r) => r.canUndo) ? UNDO_ACTIONS_COLUMN : ACTIONS_COLUMN;
+  const widths = [NAME_COLUMN, TABLE_WIDTH - NAME_COLUMN - actionsWidth, actionsWidth];
+
   function row(r: ValueRuleView): ReactNode {
     const open = editing?.id === r.id ? editing : undefined;
     const error = errors[r.id];
     const missing = csv ? "column not in the file" : "column not in the source";
     const shared = r.active && rules.some((x) => x.id !== r.id && x.active && x.table === r.table && x.column === r.column && x.name === r.name);
+    const invalid = open ? nameError(open.value) : undefined;
+    const taken = open && !invalid ? open.taken : undefined;
+    const messageId = `value-rule-${r.id}-error`;
+    const message = invalid || taken;
     return (
-      <div key={r.id} className="value-rule" data-inactive={r.active ? undefined : "true"}>
-        <SettingsRow
-          control="segmented"
-          label={r.name}
-          {...(error ? { error } : { help: <><Spellings values={r.values} />{!r.active && <> · {missing}</>}{shared && <> · {SAME_NAME}</>}</> })}
-        >
+      <tr key={r.id} className="value-rule" data-rule={r.id} data-inactive={r.active ? undefined : "true"} data-message={message ? "true" : undefined}>
+        <td>
           {open ? (
-            <div className="value-rule__edit">
-              <TextInput
-                label="Name shown on charts"
-                value={open.value}
-                maxLength={100}
-                autoFocus
-                error={nameError(open.value) ?? open.taken}
-                onChange={(e) => setEditing({ id: r.id, value: e.target.value })}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") setEditing(undefined);
-                  else if (e.key === "Enter" && !nameError(open.value) && busy === undefined) void save(r, open.value.trim());
-                }}
-              />
-              <div className="value-rule__actions">
-                <Button variant="ghost" size="s" icon={<CloseIcon />} onClick={() => setEditing(undefined)}>
-                  Cancel
-                </Button>
-                <Button size="s" disabled={!!nameError(open.value) || busy !== undefined} onClick={() => void save(r, open.value.trim())}>
-                  Save
-                </Button>
-              </div>
-            </div>
+            <TextField
+              aria-label="Name shown on charts"
+              aria-invalid={message ? true : undefined}
+              aria-describedby={message ? messageId : undefined}
+              value={open.value}
+              maxLength={100}
+              autoFocus
+              onChange={(e) => setEditing({ id: r.id, value: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") cancel(r.id);
+                else if (e.key === "Enter" && !nameError(open.value) && busy === undefined) void save(r, open.value.trim());
+              }}
+            />
           ) : (
-            canEdit && (
-              <div className="value-rule__actions">
-                {r.active && (
-                  <Button variant="ghost" size="s" icon={<PencilIcon />} aria-label={`Edit name: ${r.name}`} onClick={() => setEditing({ id: r.id, value: r.name })}>
-                    Edit name
-                  </Button>
-                )}
-                <Button variant="ghost" size="s" icon={<TrashIcon />} aria-label={`Remove: ${r.name}`} onClick={() => void remove(r)}>
-                  Remove
-                </Button>
-              </div>
-            )
+            <span className="value-rule__name pl-t-body-strong">{r.name}</span>
           )}
-        </SettingsRow>
-      </div>
+          {message && (
+            <p id={messageId} className="value-rule__message pl-t-label" role="alert">
+              {invalid ? (
+                invalid
+              ) : (
+                <>
+                  “{open!.value.trim()}” is already a value here. Choose another name, or{" "}
+                  <button type="button" className="value-rule__link" onClick={() => setMerging({ rule: r, taken: open!.value.trim() })}>
+                    merge them
+                  </button>
+                  .
+                </>
+              )}
+            </p>
+          )}
+          {shared && <p className="help">{SAME_NAME}</p>}
+          {error && <p className="value-rule__error pl-t-label" role="alert">{error}</p>}
+        </td>
+        <td>
+          {lines(r).map((values, i) =>
+            i === 0 ? (
+              <Spellings key={i} values={values} />
+            ) : (
+              <div key={i} className="value-rule__merged pl-t-label">
+                Merged with <Spellings values={values} />
+              </div>
+            ),
+          )}
+          {!r.active && <> · {missing}</>}
+        </td>
+        <td>
+          {canEdit && (
+            <div className="value-rule__actions">
+              {open ? (
+                <>
+                  <Button variant="ghost" size="s" onClick={() => cancel(r.id)}>
+                    Cancel
+                  </Button>
+                  <Button size="s" disabled={!!nameError(open.value) || busy !== undefined} onClick={() => void save(r, open.value.trim())}>
+                    Save
+                  </Button>
+                </>
+              ) : (
+                <>
+                  {r.canUndo && (
+                    <Button variant="ghost" size="s" disabled={busy !== undefined} aria-label={`Undo merge: ${r.name}`} onClick={() => void undo(r)}>
+                      Undo merge
+                    </Button>
+                  )}
+                  {r.active && (
+                    <Button variant="ghost" size="s" data-edit aria-label={`Edit name: ${r.name}`} onClick={() => setEditing({ id: r.id, value: r.name })}>
+                      Edit name
+                    </Button>
+                  )}
+                  <Menu label={`Actions for ${r.name}`} className="value-rule__menu">
+                    {r.active && <MenuItem onSelect={() => setMerging({ rule: r })}>Merge with…</MenuItem>}
+                    {r.active && <MenuDivider />}
+                    <MenuItem tone="danger" icon={<TrashIcon />} onSelect={() => setRemoving(r)}>
+                      Remove rule
+                    </MenuItem>
+                  </Menu>
+                </>
+              )}
+            </div>
+          )}
+        </td>
+      </tr>
     );
   }
 
   return (
-    <section aria-labelledby="value-rules">
-      <h2 id="value-rules">Value rules</h2>
-      {[...columns.entries()].map(([k, c]) => (
-        <div key={k} ref={k === focusKey ? (target as React.RefObject<HTMLDivElement>) : undefined} className="value-rules__column">
-          <h3 className="pl-t-body-strong">{csv ? c.column : `${c.table}.${c.column}`}</h3>
-          {c.rules.map(row)}
-        </div>
-      ))}
+    <section ref={section} aria-labelledby="value-rules" className="value-rules">
+      <h2 id="value-rules" className="pl-t-heading">Value rules</h2>
+      <p className="section-description pl-t-body">Spellings that count as one value in every dashboard on this source. The {csv ? "file" : "source"} doesn’t change.</p>
+      <p className="sr-only" role="status">{said}</p>
+      {[...columns.entries()].map(([k, c]) => {
+        const title = csv ? c.column : `${c.table}.${c.column}`;
+        return (
+          <div key={k} ref={k === focusKey ? target : undefined} className="value-rules__column">
+            <h3 className="pl-t-title">{title}</h3>
+            <Table caption={`Value rules of ${title}`} head={["Name", "Spellings", <span key="a" className="sr-only">Actions</span>]} widths={widths} body={c.rules.map(row)} />
+          </div>
+        );
+      })}
+      {merging && (
+        <MergeValuesDialog
+          sourceId={sourceId}
+          csv={csv}
+          rule={merging.rule}
+          taken={merging.taken}
+          onClose={() => setMerging(undefined)}
+          onMerged={() => {
+            setMerging(undefined);
+            setEditing(undefined);
+            void refresh().then(() => setRefocus(merging.rule.id)).catch(() => setErrors((e) => ({ ...e, [merging.rule.id]: NOT_SAVED })));
+          }}
+        />
+      )}
+      {removing && (
+        <RemoveRulesDialog
+          sourceId={sourceId}
+          csv={csv}
+          rules={[removing]}
+          onFailed={() => setErrors((e) => ({ ...e, [removing.id]: NOT_SAVED }))}
+          onClose={(changed) => {
+            if (changed) {
+              setGone((s) => new Set(s).add(removing.id));
+              setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== removing.id)));
+            }
+            setRemoving(undefined);
+          }}
+        />
+      )}
     </section>
   );
 }

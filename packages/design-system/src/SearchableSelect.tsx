@@ -313,9 +313,8 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
   const current = leading && leading.value === value ? (leading as O) : options.find((o) => o.value === value);
   const text = current ? (valueText ?? ((o: O) => o.label))(current) : (placeholder ?? "");
   const middle = truncate === "middle" && text !== "";
-  // `"button"`: a ghost `Button` of size `s` that holds only its text (named by `triggerName`) and opens the same menu; no chevron
-  const bare = triggerKind === "button";
-  const ghost = triggerKind === "ghost" || bare;
+  // `"button"`: a ghost `Button` of size `s` that holds its text (named by `triggerName`) and a chevron, and opens the same menu
+  const ghost = triggerKind === "ghost" || triggerKind === "button";
   return (
     <div ref={root} className={`pl-searchable${ghost ? " pl-searchable--ghost" : ""}`}>
       <span id={`${uid}-name`} hidden>
@@ -349,7 +348,7 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
         <span id={`${uid}-value`} className="pl-searchable__text" data-placeholder={!current && placeholder ? "" : undefined}>
           {middle ? <MiddleText text={text} oneLine overlay /> : text}
         </span>
-        {!bare && <ChevronDownIcon className="pl-icon pl-searchable__chevron" />}
+        <ChevronDownIcon className="pl-icon pl-searchable__chevron" />
       </button>
       {presence.mounted && (
         <SelectMenu

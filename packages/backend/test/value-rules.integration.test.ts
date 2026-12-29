@@ -251,3 +251,114 @@ describe("Replace file", () => {
     expect(await active()).toBe(true);
   });
 });
+
+describe("who renamed a rule, and what a removal changes (merged-spelling-fixes)", () => {
+  const list = async (token = editor) => (await svc.api("GET", `/api/v1/sources/${srcId}/value-rules`, undefined, { token })).body.rules as any[];
+  const rename = (id: string, name: string, token = editor) => svc.api("PATCH", `/api/v1/sources/${srcId}/value-rules/${id}`, { name }, { token });
+
+  it("renamed and renamedBy follow the last rename; renaming back to a spelling clears both", async () => {
+    await clear();
+    const id = await rule(["Kyiv", "kyiv"]);
+    expect(await list()).toMatchObject([{ renamed: false, renamedBy: null }]);
+    const done = await rename(id, "Kyiv city");
+    expect(done.body).toMatchObject({ renamed: true, renamedBy: { kind: "token", label: "ed" }, actor: { label: "static token" }, dashboards: 1 });
+    expect(await list()).toMatchObject([{ renamed: true, renamedBy: { label: "ed" } }]);
+    expect((await rename(id, "kyiv")).body).toMatchObject({ renamed: false, renamedBy: null });
+    expect((await rename(id, "Kyiv city", viewer)).status).toBe(403);
+  });
+
+  it("dashboards counts every dashboard that reads the column", async () => {
+    await clear();
+    await rule(["Kyiv", "kyiv"]);
+    await rule(["a", "A"], "a", "ship_city");
+    const by = Object.fromEntries((await list(viewer)).map((r) => [r.column, r.dashboards]));
+    expect(by).toEqual({ city: 1, ship_city: 0 });
+  });
+
+  it("a rule made under another name keeps its maker as the renamer", async () => {
+    await clear();
+    await withClient(async (c) => {
+      await c.query("BEGIN");
+      await addRecords(c as never, srcId, [{ kind: "merge", table: "dirty", column: "city", name: "Kyiv city", values: ["Kyiv", "kyiv"] }], { actor: { id: "u1", kind: "user", label: "ana", role: "editor" }, dashboardId: null, version: null });
+      await c.query("COMMIT");
+    });
+    expect(await list()).toMatchObject([{ renamed: true, renamedBy: { id: "u1", label: "ana" } }]);
+  });
+
+  it("a dashboard document that cannot be read does not fail the list", async () => {
+    await clear();
+    await rule(["Kyiv", "kyiv"]);
+    const made = await svc.api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: { version: 2, title: "Broken", widgets: [] } });
+    expect(made.status, JSON.stringify(made.body).slice(0, 300)).toBe(201);
+    await withClient((c) => c.query("UPDATE dashboard_versions SET document = '{}' WHERE dashboard_id = $1", [made.body.id]));
+    expect(await list()).toMatchObject([{ dashboards: 1 }]);
+  });
+});
+
+describe("merge from the rules page (merge-values-on-rules-page)", () => {
+  const base = () => `/api/v1/sources/${srcId}/value-rules`;
+  const list = async () => (await svc.api("GET", base())).body.rules as any[];
+  const merge = (id: string, body: unknown, token = editor) => svc.api("POST", `${base()}/${id}/merge`, body, { token });
+  const unmerge = (id: string) => svc.api("POST", `${base()}/${id}/unmerge`, undefined, { token: editor });
+  const seed = async () => {
+    await clear();
+    return [await rule(["Kyiv", "kyiv"], "Kyiv"), await rule(["KYIV"], "KYIV")] as const;
+  };
+
+  it("options: every other rule and every free raw value, not itself, with the dashboards; a viewer is refused", async () => {
+    const [a, b] = await seed();
+    const r = await svc.api("GET", `${base()}/${b}/merge-options`, undefined, { token: editor });
+    expect(r.status).toBe(200);
+    expect(r.body.dashboards).toBe(1);
+    expect(r.body.options).toEqual([
+      { ruleId: a, name: "Kyiv", values: [{ value: "Kyiv", rows: 5 }, { value: "kyiv", rows: 3 }] },
+      { value: "Kiev", name: "Kiev", values: [{ value: "Kiev", rows: 2 }] },
+      { value: "Kyiv ", name: "Kyiv ", values: [{ value: "Kyiv ", rows: 1 }] },
+    ]);
+    expect((await svc.api("GET", `${base()}/${b}/merge-options`, undefined, { token: viewer })).status).toBe(403);
+    expect((await merge(b, { with: [{ ruleId: a }], name: "Kyiv" }, viewer)).status).toBe(403);
+  });
+
+  it("refuses a bad body, a taken name and an option that is gone, and changes nothing", async () => {
+    const [a, b] = await seed();
+    for (const body of [{ with: [], name: "x" }, { with: [{ ruleId: a, value: "Kiev" }], name: "x" }, { with: [{ value: "Kiev" }], name: "" }]) expect((await merge(b, body)).status).toBe(400);
+    expect((await merge(b, { with: [{ ruleId: a }], name: "Kiev" })).body.error).toBe("name_taken");
+    for (const gone of [{ value: "Nowhere" }, { value: "kyiv" }, { ruleId: b }, { ruleId: "00000000-0000-4000-8000-000000000000" }]) expect((await merge(b, { with: [gone], name: "KYIV" })).body.error).toBe("finding_decided");
+    expect(await list()).toHaveLength(2);
+    expect((await unmerge(b)).body.error).toBe("nothing_to_undo");
+  });
+
+  it("one rule with all spellings, and Undo merge in turn; a rename keeps the Undo", async () => {
+    const [a, b] = await seed();
+    const versions = async () => (await svc.api("GET", `/api/v1/dashboards/${dashId}/versions`)).body.versions.length;
+    const before = await versions();
+    const one = await merge(b, { with: [{ ruleId: a }], name: "Kyiv" });
+    expect(one.body).toMatchObject({ id: b, name: "Kyiv", canUndo: true });
+    expect(one.body.merged.map((m: any) => m.values.map((v: any) => v.value))).toEqual([["Kyiv", "kyiv"], ["KYIV"]]);
+    expect((await merge(b, { with: [{ value: "Kiev" }, { value: "Kyiv " }], name: "Kyiv" })).status).toBe(200);
+    expect(await list()).toHaveLength(1);
+    expect(byCity(await run("by-city"))).toEqual({ Kyiv: 13, null: 2 });
+    expect(await versions()).toBe(before);
+    expect(await texts()).toContain("Value rule added: 5 spellings merged in “city” (CRM)");
+    expect((await svc.api("PATCH", `${base()}/${b}`, { name: "Київ" }, { token: editor })).body.canUndo).toBe(true);
+
+    expect((await unmerge(b)).body).toMatchObject({ name: "Kyiv", canUndo: true });
+    expect(byCity(await run("by-city"))).toEqual({ Kyiv: 10, "Kyiv ": 1, Kiev: 2, null: 2 });
+    expect((await unmerge(b)).body).toMatchObject({ name: "KYIV", canUndo: false });
+    expect((await list()).map((r) => [r.id, r.name]).sort()).toEqual([[a, "Kyiv"], [b, "KYIV"]].sort());
+    expect(await texts()).toContain("Value rule undone in “city” (CRM)");
+  });
+
+  it("a spelling added by another path ends the Undo", async () => {
+    const [a, b] = await seed();
+    await merge(b, { with: [{ ruleId: a }], name: "Kyiv" });
+    await withClient(async (c) => {
+      await c.query("BEGIN");
+      await addRecords(c as never, srcId, [{ kind: "merge", table: "dirty", column: "city", name: "other", values: ["KYIV"] }], { actor: null, dashboardId: null, version: null });
+      await c.query("COMMIT");
+    });
+    const now = (await list()).find((r) => r.id === b);
+    expect(now.canUndo).toBe(false);
+    expect(now.merged).toBeUndefined();
+  });
+});

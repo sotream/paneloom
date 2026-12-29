@@ -57,7 +57,9 @@ export type SchemaTable = {
 export type SchemaRelation = { name: string; from: string; to: string; columns: { from: string; to: string }[]; childIndexed: boolean };
 /** An active value rule of the source (`value-rules`): the exact raw `values` of a text column that are read as `name`. Put on the schema by the caller, never by introspection. */
 export type SchemaValueRule = { table: string; column: string; name: string; values: readonly string[] };
-export type Schema = { namespace: string; tables: SchemaTable[]; truncated: boolean; relations?: SchemaRelation[]; valueRules?: readonly SchemaValueRule[] };
+/** An active `leave_out` row rule (`row-rules`): rows dated after the day `after`, or holding a number of `not`, are not read; `NULL` stays. Put on the schema by the caller. */
+export type SchemaLeaveOut = { table: string; column: string; after?: string; not?: readonly number[] };
+export type Schema = { namespace: string; tables: SchemaTable[]; truncated: boolean; relations?: SchemaRelation[]; valueRules?: readonly SchemaValueRule[]; leaveOuts?: readonly SchemaLeaveOut[] };
 
 export type IntrospectOptions = {
   samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[]; redactDefaults?: boolean; relations?: boolean;

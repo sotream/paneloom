@@ -527,7 +527,7 @@ describe("keyboard", () => {
     await nc.context.close();
   });
 
-  it("Escape with the menu closed reacts as it did before the change (the sheet is not closed by it on main; it must stay so)", async () => {
+  it("Escape with the menu closed closes the sheet (chat-panel 'Escape closes the sheet')", async () => {
     const d = await newDash();
     const c = await openSheet(`#/dashboards/${d.id}`, 700);
     const close = c.page.getByRole("button", { name: "Close Ask AI" });
@@ -535,7 +535,7 @@ describe("keyboard", () => {
     await c.box.focus();
     await key(c, "Escape");
     await settle(c, 500);
-    expect(await close.count()).toBe(1);
+    expect(await close.count()).toBe(0);
     await c.context.close();
   });
 

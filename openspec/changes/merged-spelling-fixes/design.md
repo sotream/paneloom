@@ -152,3 +152,7 @@ Answered with defaults, for the owner and designer.
 - Dialog text she did not give: Undo of several groups ("They will show as separate values again. …"), one spelling, database sources ("Your database stays as it is."), inactive rules. `Undo` of a single rule shows the Remove dialog.
 - Dashboards the person cannot open: counted (default) or not.
 - Figma not read: ⋯ button look and visibility, table column widths, menu and dialog spacing.
+
+## Mockup pass
+
+- Value rules table: 700 px (160 / rest / 160 or 224), field label hidden; CSV page meta "CSV file · … · Uploaded <date>" (mockup, owner 29 Dec).

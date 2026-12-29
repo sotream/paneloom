@@ -11,6 +11,8 @@ import { dashboardRoutes } from "./dashboards.js";
 import { exportRoutes } from "./export.js";
 import { chatRoutes } from "./chat.js";
 import { findingRoutes } from "./findings.js";
+import { rowFindingRoutes } from "./row-findings.js";
+import { rowRuleRoutes } from "./row-rules.js";
 import { generateRoutes } from "./generate.js";
 import { openapi } from "./openapi.js";
 import { runRoutes } from "./runs.js";
@@ -141,6 +143,8 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
     generateRoutes(api, deps, route);
     chatRoutes(api, deps, route);
     findingRoutes(api, deps, route);
+    rowRuleRoutes(api, deps, route);
+    rowFindingRoutes(api, deps, route);
     runRoutes(api, deps, route);
     webhookRoutes(api, deps, route);
     alertRoutes(api, deps, route);

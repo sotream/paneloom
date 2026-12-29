@@ -29,7 +29,7 @@ const UNTITLED = "Untitled dashboard";
  * has no widget its source may be changed (the same dashboard moves; the server fixes the source once a widget has been).
  */
 export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link to a widget's alerts. */ alerts?: { widgetId: string; alertId?: string } | undefined; /** `?widget=<id>`: scroll to that widget and peek it once, then the address drops it. */ widget?: string | undefined }) {
-  const { api, replace, now } = useEnv();
+  const { api, me, replace, now } = useEnv();
   const editor = useCan("editor");
   const admin = useCan("admin");
   const [sources, reloadSources, setSourceList] = useLoad((s) => api.listSources(s), []);
@@ -52,9 +52,9 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   // the first request is running: the canvas stays empty and the meta row says so
   const [building, setBuilding] = useState(false);
   // what the Ask AI component knows of the conversation, for the choice of layout
-  const [conv, setConv] = useState<{ id: string | undefined; settled: boolean; count: number; turn: boolean; covering: boolean }>();
+  const [conv, setConv] = useState<{ id: string | undefined; settled: boolean; count: number; turn: boolean; waiting: boolean; covering: boolean }>();
   const [reloadKey, setReloadKey] = useState(0);
-  const valueRules = useValueRulesState(id ? shown?.sourceId : undefined, (sid, signal) => api.valueRules(sid, signal));
+  const valueRules = useValueRulesState(id ? shown?.sourceId : undefined, (sid, signal) => api.valueRules(sid, signal), me);
   const [scopeId, setScopeId] = useState<string>();
   const [hoverId, setHoverId] = useState<string>();
   const [lowIds, setLowIds] = useState<ReadonlySet<string>>(new Set());
@@ -434,7 +434,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
           />
         )}
         {layout === "viewer" && <EmptyForViewer />}
-        {layout === "conv" && !building && (canSend ? <IdeaCanvas sourceId={startSourceId} onPick={ideaToPanel} /> : <EmptyForViewer />)}
+        {layout === "conv" && !building && (canSend ? <IdeaCanvas sourceId={startSourceId} waiting={convHere && conv.waiting} onPick={ideaToPanel} /> : <EmptyForViewer />)}
         {shown && panelShown && (
           <DashboardCanvas
             key={shown.id}

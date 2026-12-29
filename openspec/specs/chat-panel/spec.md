@@ -1391,9 +1391,9 @@ The line and the button SHALL be gone while a turn runs and come back when the l
 Choosing another source SHALL keep the person in the chat, in the panel layout, and SHALL do all of these:
 
 - call the server once (`POST /api/v1/dashboards/{id}/source`, "A source change keeps the conversation" of `dashboards-api`) with the dashboard's current version and the chosen source, and change nothing on the page until it answers; while it runs the button SHALL be disabled; on an error the old source stays and the options stay, and the error is shown under the line in `status-error` ("This dashboard has had a widget, so its source can no longer change." for `source_locked`);
-- remove the options of the latest answer (they were written for the old source), leave its text, and leave every earlier message as it is;
+- remove the options of the latest answer (they were written for the old source) and offer no ideas in their place, leave its text, and leave every earlier message as it is;
 - put the last request of the person (the last message of the person, the one the latest answer replied to) back into the message box, and NOT send it, unless that request is an unedited idea or a picked option, or the box already holds text; in those cases the box stays as it was. A request is an unedited idea or a picked option when the panel sent it from an idea card with no change, or from an option button; the panel knows this from the page's memory at the time of sending, so after a reload a request counts as typed. The text goes into the box with the caret at its end and focus moves to the box. A scope chip, if one is set, is not touched;
-- show the new source in the line, in the meta line under the title and in the ideas on the canvas ("Start from an idea" of `dashboard-start-screen`, which are the suggestions of the dashboard's source), with no page reload.
+- show the new source in the line, in the meta line under the title and in the ideas on the canvas ("Start from an idea" of `dashboard-start-screen`, which are the suggestions of the dashboard's source), with no page reload. After a question the canvas does not change: it still waits.
 
 The change SHALL leave no trace in the conversation: no message, no row, no line such as "Source changed", and no version in the dashboard's history. The panel SHALL NOT show a toast.
 
@@ -1690,7 +1690,7 @@ A failed answer SHALL show the text of its cause, each ending "Nothing was chang
 
 ### Requirement: The working row reserves the Source line
 
-Under `prefers-reduced-motion: reduce`, while a turn works and its answer will carry a Source line (the condition that shows it), the working row SHALL hold an empty box with `aria-hidden="true"`, as high as the Source line with its margin (42 px). The answer SHALL replace it with no change in height. The box sits between the working line and the message box, so under reduced motion the working line stands 42 px higher while it waits. Normal motion SHALL NOT have the box.
+Under `prefers-reduced-motion: reduce`, while a turn works and its answer will carry a Source line (the condition that shows it), the working row SHALL hold an empty box with `aria-hidden="true"`, as high as the Source line with its margin (34 px). The answer SHALL replace it with no change in height. The box sits between the working line and the message box, so under reduced motion the working line stands 42 px higher while it waits. Normal motion SHALL NOT have the box.
 
 #### Scenario: The box is there while waiting
 

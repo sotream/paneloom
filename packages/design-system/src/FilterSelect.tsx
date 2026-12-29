@@ -135,7 +135,7 @@ export function FilterSelect({ label, options, value, onChange, unavailable, not
                       <InfoIcon />
                     </button>
                     <span className="pl-sr">
-                      Merged from {o.merged.count ?? o.merged.spellings.length} {(o.merged.count ?? o.merged.spellings.length) === 1 ? "spelling" : "spellings"}
+                      {o.merged.title ?? `Merged from ${o.merged.count ?? o.merged.spellings.length} ${(o.merged.count ?? o.merged.spellings.length) === 1 ? "spelling" : "spellings"}`}
                     </span>
                   </>
                 )}

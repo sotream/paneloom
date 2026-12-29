@@ -43,6 +43,8 @@ export type KpiCardProps = {
   note?: string;
   /** Every note of the widget, in order: with the badge, one line beside the change (cut with an ellipsis; a tooltip lists each on its own line). */
   notes?: readonly string[];
+  /** A note that is always whole, on lines of its own under the change ("3 tickets dated after today excluded"). */
+  footnote?: string | undefined;
   /** The widget is in the low-confidence state: the badge "Low confidence" comes first in the line. */
   lowConfidence?: boolean;
   /** The hint, the first line of the line's tooltip when there is a badge. */
@@ -79,7 +81,7 @@ function KpiLine({ notes, lowConfidence, hint }: { notes: readonly string[]; low
 }
 
 /** The body of a WidgetShell: it fills the shell body and does not format or fetch anything. */
-export function KpiCard({ value, valueTitle, shortValue, variant = "default", current, previous, polarity, comparison, unit, threshold, series, seriesPartialEnd, note, notes, lowConfidence = false, lowConfidenceHint }: KpiCardProps) {
+export function KpiCard({ value, valueTitle, shortValue, variant = "default", current, previous, polarity, comparison, unit, threshold, series, seriesPartialEnd, note, notes, footnote, lowConfidence = false, lowConfidenceHint }: KpiCardProps) {
   if (threshold && current === undefined) throw new Error("KpiCard: threshold needs current");
   // an unseen twin of the full value is measured against the card, so the choice does not depend on which text is shown
   const box = useRef<HTMLDivElement>(null);
@@ -121,6 +123,7 @@ export function KpiCard({ value, valueTitle, shortValue, variant = "default", cu
           {line}
         </div>
       )}
+      {footnote && <p className="pl-kpi__footnote pl-t-caption">{footnote}</p>}
     </>
   );
   return (
