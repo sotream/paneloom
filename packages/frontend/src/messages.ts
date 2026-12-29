@@ -204,6 +204,7 @@ export const SETTINGS_CONFLICT = "The dashboard changed in the meantime, so your
 /** A move or a resize that did not save for any reason but a conflict (canvas "A layout change is saved into the current version"). */
 export const LAYOUT_SAVE_FAILED = "The layout wasn’t saved. Try again.";
 export const SETTINGS_SAVING = "Saving...";
+export const otherWidgetBroken = (title: string): string => `Not saved: “${title}” on this dashboard has an error. Fix or remove that widget first.`;
 export const TITLE_INVALID = "Enter a title of 1 to 80 characters.";
 export const PIN_LIMIT = "You can pin at most 8 fields on one widget.";
 export const PINNED_TOOLTIP = "Pinned: AI won't change this";

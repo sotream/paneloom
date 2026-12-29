@@ -120,7 +120,8 @@ function TokenTable({ tokens, onRevoke }: { tokens: TokenView[]; onRevoke: (t: T
   const cells = sorted.map((t) => ({ t, created: `Created ${day(t.createdAt)}`, expires: expiresText(t, nowMs), lastUsed: t.lastUsedAt === null ? "Not used yet" : relativeTime(Date.parse(t.lastUsedAt), nowMs) }));
   const head = ["Name", "Role", "Expires", "Last used", <span key="a" className="sr-only">Actions</span>];
   const widths = pageColumnWidths([
-    { header: "Name", lines: cells.flatMap((c) => [c.t.name, c.created]) },
+    // 13 px body text: the mono estimate (7.5 px a character) is the closer one
+    { header: "Name", lines: cells.flatMap((c) => [c.t.name, c.created]), mono: true },
     { header: "Role", lines: cells.map((c) => c.t.role) },
     { header: "Expires", lines: cells.map((c) => c.expires) },
     { header: "Last used", lines: cells.map((c) => c.lastUsed) },

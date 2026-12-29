@@ -55,6 +55,14 @@ export function Tabs({ label, items, value: chosen, onChange, page, children }: 
     setLine((t) => (t?.left === next?.left && t?.width === next?.width ? t : next));
   };
   useLayoutEffect(measure);
+  // a scrolling row (below 640 px) brings the selected tab into view; only the row scrolls, never the page
+  useLayoutEffect(() => {
+    const el = refs.current[value];
+    const row = list.current;
+    if (!el || !row) return;
+    if (el.offsetLeft + el.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = el.offsetLeft + el.offsetWidth - row.clientWidth;
+    else if (el.offsetLeft < row.scrollLeft) row.scrollLeft = el.offsetLeft;
+  }, [value, items.map((t) => t.id).join()]);
   // a tab's width changes with the window, a web font, or a count appearing: observe the tabs themselves
   const itemsKey = items.map((t) => t.id).join();
   useLayoutEffect(() => {

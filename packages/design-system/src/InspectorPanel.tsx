@@ -77,7 +77,7 @@ export function InspectorPanel({ title, meta, mode, onClose, closeLabel, id = IN
       <header className="pl-inspector__header">
         <div className="pl-inspector__heading">
           <h2 id={titleId} className="pl-inspector__title pl-t-title">{title}</h2>
-          {meta ? <p className="pl-inspector__meta pl-t-caption">{meta}</p> : null}
+          {meta ? <p className="pl-inspector__meta pl-t-label">{meta}</p> : null}
         </div>
         <IconButton icon={<CloseIcon />} aria-label={closeLabel ?? `Close ${title}`} onClick={onClose} />
       </header>

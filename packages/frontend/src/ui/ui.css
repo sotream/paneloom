@@ -50,7 +50,7 @@ a { color: var(--color-accent-text); }
 .activity-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .activity-filters .pl-searchable { width: 200px; }
 .activity-empty { margin: var(--space-4) 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
-.activity-more { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); }
+.activity-more { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin-top: var(--space-7); max-width: 960px; }
 .screen-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: var(--space-4); min-height: var(--size-control-m); margin-bottom: var(--pl-toolbar-gap); }
 /* the count of a list (label, text-muted); nothing in a toolbar row is aligned right */
 .screen-count { margin: 0; color: var(--color-text-muted); white-space: nowrap; }
@@ -79,7 +79,10 @@ a { color: var(--color-accent-text); }
 /* the first row of a tab starts exactly space-7 under the tab bar: no top margin of its own */
 .screen--tabbed .pl-tabs__panel > :first-child, .screen--tabbed .pl-tabs__panel > :first-child > :first-child { margin-top: 0; }
 /* an intro text of a tab is the first row: the toolbar row is space-6 under it */
-.tab-intro { margin: 0 0 var(--space-6); }
+.tab-intro { margin: 0 0 var(--space-6); color: var(--color-text-muted); }
+/* Data & privacy: the heading, its intro 4 px under it, the list 24 px under the intro */
+.screen--tabbed .pl-tabs__panel section > h2.pl-t-heading:has(+ p) { margin: 0 0 var(--space-1); }
+.screen--tabbed .pl-tabs__panel section > h2.pl-t-heading + p { margin: 0 0 var(--space-6); color: var(--color-text-muted); }
 /* the toolbar row of a tab is space-3 above its table */
 .screen--tabbed .screen-toolbar { margin-bottom: var(--space-3); }
 /* a heading with a text style class of its own keeps it (a dialog title is an h2 inside the screen) */
@@ -92,7 +95,7 @@ a { color: var(--color-accent-text); }
 .field { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-3); }
 .field-check { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .field-check .help, .field-check .field-error { flex-basis: 100%; }
-.field input:not([type="checkbox"]), .field select, .field textarea { font: inherit; padding: var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-widget); background: var(--color-surface-default); color: var(--color-text-default); max-width: 100%; }
+.field input:not([type="checkbox"]):not(.pl-textfield), .field select, .field textarea { font: inherit; padding: var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-widget); background: var(--color-surface-default); color: var(--color-text-default); max-width: 100%; }
 /* Browser autofill (Chrome paints the field yellow): the field keeps its own tokens. The fill's background cannot be set, so an inset shadow in the field's colour covers it; the focus ring is kept beside it. */
 .pl-textfield:-webkit-autofill, .pl-textfield:-webkit-autofill:hover, .pl-textfield:-webkit-autofill:focus, .pl-field-native:-webkit-autofill {
   box-shadow: inset 0 0 0 100vmax var(--color-surface-default);
@@ -298,30 +301,37 @@ code { font-family: var(--typography-code-font-family); }
 /* the Value rules list of a source page: one row per rule, its buttons under the spellings; a rule whose column is gone is muted */
 .value-rules, .row-rules { margin-top: var(--space-7); }
 /* "Show sample values" of a source page: body text */
+/* 32 px above the switch of a source page and 32 px under it */
+.screen > .pl-page-header:has(+ .pl-switch-field) { margin-bottom: var(--space-7); }
+.screen > .pl-switch-field { margin-bottom: var(--space-7); }
 .screen > .pl-switch-field .pl-switch-field__label { font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); color: var(--color-text-default); }
-.value-rules > h2, .row-rules > h2 { margin: 0 0 var(--space-2); }
+.value-rules > h2, .row-rules > h2 { margin: 0 0 var(--space-1); }
+.value-rules h3 { margin: 0 0 var(--space-2); }
 .section-description { margin: 0 0 var(--space-4); color: var(--color-text-muted); }
 .value-rules__column { margin-block-end: var(--space-4); }
 .value-rules__column:last-of-type { margin-block-end: 0; }
 /* The table is as wide as its columns (no 560 px frame, no spare to share): the actions sit next to the spellings. Narrow, the columns take what there is and the text wraps. */
 .value-rules .pl-table-frame { width: fit-content; max-width: 100%; min-width: 0; }
 .value-rules .pl-table-frame > table { min-width: 0; }
-/* rows are 41 px: a 28 px button, 6 px above and below, the line */
-.value-rules td { vertical-align: middle; overflow-wrap: anywhere; padding-block: calc(var(--space-2) - 2px); }
+/* rows are 41 px: the name and spellings 10 px down, the 28 px button 6 px down, the line; a taller row keeps both at the top */
+.value-rules td { vertical-align: top; overflow-wrap: anywhere; padding-block: calc(var(--space-2) + 2px); }
+.value-rules td:last-child, .value-rules td:first-child:has(input) { padding-block: calc(var(--space-2) - 2px); }
+.value-rules td:first-child:has(input) { padding-right: 0; }
 .value-rules td:first-child { overflow-wrap: break-word; }
 .value-rule[data-inactive] td { color: var(--color-text-muted); }
 .value-rule__error { margin: var(--space-1) 0 0; color: var(--color-status-error); }
 /* the line of a refused name is a row of its own, the whole width of the table */
 /* the refusal of a name is one line across the whole row, under its cells */
 .value-rule[data-message] { position: relative; }
-.value-rule[data-message] td { padding-bottom: var(--space-7); }
-.value-rule__message { position: absolute; inset: auto var(--space-3) var(--space-1); margin: 0; color: var(--color-status-error); }
+.value-rule[data-message] td { padding-bottom: calc(var(--space-7) - 2px); }
+.value-rule__message { position: absolute; inset: auto var(--space-3) var(--space-2); margin: 0; color: var(--color-status-error); }
 .value-rule__count { color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
 .value-rule__merged { margin-top: var(--space-1); color: var(--color-text-subtle); }
-/* the row's menu: 190 px, body text, the highlight 4 px inside */
+/* the names of the merged spellings read as the rule's own; the words, the counts and the dots stay labels */
+.value-rule__merged span:not(.value-rule__count, .pl-t-code) { color: var(--color-text-default); font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); }
+/* the row's menu: 190 px, body text */
 .value-rule__menu .pl-menu__popover { min-width: 0; width: 190px; }
-.value-rule__menu .pl-menu__list { padding: var(--space-1); }
-.value-rule__menu .pl-menu-item { padding: 0 var(--space-2); border-radius: var(--radius-control); font-weight: var(--typography-body-font-weight); font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); }
+.value-rule__menu .pl-menu-item { font-weight: var(--typography-body-font-weight); font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); }
 .value-rule__link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; border-radius: var(--radius-control); }
 .value-rule__link:focus-visible, .title-input:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-surface); }
 /* the merge dialog stands 200 px from the top, so it does not move between its steps */
@@ -336,6 +346,9 @@ code { font-family: var(--typography-code-font-family); }
   .value-rules .pl-table-frame, .value-rules .pl-table-frame > table.page-table { width: 100% !important; }
   .value-rules table.page-table { table-layout: auto; }
   .value-rules col { width: auto !important; }
+  /* the same first column in every group of rules */
+  .value-rules col:first-child { width: 30% !important; }
+  .value-rule[data-message] td { padding-bottom: calc(var(--space-7) + var(--typography-label-line-height)); }
   .value-rules td:first-child > * { min-width: 7rem; }
 }
 /* View data: as wide as its table, at most its page (1200 px) and not 960 */
@@ -348,6 +361,10 @@ code { font-family: var(--typography-code-font-family); }
 .row-rules .pl-table-frame { width: fit-content; max-width: 100%; }
 .row-rule__rows { font-variant-numeric: tabular-nums; }
 .row-rule__by { color: var(--color-text-muted); }
+.row-rule__action { text-align: right; }
+/* a table wider than the window scrolls under "Include again" */
+.row-rules :is(th, td):has(> :is(.sr-only, .pl-button)) { position: sticky; right: 0; }
+.row-rules td:has(> .pl-button) { background: var(--color-surface-canvas); }
 .row-rule[data-inactive] td { color: var(--color-text-muted); }
 /* the rows of a finding (`leave-out-chat`): the first column stays while the table scrolls sideways */
 .finding-rows { width: 100%; max-width: 100%; }

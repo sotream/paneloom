@@ -69,7 +69,7 @@ export function SettingsRow(p: SettingsRowProps) {
             onChange={(e) => p.onChange(e.target.checked)}
           />
         )}
-        {(p.control === "status" || p.control === "value") && <span className="pl-settings-row__value pl-t-label">{p.value}</span>}
+        {(p.control === "status" || p.control === "value") && <span className="pl-settings-row__value pl-t-body">{p.value}</span>}
       </div>
       )}
       <div className="pl-settings-row__text">
@@ -160,10 +160,10 @@ export type TokenRowProps = {
 /** A row of the access tokens table (Figma 773:8505): Name over "Created …", Role, Expires, Last used and the ghost "Revoke" button with the `ban` icon. */
 export function TokenRow({ name, created, role, expires, lastUsed, ended = false, onRevoke, revokeLabel }: TokenRowProps) {
   return (
-    <tr className="pl-tokenrow pl-t-label" data-ended={ended || undefined}>
+    <tr className="pl-tokenrow pl-t-body" data-ended={ended || undefined}>
       <td className="pl-jobs__cell">
         <div className="pl-tokenrow__name">
-          <span className="pl-tokenrow__primary">{name}</span>
+          <span className="pl-tokenrow__primary pl-t-body-strong">{name}</span>
           <span className="pl-tokenrow__secondary">{created}</span>
         </div>
       </td>
