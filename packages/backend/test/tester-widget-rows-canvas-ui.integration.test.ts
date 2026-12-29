@@ -175,17 +175,16 @@ describe("canvas Grid placement: the crm-overview fixture (model-sized rows) is 
     await context.close();
   });
 
-  it("800 px: Leads total is a line of its own 160 px high, then the chart 336 px high, then the second row in one line; 400 px: every section its own line, same order", async () => {
+  it("800 px: Leads total and Leads per month share the first line at equal widths, both 336 px high, then the second row in one line; 400 px: every section its own line, same order", async () => {
     const { id } = await seed(W);
     const a = await open(id, { canvas: 800 });
     const cw = await canvasW(a.page);
     const bs = await boxes(a.page);
     expect(ids(bs)).toEqual(["leads-total", "leads-per-month", "leads-by-stage", "recent-leads"]);
     const ls = linesOf(bs);
-    expect(ls.length, JSON.stringify(ls)).toBe(3);
-    expectLine(ls[0]!, [12], 160, cw, "KPI line");
-    expectLine(ls[1]!, [12], 336, cw, "chart line");
-    expectLine(ls[2]!, [6, 6], 424, cw, "second row");
+    expect(ls.length, JSON.stringify(ls)).toBe(2);
+    expectLine(ls[0]!, [6, 6], 336, cw, "first line, equal widths");
+    expectLine(ls[1]!, [6, 6], 424, cw, "second row");
     await a.context.close();
     const b = await open(id, { canvas: 400 });
     const cw4 = await canvasW(b.page);
@@ -400,6 +399,45 @@ describe("widget-inspector and chat-panel: the rows follow the canvas width, not
     const ib = await insp.boundingBox();
     const cb = await page.locator(".canvas").boundingBox();
     expect(ib.x, "overlays the canvas").toBeLessThan(cb.x + cb.width - 100);
+    await context.close();
+  });
+
+  // canvas-wide-screens
+  it("a row [8, 4] of charts on 652 px is drawn equally and stores nothing; wide enough it is 8 to 4 again", async () => {
+    const { id } = await seed([line("a", L(0, 0, 8, 4)), bar("b", L(8, 0, 4, 4))]);
+    const { page, context, writes } = await open(id, { canvas: 652 });
+    const cw = await canvasW(page);
+    const ls = linesOf(await boxes(page));
+    expect(ls.length, JSON.stringify(ls)).toBe(1);
+    expectLine(ls[0]!, [6, 6], 336, cw, "equal");
+    await page.setViewportSize({ width: 1440, height: 1200 });
+    await settle(page);
+    expectLine(linesOf(await boxes(page))[0]!, [8, 4], 336, await canvasW(page), "proportions");
+    expect(writes).toEqual([]);
+    expect(layouts(await latest(id)).a).toEqual(L(0, 0, 8, 4));
+    await context.close();
+  });
+
+  for (const [width, canvas] of [[1440, 1052], [1920, 1532], [3440, 1872]] as const)
+    it(`window ${width}, panel open: the canvas is ${canvas} px and starts next to the chat`, async () => {
+      const { id } = await seed(FOUR_KPI());
+      const { page, context } = await open(id, { width });
+      const b = await page.locator(".canvas").boundingBox();
+      expect(Math.round(b.width)).toBe(canvas);
+      expect(Math.round(b.x), "left: the panel (340) and the page padding (24)").toBe(364);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await context.close();
+    });
+
+  it("3440: the inspector covers free room only; no widget moves or shrinks, and the panel stays open", async () => {
+    const { id } = await seed(FOUR_KPI());
+    const { page, context } = await open(id, { width: 3440 });
+    const before = (await boxes(page)).map((b) => [b.x, b.y, b.w, b.h].map(Math.round));
+    const insp = await open1(page, "k1");
+    expect((await boxes(page)).map((b) => [b.x, b.y, b.w, b.h].map(Math.round))).toEqual(before);
+    const cb = await page.locator(".canvas").boundingBox();
+    expect((await insp.boundingBox()).x, "beside, not over").toBeGreaterThanOrEqual(cb.x + cb.width - 1);
+    await expect.poll(() => page.getByRole("textbox", { name: "Message to Ask AI" }).isVisible()).toBe(true);
     await context.close();
   });
 

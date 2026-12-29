@@ -1,14 +1,14 @@
 /* DashboardCard and SourceCard. Only token variables. Each card is one link: the name's `a` is stretched over the card with ::after, and the "⋯" menu and the action sit above it
    (z-index 1) as siblings, never inside the link. The menu shows on hover and on focus within the card; where there is no hover (touch) it is always shown. */
 
-/* DashboardCard: the card is its thumbnail, with no frame, padding or fill */
-.pl-dcard { position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+/* DashboardCard: a framed card like SourceCard; as high as its grid row */
+.pl-dcard { position: relative; display: flex; flex-direction: column; gap: var(--space-3); box-sizing: border-box; height: 100%; min-width: 0; padding: var(--space-3); background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); }
 .pl-dcard:hover, .pl-dcard:focus-within { z-index: 1; }
-/* One hover language for both cards: the framed part (a dashboard's thumbnail, a source card) takes border-strong and shadow-popover over --motion-duration-hover; keyboard focus takes
+/* One hover language for both cards: the card takes border-strong and shadow-popover over --motion-duration-hover; keyboard focus takes
    focus-ring-canvas. Only the dashboard thumbnail tilts (below); a source card never moves. */
-.pl-dcard .pl-thumb, .pl-scard { transition: border-color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-hover) var(--motion-ease-standard); }
-.pl-dcard:hover .pl-thumb, .pl-scard:hover { border-color: var(--color-border-strong); box-shadow: var(--effect-shadow-popover); }
-.pl-dcard:has(.pl-dcard__link:focus-visible) .pl-thumb, .pl-scard:has(.pl-scard__link:focus-visible) { box-shadow: var(--effect-focus-ring-canvas); }
+.pl-dcard, .pl-scard { transition: border-color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-hover) var(--motion-ease-standard); }
+.pl-dcard:hover, .pl-scard:hover { border-color: var(--color-border-strong); box-shadow: var(--effect-shadow-popover); }
+.pl-dcard:has(.pl-dcard__link:focus-visible), .pl-scard:has(.pl-scard__link:focus-visible) { box-shadow: var(--effect-focus-ring-canvas); }
 /* The tilt (decided in #522): only the thumbnail moves, the text under it never does; the hover area is the whole card (the stretched link). The thumbnail leans toward the pointer
    (DashboardCard.tsx, TILT_MAX = 7 degrees) and a metallic rim runs round the edge after it (no glare on the surface: it would shine over the data). DashboardCard writes --pl-tilt-x/-y and
    --pl-rim-angle on the thumbnail and the class pl-dcard--tilting, from a mouse pointer only. No tilt or rim on touch, a pen, keyboard focus or with reduced motion: there the hover stays
@@ -51,20 +51,29 @@
   .pl-dcard--tilting .pl-dcard__thumb::before, .pl-scard--rimming::after { --pl-rim: 1; }
   /* a source card: the same rim round the whole card, no tilt, no scale; only --pl-rim-angle is written */
   .pl-scard { --pl-rim-angle: 0deg; }
-  .pl-scard::after { inset: -1px; } /* on the card edge, over its 1 px border (the card has a border; the thumbnail has none) */
+  .pl-scard::after { inset: -1px; } /* on the card edge, over its 1 px border (the rim of a dashboard card is on the thumbnail) */
 }
-.pl-dcard__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pl-dcard__row { display: flex; align-items: center; gap: var(--space-2); height: var(--size-control-s); min-width: 0; }
-.pl-dcard__link { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); text-decoration: none; outline: none; }
+.pl-dcard__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.pl-dcard__row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.pl-dcard__name { display: flex; align-items: center; gap: var(--space-1); flex: 1 1 0; min-width: 0; }
+.pl-dcard__link { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); text-decoration: none; outline: none; }
 .pl-dcard__link:focus-visible { outline: none; }
 .pl-dcard__link::after { content: ""; position: absolute; inset: 0; }
-.pl-dcard__menu { position: relative; z-index: 1; flex: none; }
-.pl-dcard__meta { margin: 0; color: var(--color-text-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* the lock of a restricted dashboard: 12 px (the icon's size prop), `space-1` before the text */
+/* the rename input takes line 1; the negative margin keeps the line at the link's height so the card does not jump */
+.pl-dcard__name > input { flex: 1 1 0; min-width: 0; box-sizing: border-box; height: var(--size-control-s); margin-block: calc((var(--typography-title-font-size) * var(--typography-title-line-height) - var(--size-control-s)) / 2); }
+/* the time, lock and source lie above the stretched link for their tooltips */
+.pl-dcard__time, .pl-dcard__lock, .pl-dcard__source { position: relative; z-index: 1; cursor: pointer; }
+.pl-dcard__lock { display: flex; flex: none; color: var(--color-text-subtle); }
+.pl-dcard__time, .pl-dcard__count, .pl-dcard__fix { flex: none; margin-left: auto; white-space: nowrap; }
+.pl-dcard__time, .pl-dcard__count { color: var(--color-text-subtle); }
+.pl-dcard__source { min-width: 0; color: var(--color-text-muted); --pl-cut-color: var(--color-text-muted); }
+.pl-dcard__source > .pl-cut { white-space: nowrap; overflow-wrap: normal; }
+.pl-dcard__fix { color: var(--color-status-warning); }
+.pl-dcard__fix-icon { display: inline-block; vertical-align: -1px; margin-right: var(--space-1); }
 .pl-dcard__match { margin: 0; color: var(--color-text-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-dcard__fix { margin: 0; color: var(--color-text-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-dcard__fix-icon { display: inline-block; vertical-align: -1px; margin-right: var(--space-1); color: var(--color-status-warning); }
-.pl-dcard__lock { display: inline-block; vertical-align: -1px; margin-right: var(--space-1); color: var(--color-text-subtle); }
+/* the "⋯" at the top right of the thumbnail, space-2 from its edges, outside the tilting layer */
+.pl-dcard__menu { position: absolute; z-index: 1; top: calc(var(--space-3) + var(--space-2)); right: calc(var(--space-3) + var(--space-2)); display: flex; }
+.pl-dcard__menu .pl-menu__button { box-sizing: border-box; background: var(--color-surface-default); border: 1px solid var(--color-border-default); }
 
 /* SourceCard */
 .pl-scard { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); box-sizing: border-box; min-width: 0; min-height: var(--pl-source-card-min); padding: var(--space-5); background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); }
@@ -84,8 +93,11 @@
    from hovering the card first: the button must stay where the pointer can reach it and in the tab order). Where there is no hover it is always drawn. */
 @media (hover: hover) {
   .pl-dcard__menu .pl-menu__button, .pl-scard__menu .pl-menu__button { color: transparent; }
+  .pl-dcard__menu .pl-menu__button { background: transparent; border-color: transparent; }
+  .pl-dcard:hover .pl-dcard__menu .pl-menu__button, .pl-dcard:focus-within .pl-dcard__menu .pl-menu__button { background: var(--color-surface-default); border-color: var(--color-border-default); }
   .pl-dcard:hover .pl-dcard__menu .pl-menu__button, .pl-dcard:focus-within .pl-dcard__menu .pl-menu__button, .pl-scard:hover .pl-scard__menu .pl-menu__button, .pl-scard:focus-within .pl-scard__menu .pl-menu__button, .pl-scard--renaming .pl-scard__menu .pl-menu__button { color: var(--color-icon-muted); }
   .pl-dcard:hover .pl-dcard__menu .pl-menu__button:hover, .pl-scard:hover .pl-scard__menu .pl-menu__button:hover { color: var(--color-icon-default); }
+  .pl-dcard:hover .pl-dcard__menu .pl-menu__button:hover { background: var(--color-surface-hover); }
 }
 
 /* A source that was just added: a wash of accent-wash over the card that fades out over slow x 5. Under reduced motion the wash is held and then gone, with no fade. */

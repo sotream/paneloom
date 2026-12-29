@@ -404,7 +404,7 @@ describe("The prompts changed only by the catalog description", () => {
     );
   });
 
-  it("a plain generate system message is 12 758 characters: the 836 of the wording of keep-money-and-mixed-bases, and under it 11 922, the old length plus the 330 of the description (and the 1 010 of the two lines of value-rules-in-prompt, and the 1 033 of the snapshot line of snapshot-measures) and nothing else", () => {
+  it("a plain generate system message is 13 034 characters: the 1 112 of the wording of keep-money-and-mixed-bases and spelling-assumption-entry, and under it 11 922, the old length plus the 330 of the description (and the 1 010 of the two lines of value-rules-in-prompt, and the 1 033 of the snapshot line of snapshot-measures) and nothing else", () => {
     const schema = {
       namespace: "s",
       tables: [
@@ -424,7 +424,7 @@ describe("The prompts changed only by the catalog description", () => {
     for (const [added] of REPLACED.slice(0, 2)) expect(content).not.toContain(added);
     for (const [added] of REPLACED.slice(2)) expect(content).toContain(added);
     expect(undoKeepMoney(content)).toHaveLength(11922);
-    expect(content).toHaveLength(11922 + 836);
+    expect(content).toHaveLength(11922 + 1112);
     expect(content).toContain(describeCatalog());
   });
 });

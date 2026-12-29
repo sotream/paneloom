@@ -71,7 +71,7 @@ describe("DashboardCard match line", () => {
     const { container, rerender } = render(card("KPI: Revenue, Orders"));
     const p = container.querySelector(".pl-dcard__match");
     expect(p?.textContent).toBe("KPI: Revenue, Orders");
-    expect(p?.previousElementSibling?.className).toContain("pl-dcard__meta");
+    expect(p?.previousElementSibling?.className).toContain("pl-dcard__row");
     rerender(card());
     expect(container.querySelector(".pl-dcard__match")).toBeNull();
   });

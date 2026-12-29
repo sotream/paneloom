@@ -24,10 +24,12 @@ describe("dashboards page", () => {
     expect(a.getAttribute("href")).toBe("#/dashboards/d1");
     expect(screen.getByRole("link", { name: "Pipeline" }).getAttribute("href")).toBe("#/dashboards/d2");
     const card = a.closest("li")!;
-    // one meta line: the source, the widget count and the update time
-    expect(card.querySelector(".pl-dcard__meta")!.textContent).toBe("CRM · 2 widgets · Updated 2 d ago".replace("2 d ago", card.querySelector("time")!.textContent!));
-    expect(card.textContent).toContain("2 widgets");
-    expect(screen.getByRole("link", { name: "Pipeline" }).closest("li")!.textContent).toContain("1 widget · ");
+    // the source and the widget count on the second line, the update time on the first
+    expect(card.querySelector(".pl-dcard__source")!.textContent).toBe("CRM");
+    expect(card.querySelector(".pl-dcard__count")!.textContent).toBe("2 widgets");
+    expect(screen.getByRole("link", { name: "Pipeline" }).closest("li")!.querySelector(".pl-dcard__count")!.textContent).toBe("1 widget");
+    expect(card.querySelector("time")!.getAttribute("title")).toMatch(/^Updated /);
+    expect(card.querySelector("time")!.textContent).toMatch(/^Updated /);
     expect(card.querySelector("time")?.getAttribute("datetime")).toBe("2026-10-02T10:00:00.000Z");
     // the thumbnail: a rectangle per widget, hidden from assistive technology, no text
     const thumb = card.querySelector(".pl-thumb")!;
@@ -198,12 +200,13 @@ describe("dashboards page", () => {
     expect(document.querySelector(".pl-dcard")).toBeNull();
   });
 
-  it("a dashboard with no widget is the dashed card: the thumbnail and the meta line say so", async () => {
+  it("a dashboard with no widget is the dashed card: the thumbnail says so", async () => {
     renderApp(setup([{ id: "d3", sourceId: "s1", title: "Untitled dashboard", version: 1, updatedAt: "2026-10-03T10:00:00.000Z", widgetCount: 0, layout: [] }]), { hash: "#/dashboards" });
     const link = await screen.findByRole("link", { name: "Untitled dashboard" });
     const card = link.closest(".pl-dcard")!;
     expect(card.querySelector(".pl-thumb--empty")).toBeTruthy();
-    expect(card.querySelector(".pl-dcard__meta")!.textContent).toMatch(/^CRM · No widgets yet · Updated /);
+    expect(card.querySelector(".pl-dcard__source")!.textContent).toBe("CRM");
+    expect(card.querySelector(".pl-dcard__count")).toBeNull();
   });
 
   it("the cards are one list in the page's grid, and the whole card is one link", async () => {
@@ -229,20 +232,20 @@ describe("dashboards page", () => {
 
 describe("the card marker", () => {
   const rows = (b: Record<string, number | undefined>) => DS.map((d) => ({ ...d, ...(b[d.id] !== undefined && { brokenWidgets: b[d.id] }) }));
-  it("shows '2 widgets need editing' and '1 widget needs editing' under the meta line, and nothing for 0 or none", async () => {
+  it("shows '2 of 2 need editing' and '1 of 2 needs editing' in place of the count, and nothing for 0 or none", async () => {
     renderApp(setup(rows({ d1: 2, d2: 0 })), { hash: "#/dashboards" });
     const card = (await screen.findByRole("link", { name: "CRM overview" })).closest("li")!;
     const line = card.querySelector(".pl-dcard__fix")!;
-    expect(line.textContent).toBe("2 widgets need editing");
-    expect(line.previousElementSibling!.className).toContain("pl-dcard__meta");
+    expect(line.textContent).toBe("2 of 2 need editing");
+    expect(card.querySelector(".pl-dcard__count")).toBeNull();
     expect(line.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
     expect(screen.getByRole("link", { name: "Pipeline" }).closest("li")!.querySelector(".pl-dcard__fix")).toBeNull();
   });
 
-  it("says '1 widget needs editing', and a row without brokenWidgets (a viewer) has no line", async () => {
+  it("says '1 of 2 needs editing', and a row without brokenWidgets (a viewer) has no line", async () => {
     renderApp(setup(rows({ d1: 1 })), { hash: "#/dashboards" });
     const card = (await screen.findByRole("link", { name: "CRM overview" })).closest("li")!;
-    expect(card.querySelector(".pl-dcard__fix")!.textContent).toBe("1 widget needs editing");
+    expect(card.querySelector(".pl-dcard__fix")!.textContent).toBe("1 of 2 needs editing");
     expect(screen.getByRole("link", { name: "Pipeline" }).closest("li")!.querySelector(".pl-dcard__fix")).toBeNull();
   });
 });

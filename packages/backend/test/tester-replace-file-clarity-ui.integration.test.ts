@@ -356,7 +356,7 @@ describe("replace-file-clarity in the browser", () => {
   });
 
   describe("the card marker", () => {
-    it("'2 widgets need editing' / '1 widget needs editing' for an editor; none for a viewer or when nothing is broken; it goes when fixed", async () => {
+    it("'2 of 3 need editing' / '1 widget needs editing' for an editor; none for a viewer or when nothing is broken; it goes when fixed", async () => {
       const src = await upload(uniq("marker"));
       const two = await dash(src, "Two broken", [widget(src, "a", "A", SUM("delivery_days")), widget(src, "b", "B", SUM("delivery_days")), widget(src, "c", "C", COUNT)]);
       const one = await dash(src, "One broken", [widget(src, "a", "A", SUM("delivery_days"))]);
@@ -365,7 +365,7 @@ describe("replace-file-clarity in the browser", () => {
       const card = (page: Any, title: string) => page.locator("li, article").filter({ hasText: title }).filter({ has: page.getByRole("link") }).last();
       const { page, context } = await openPage("#/dashboards");
       await page.getByText("Two broken").first().waitFor();
-      expect(flat(await card(page, "Two broken").textContent())).toContain("2 widgets need editing");
+      expect(flat(await card(page, "Two broken").textContent())).toContain("2 of 3 need editing");
       expect(flat(await card(page, "One broken").textContent())).toContain("1 widget needs editing");
       expect(flat(await card(page, "Fine").textContent())).not.toContain("need");
       // it is text, not a button: the card stays one link
@@ -382,7 +382,7 @@ describe("replace-file-clarity in the browser", () => {
       const again = await openPage("#/dashboards");
       await again.page.getByText("Two broken").first().waitFor();
       expect(flat(await card(again.page, "One broken").textContent())).not.toContain("need");
-      expect(flat(await card(again.page, "Two broken").textContent())).toContain("2 widgets need editing");
+      expect(flat(await card(again.page, "Two broken").textContent())).toContain("2 of 3 need editing");
       await again.context.close();
       void fine;
     });

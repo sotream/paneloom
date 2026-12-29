@@ -130,6 +130,35 @@ try {
     const table = await j.locator(".pl-jobs").evaluate((el) => ({ table: Math.round(el.getBoundingClientRect().width), wrap: Math.round(el.parentElement!.getBoundingClientRect().width) }));
     if (cols.some((w) => w > 280 + 1)) problems.push(`[${theme}] the alert columns are ${cols.join(", ")} px; none should pass 280`);
     if (table.table >= table.wrap) problems.push(`[${theme}] the alert table is ${table.table} px in a ${table.wrap} px page; with no fill column it should end at its last column`);
+    // activity-log "Fixed columns", "A narrow window"; app-navigation "A pinned actions column"
+    await j.setViewportSize({ width: 1440, height: 900 });
+    await open(j, "activityrow--list", theme);
+    const activity = () => j.locator(".pl-activity-wrap").evaluate((w) => {
+      const chevron = w.querySelector("tbody .pl-activity__toggle")!.getBoundingClientRect();
+      const box = w.getBoundingClientRect();
+      return {
+        frame: Math.round(box.width), sideways: w.scrollWidth - w.clientWidth, chevronInside: chevron.right <= box.right && chevron.left >= box.left,
+        cols: [...w.querySelectorAll("thead tr > *")].map((c) => Math.round(c.getBoundingClientRect().width)),
+      };
+    });
+    const before = await activity();
+    await j.locator(".pl-activity__col--dashboard > .pl-activity__text").first().evaluate((el) => (el.textContent = "A source with a very long name ".repeat(3)));
+    const after = await activity();
+    const [time, event, ...rest] = before.cols;
+    if (before.frame !== 960 || before.sideways > 0 || !before.chevronInside || time !== 56 || Math.abs(event! - 370) > 1 || rest.join() !== "128,176,112,64,52" || after.cols.join() !== before.cols.join())
+      problems.push(`[${theme}] the Activity table at 1440 px: ${JSON.stringify({ before, after })}; a 960 px frame, columns 56, 370, 128, 176, 112, 64, 52 that a long value does not move`);
+    await j.setViewportSize({ width: 700, height: 900 });
+    const narrow = await activity();
+    if (narrow.sideways <= 0 || !narrow.chevronInside || narrow.cols[1] !== 240 || (await sideways(j)) > 0) problems.push(`[${theme}] the Activity table at 700 px: ${JSON.stringify(narrow)}; Event 240, the frame scrolls, the chevron stays in it`);
+    await open(j, "alertrow--reports", theme);
+    const pinned = await j.locator(".pl-jobs-wrap").evaluate((w) => {
+      const box = w.getBoundingClientRect();
+      const menu = w.querySelector("tbody .pl-jobs__menu button")!;
+      const m = menu.getBoundingClientRect();
+      return { sideways: w.scrollWidth - w.clientWidth, inside: m.right <= box.right && menu.contains(document.elementFromPoint(m.x + m.width / 2, m.y + m.height / 2)) };
+    });
+    if (pinned.sideways <= 0 || !pinned.inside) problems.push(`[${theme}] the ⋯ of Reports at 700 px: ${JSON.stringify(pinned)}; the frame scrolls and ⋯ stays in it at scroll 0`);
+    await j.setViewportSize({ width: 1280, height: 900 });
     await open(j, "jobstate--variants", theme);
     const chipH = await j.locator(".pl-job-state").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
     if (chipH.some((h) => Math.abs(h - 20) > 0.5)) problems.push(`[${theme}] a JobState is ${chipH.join(", ")} px high, it should be 20`);
@@ -229,7 +258,7 @@ try {
     const sp = await shell.newPage();
     await open(sp, "dashboardcard--states", theme);
     const thumbs = await sp.locator(".pl-thumb").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [r.width, r.height]; }));
-    if (thumbs.length !== 3 || thumbs.some(([w, h]) => Math.abs(w! - 384) > 1 || Math.abs(h! - 240) > 1)) problems.push(`[${theme}] a dashboard card's thumbnail is ${JSON.stringify(thumbs.map((t) => t.map(Math.round)))}, it should be 384 x 240 three times`);
+    if (thumbs.length !== 3 || thumbs.some(([w, h]) => Math.abs(w! - 358) > 1 || Math.abs(h! - 358 / 1.6) > 1)) problems.push(`[${theme}] a dashboard card's thumbnail is ${JSON.stringify(thumbs.map((t) => t.map(Math.round)))}, it should be 358 x 224 (a 384 px card less padding and borders, 16:10) three times`);
     await open(sp, "sourcecard--states", theme);
     const heights = await sp.locator(".pl-scard").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
     if (heights.length !== 6 || heights.some((h) => Math.abs(h - 200) > 1)) problems.push(`[${theme}] the six source cards are ${heights.map(Math.round).join(", ")} px high, they should be 200`);
@@ -346,4 +375,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`layout (dialog, notice and the shell's components): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes; the card grid gives three, two and one columns (three of 384 px at 1200 on Sources, 379 on Dashboards) and the page grids 2 to 5 columns at 1024 to 2560 px, the thumbnail is 384 x 240, a source card 200 px high, the bar 56 px high with one 2 px line, a nav item keeps its width, an empty state is at most 440 px wide (the three role pages with an illustration, no tile and no button; centred, 24 px from the illustration to the heading), the summary action word is text-muted and the account control is 28 px high with a 24 px circle at 1440 and 320 px; the report, webhook and secret dialogs are 480, 440 and 440 px, the report dialog scrolls only its body in a short window, the alerts panel, the recipients field, the day picker and the disclosure fit at every notice width and the job tables at 1024 and 1280 px, the job table rows are 32 and 56 px, no column passes 280 px and the table ends at its last column, a JobState is 20 px, a chip 24 in a 32 px field, a day toggle 30; the searchable select menu is 280 px wide 4 px under its trigger with a list of at most 256 px that scrolls, its trailing texts line up whole, and at 375 px it keeps 16 px at each side with no sideways scroll`);
+console.log(`layout (dialog, notice and the shell's components): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes; the card grid gives three, two and one columns (three of 384 px at 1200 on Sources, 379 on Dashboards) and the page grids 2 to 5 columns at 1024 to 2560 px, the thumbnail is the card less its padding and border at 16:10, a source card 200 px high, the bar 56 px high with one 2 px line, a nav item keeps its width, an empty state is at most 440 px wide (the three role pages with an illustration, no tile and no button; centred, 24 px from the illustration to the heading), the summary action word is text-muted and the account control is 28 px high with a 24 px circle at 1440 and 320 px; the report, webhook and secret dialogs are 480, 440 and 440 px, the report dialog scrolls only its body in a short window, the alerts panel, the recipients field, the day picker and the disclosure fit at every notice width and the job tables at 1024 and 1280 px, the job table rows are 32 and 56 px, no column passes 280 px and the table ends at its last column, a JobState is 20 px, a chip 24 in a 32 px field, a day toggle 30; the searchable select menu is 280 px wide 4 px under its trigger with a list of at most 256 px that scrolls, its trailing texts line up whole, and at 375 px it keeps 16 px at each side with no sideways scroll`);

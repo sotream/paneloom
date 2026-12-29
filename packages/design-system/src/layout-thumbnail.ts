@@ -17,6 +17,8 @@ const INNER_W = FRAME.w - 2 * INSET; // 360
 const INNER_H = FRAME.h - 2 * INSET; // 216
 /** inferred: a layout of fewer rows is drawn as if it had three, so one row of KPIs does not become a giant cell. */
 export const MIN_ROWS = 3;
+/** A layout of more rows keeps the row height of this many and is cut by the frame's bottom edge (#1267). */
+const MAX_ROWS = 12;
 /** The space between a cell's edge and its glyph (the bars start 10 px inside the cell's outer edge). */
 const PAD = 10;
 
@@ -85,7 +87,7 @@ const GLYPHS: Record<string, (w: number, h: number) => Glyph> = { KpiCard: kpi, 
 /**
  * The cells of a layout. A column is (360 - 11 gaps) / 12 wide; the rows are scaled so that the layout's own rows, or three rows when it has fewer,
  * with the 4 px gaps between them, fill the 216 high drawing: a short layout is drawn from the top at the height of one row of a three-row layout, a
- * tall one is scaled down to fit. Rows no drawn widget covers close up. A `Filter` is not drawn (the filter bar is above the canvas, not a card; she drew no glyph for it). A widget with a
+ * tall one is scaled down to fit, up to twelve rows. A taller one keeps the twelve-row height: cells are cut by the frame, and those wholly below it are dropped. Rows no drawn widget covers close up. A `Filter` is not drawn (the filter bar is above the canvas, not a card; she drew no glyph for it). A widget with a
  * broken place (not finite, no size) is left out; one that runs past column 12 is cut at it.
  */
 export function thumbnailCells(widgets: readonly ThumbnailWidget[]): ThumbnailCell[] {
@@ -96,12 +98,13 @@ export function thumbnailCells(widgets: readonly ThumbnailWidget[]): ThumbnailCe
   const covered = new Set<number>();
   for (const w of drawn) for (let r = Math.floor(w.y); r < w.y + w.h; r++) covered.add(r);
   const up = (y: number) => [...covered].filter((r) => r < Math.floor(y)).length + (y - Math.floor(y));
-  const rows = Math.max(MIN_ROWS, covered.size);
+  const rows = Math.min(MAX_ROWS, Math.max(MIN_ROWS, covered.size));
   const col = (INNER_W - (COLUMNS - 1) * GAP) / COLUMNS;
   const row = (INNER_H - (rows - 1) * GAP) / rows;
-  return drawn.map((o) => {
+  return drawn.flatMap((o) => {
     const w = { ...o, y: up(o.y) };
     const cell = { x: INSET + w.x * (col + GAP), y: INSET + w.y * (row + GAP), w: w.w * col + (w.w - 1) * GAP, h: w.h * row + (w.h - 1) * GAP };
+    if (cell.y >= FRAME.h) return [];
     return { ...cell, type: w.type, glyph: GLYPHS[w.type]?.(cell.w, cell.h) ?? { kind: "plain" } };
   });
 }

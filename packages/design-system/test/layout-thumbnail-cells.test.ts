@@ -79,11 +79,21 @@ describe("thumbnailCells: the rules read from them", () => {
     expect(thumbnailCells([w(0, 0, 12, 3, "BarChart")])[0]!.h).toBeCloseTo(216, 5);
   });
 
-  it("a tall layout is scaled down to fit the frame", () => {
-    const cells = thumbnailCells([w(0, 0, 12, 12, "LineChart"), w(0, 12, 12, 12, "DataTable")]);
-    const last = cells[1]!;
-    expect(last.y + last.h).toBeCloseTo(227, 5);
-    expect(cells[0]!.h).toBeLessThan(110);
+  it("up to 12 rows are scaled to fit, every cell whole", () => {
+    for (const n of [11, 12]) {
+      const [a, b] = thumbnailCells([w(0, 0, 12, 6, "LineChart"), w(0, 6, 12, n - 6, "DataTable")]);
+      expect(a!.y).toBe(11);
+      expect(b!.y + b!.h).toBeCloseTo(227, 5);
+    }
+  });
+
+  it("more than 12 rows keep the 12-row height; the frame cuts, and nothing starts below it", () => {
+    const row = (216 - 11 * 4) / 12;
+    const cells = thumbnailCells([w(0, 0, 12, 11, "LineChart"), w(0, 11, 12, 4, "DataTable"), w(0, 15, 12, 2, "BarChart")]);
+    expect(cells.map((c) => c.type)).toEqual(["LineChart", "DataTable"]);
+    expect(cells[1]!.h).toBeCloseTo(4 * row + 3 * 4, 5);
+    expect(cells[1]!.y).toBeLessThan(238);
+    expect(cells[1]!.y + cells[1]!.h).toBeGreaterThan(238);
   });
 
   it("a Filter is not drawn, and does not take a row", () => {
@@ -152,7 +162,7 @@ describe("thumbnailCells: every glyph fits its cell (#847)", () => {
     }
   });
   it("value-only below 28: the value bar centred, at least 4 from top and bottom", () => {
-    for (const n of [7, 12, 15]) {
+    for (const n of [7, 12]) {
       const c = kpiIn(n);
       expect(c.h).toBeLessThan(28);
       if (c.glyph.kind !== "kpi") throw new Error("kpi");
@@ -162,9 +172,6 @@ describe("thumbnailCells: every glyph fits its cell (#847)", () => {
       expect(c.h - (v.y + v.h)).toBeGreaterThanOrEqual(4 - 1e-9);
       expect(v.y).toBeCloseTo(c.h - (v.y + v.h), 5);
     }
-  });
-  it("a KPI cell lower than 10 draws no bar", () => {
-    expect(kpiIn(40).glyph).toEqual({ kind: "plain" });
   });
 
   it("a Filter row and many rows: every glyph inside its cell, 4 px from the bottom, no empty band", () => {
@@ -190,7 +197,6 @@ describe("thumbnailCells: every glyph fits its cell (#847)", () => {
       if (g.kind === "table") [g.head, ...g.rows].forEach((r) => inside(c, r));
       if (g.kind === "line") g.points.forEach(([x, y]) => inside(c, { x, y, w: 0, h: 0 }));
     }
-    const last = cells[cells.length - 1]!;
-    expect(last.y + last.h).toBeCloseTo(227, 5);
+    for (const c of cells) expect(c.y).toBeLessThan(238);
   });
 });

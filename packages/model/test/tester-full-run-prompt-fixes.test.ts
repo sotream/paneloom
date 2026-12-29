@@ -158,14 +158,14 @@ describe("the chat words line is for case (3)", () => {
 
 describe("the eight tables and the ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 203, 205],
-    ["joinPromptVersions", 204, 206],
-    ["signalPromptVersions", 205, 207],
-    ["signalJoinPromptVersions", 206, 208],
-    ["clarifyPromptVersions", 207, 209],
-    ["clarifyJoinPromptVersions", 208, 210],
-    ["clarifySignalPromptVersions", 209, 211],
-    ["clarifySignalJoinPromptVersions", 210, 212],
+    ["promptVersions", 211, 213],
+    ["joinPromptVersions", 212, 214],
+    ["signalPromptVersions", 213, 215],
+    ["signalJoinPromptVersions", 214, 216],
+    ["clarifyPromptVersions", 215, 217],
+    ["clarifyJoinPromptVersions", 216, 218],
+    ["clarifySignalPromptVersions", 217, 219],
+    ["clarifySignalJoinPromptVersions", 218, 220],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -181,9 +181,9 @@ describe("the eight tables and the ids", () => {
   it.each(FAMS)("%s: ids built with a question allowed (0 and 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [
-      [0, [203, 204, 205, 206]],
-      [1, [203, 204, 205, 206]],
-      [2, [203, 204, 205, 206]],
+      [0, [211, 212, 213, 214]],
+      [1, [211, 212, 213, 214]],
+      [2, [211, 212, 213, 214]],
     ] as const) {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
         kinds.map(

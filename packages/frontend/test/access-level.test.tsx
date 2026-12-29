@@ -90,7 +90,7 @@ describe("a dashboard whose source is not visible", () => {
     api.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ id: "d1", sourceId: "hidden", title: "HR pay", version: 1, updatedAt: "2026-10-01T10:00:00.000Z", layout: [], widgetCount: 0, restricted: true }] } });
     renderApp(api, { hash: "#/dashboards" });
     expect(await screen.findByText("HR pay")).toBeTruthy();
-    expect(document.body.textContent).toContain("Another source · No widgets yet");
+    expect(document.querySelector(".pl-dcard__source")!.textContent).toBe("Another source");
     expect(screen.getByRole("main").querySelector('a[href^="#/sources"]')).toBeNull();
   });
 });

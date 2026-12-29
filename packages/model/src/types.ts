@@ -338,7 +338,15 @@ export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | 
   | "generate@210" | "repair@210" | "edit@210" | "edit-repair@210" | "chat@210" | "chat-repair@210"
   | "chat@211" | "chat-repair@211"
   | "chat@212" | "chat-repair@212"
-  | "synonyms@1";
+  | "synonyms@1"
+  | "generate@211" | "repair@211" | "edit@211" | "edit-repair@211" | "chat@213" | "chat-repair@213"
+  | "generate@212" | "repair@212" | "edit@212" | "edit-repair@212" | "chat@214" | "chat-repair@214"
+  | "generate@213" | "repair@213" | "edit@213" | "edit-repair@213" | "chat@215" | "chat-repair@215"
+  | "generate@214" | "repair@214" | "edit@214" | "edit-repair@214" | "chat@216" | "chat-repair@216"
+  | "generate@215" | "repair@215" | "edit@215" | "edit-repair@215" | "chat@217" | "chat-repair@217"
+  | "generate@216" | "repair@216" | "edit@216" | "edit-repair@216" | "chat@218" | "chat-repair@218"
+  | "generate@217" | "repair@217" | "edit@217" | "edit-repair@217" | "chat@219" | "chat-repair@219"
+  | "generate@218" | "repair@218" | "edit@218" | "edit-repair@218" | "chat@220" | "chat-repair@220";
 
 export type WidgetOutcome = {
   index: number;

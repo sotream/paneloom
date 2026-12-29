@@ -52,7 +52,7 @@ export type RawRecord = {
 };
 
 type FinishReason = ChatResponse["finishReason"];
-type Turn = GenerationResult & { chat?: NonNullable<EvalOutcome["chat"]> };
+type Turn = GenerationResult & { chat?: NonNullable<EvalOutcome["chat"]>; /** New widgets the turn left out: the run fails, whatever the checks say. */ dropped?: number };
 
 /** One turn of a chat case, in the shape of a generation, so that the run and its checks are the same code. */
 async function chatCase(c: EvalCase, provider: ModelProvider, schema: ReturnType<typeof schemaForCase>, generate: Record<string, unknown>, signal: AbortSignal | undefined): Promise<Turn> {
@@ -71,7 +71,7 @@ async function chatCase(c: EvalCase, provider: ModelProvider, schema: ReturnType
   if (r.outcome === "clarify") return { status: "clarification", clarification: r.clarification, trace: r.trace, chat: { outcome: "clarify", changes: [], widgetIds: [], before }, ...selection };
   const after = r.outcome === "changes" ? r.dashboard : before;
   return {
-    status: "ok", dashboard: after, widgets: kept(after), trace: r.trace, ...selection,
+    status: "ok", dashboard: after, widgets: kept(after), trace: r.trace, ...selection, ...(r.outcome === "changes" && r.dropped > 0 ? { dropped: r.dropped } : {}),
     chat: { outcome: r.outcome, changes: r.outcome === "changes" ? r.changes : [], widgetIds: r.outcome === "propose_remove" ? r.widgetIds : [], before },
   };
 }
@@ -210,7 +210,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           const providerFailure = gen.status === "failed" && (modelErrorCodes as readonly string[]).includes(gen.error.code) ? gen.error : undefined;
           const checks: CheckResult[] = [];
           if (!providerFailure) for (const check of c.checks) checks.push(await evaluateCheck(check, outcome, ctx));
-          const failedRun = checks.some((k) => k.status === "failed");
+          const failedRun = !!gen.dropped || checks.some((k) => k.status === "failed");
           // a signal beside the outcome, never a check: counts only (execute mode, judged runs)
           let merged = false;
           if (mode === "execute" && !providerFailure && outcome.dashboard) {
@@ -238,6 +238,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
             } else if (gen.status === "partial") {
               for (const w of gen.widgets) for (const i of w.issues ?? []) note(i.code);
             }
+            if (gen.dropped) note("widgets_dropped");
             for (const k of checks) if (k.status === "failed") note(`check:${k.type}`);
           }
           if (options.onRaw) {

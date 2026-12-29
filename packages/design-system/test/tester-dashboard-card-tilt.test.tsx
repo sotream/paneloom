@@ -88,7 +88,7 @@ describe("DashboardCard tilt (mouse)", () => {
     const card = container.querySelector(".pl-dcard")!;
     move(card, 500, 100, "mouse");
     await waitFor(() => expect(withProps(card).length).toBeGreaterThan(0));
-    for (const el of [screen.getByRole("link", { name: "Sales pipeline" }), screen.getByText("Sales CRM · 1 widget · Updated 1 h ago")]) {
+    for (const el of [screen.getByRole("link", { name: "Sales pipeline" }), screen.getByText("1 h ago"), screen.getByText("1 widget"), screen.getByTitle("Sales CRM")]) {
       for (let n: Element | null = el; n && n !== card; n = n.parentElement) {
         expect(n.getAttribute("style") ?? "", n.className).not.toMatch(/tilt|rim|transform/);
       }
@@ -154,13 +154,13 @@ describe("cards.css (the rules of the two requirements)", () => {
     expect(body).not.toMatch(/transform|scale|translate|rotate/);
   });
 
-  it("the framed parts share the hover transition tokens: --motion-duration-hover with --motion-ease-standard on both", () => {
+  it("the framed cards (dashboard-card-frame: the whole card) share the hover transition tokens: --motion-duration-hover with --motion-ease-standard on both", () => {
     const css = readStyle("cards.css");
     expect(css).toMatch(/\.pl-scard[^{}]*\{[^}]*transition:[^;}]*box-shadow var\(--motion-duration-hover\) var\(--motion-ease-standard\)/);
-    expect(css).toMatch(/\.pl-dcard \.pl-thumb[^{}]*\{[^}]*transition:[^;}]*box-shadow var\(--motion-duration-hover\) var\(--motion-ease-standard\)/);
+    expect(css).toMatch(/\.pl-dcard[^{}]*\{[^}]*transition:[^;}]*box-shadow var\(--motion-duration-hover\) var\(--motion-ease-standard\)/);
   });
 
-  it("keyboard focus shows focus-ring-canvas on the source card as on the dashboard thumbnail", () => {
+  it("keyboard focus shows focus-ring-canvas on the source card as on the dashboard card", () => {
     expect(readStyle("cards.css")).toMatch(/:focus-visible[^{}]*\{[^}]*box-shadow: var\(--effect-focus-ring-canvas\)/);
   });
 

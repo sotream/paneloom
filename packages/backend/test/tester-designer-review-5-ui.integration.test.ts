@@ -327,7 +327,7 @@ describe("designer-review-5 group 4", () => {
       // one-date-format: the year only when it is not this year (the test's own dates decide)
       // the page's clock runs 40 days ahead of the update time
       const viewerNow = new Date(Date.now() + 40 * 86_400_000);
-      expect(/ \d{4}\b/.test(old), old).toBe(viewerNow.getFullYear() !== new Date().getFullYear());
+      expect(/Updated \d{1,2} [A-Z][a-z]{2} \d{4}(?!\d)/.test(old), old).toBe(viewerNow.getFullYear() !== new Date().getFullYear());
       expect(await meta({ offsetMs: 25 * 60_000 }, `#/dashboards/${d.id}`), "the header").toMatch(AGO("Updated"));
       expect(await meta({ offsetMs: 0 }, `#/dashboards/${d.id}`)).toMatch(/Updated just now/);
       void cardText;

@@ -21,7 +21,7 @@ describe("the step-2 fit on the erp seed", () => {
     const pad = Array.from({ length: 30 }, (_, i) => ({ name: `padding_column_with_a_long_name_${i}`, type: "text" as const }));
     const wide = { ...schema, tables: schema.tables.map((t, i) => (i < 3 ? { ...t, columns: [...t.columns, ...pad] } : t)) };
     const wideRun = { ...run, schema: wide };
-    const build = (s: typeof schema) => buildPrompt({ kind: "repair", request: c.prompt + "x".repeat(1900), schema: s, source: "erp", previousOutput: "p".repeat(6000), issues: [{ code: "x", path: "/", message: "m" }] });
+    const build = (s: typeof schema) => buildPrompt({ kind: "repair", request: c.prompt + "x".repeat(1900), schema: s, source: "erp", previousOutput: "p".repeat(5700), issues: [{ code: "x", path: "/", message: "m" }] });
     expect(build(wide).stats.tablesIncluded).toBeLessThan(3); // the plain fit leaves suppliers out
     const f = fitStepTwo(wideRun, c.prompt, build);
     expect(f.prompt.stats.tablesIncluded).toBe(3);

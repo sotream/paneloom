@@ -83,6 +83,21 @@ describe("a repaired question and removal proposal", () => {
   });
 });
 
+describe("the widget limit", () => {
+  const cards = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({ ...total(), id: `t${from + i}`, layout: { col: ((from + i) % 4) * 3, row: Math.floor((from + i) / 4) * 2, w: 3, h: 2 } }));
+  it("stores the room that is left, and a partial answer is not marked repaired", async () => {
+    const id = await empty();
+    svc.script([changes(cards(19))]);
+    expect((await chat(id, { message: "Many", baseVersion: 1 })).body.assistant.detail).not.toHaveProperty("room");
+    const partial = changes([...cards(1, 19), { ...cards(1, 20)[0], component: "Nope" }]);
+    svc.script([partial, partial]);
+    const r = await chat(id, { message: "Two more", baseVersion: 2 });
+    expect(r.body.assistant.text).toBe("Added 1 of 2 widgets. 1 could not be built.");
+    expect(r.body.assistant.detail).toEqual({ changes: r.body.changes, room: 4 });
+    expect((await thread(id)).messages.at(-1).detail).toEqual({ changes: r.body.changes, room: 4 });
+  });
+});
+
 describe("a turn that changes the dashboard", () => {
   it("builds an empty dashboard from the first message and keeps both messages with the version", async () => {
     const id = await empty("Untitled dashboard");
@@ -255,7 +270,7 @@ describe("roles, audit and the cap", () => {
     svc.script([json({ outcome: "message", text: "CANARY-ANSWER" })]);
     await chat(id, { message: "CANARY-QUESTION", baseVersion: 1, widgetId: dash.widgets[0].id });
     const rows = await withClient(async (c) => (await c.query("SELECT status, text, widget_id, model, prompt_ids, actor_kind FROM audit WHERE kind = 'chat' AND dashboard_id = $1", [id])).rows);
-    expect(rows).toEqual([{ status: "ok", text: "CANARY-QUESTION", widget_id: dash.widgets[0].id, model: "m", prompt_ids: ["chat@211"], actor_kind: "static" }]);
+    expect(rows).toEqual([{ status: "ok", text: "CANARY-QUESTION", widget_id: dash.widgets[0].id, model: "m", prompt_ids: ["chat@219"], actor_kind: "static" }]);
     expect(JSON.stringify(rows)).not.toContain("CANARY-ANSWER");
     expect((await svc.api("GET", "/api/v1/runs?kind=chat")).body.runs.length).toBeGreaterThan(0);
     // a failed turn is audited too
@@ -306,7 +321,7 @@ describe("roles, audit and the cap", () => {
     svc.script([json(D)]);
     const g = await svc.api("POST", "/api/v1/generate", { sourceId, request: "overview" });
     expect([g.body.status, g.body.version]).toEqual(["ok", 1]);
-    expect(g.body.trace.promptIds).toEqual(["generate@209"]);
+    expect(g.body.trace.promptIds).toEqual(["generate@217"]);
   });
 });
 

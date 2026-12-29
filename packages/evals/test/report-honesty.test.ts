@@ -82,3 +82,13 @@ describe("--debug-raw writes every run", () => {
     expect(b[0]!.promptId).toMatch(/^generate@/);
   });
 });
+
+describe("a chat turn that leaves new widgets out", () => {
+  it("is a failed run, whatever its checks say", async () => {
+    const card = (JSON.parse(readFileSync(new URL("../../catalog/fixtures/v2/crm-overview.json", import.meta.url), "utf8")) as { widgets: object[] }).widgets[0]!;
+    const answer = JSON.stringify({ outcome: "changes", text: "Done.", widgets: [card, { ...card, id: "broken", component: "Nope" }] });
+    const c = { id: "chat-partial", dataset: "crm" as const, category: "chat" as const, title: "t", prompt: "Add two widgets.", chat: { dashboard: { version: 2 as const, title: "New dashboard", widgets: [] } }, checks: [{ type: "chat_outcome" as const, equals: "changes" as const }] };
+    const r = await runEvals({ cases: [c], provider: createScriptedProvider({ responses: [answer, answer] }) });
+    expect(r.cases[0]).toMatchObject({ outcome: "failed", passedRuns: 0, checks: [{ status: "passed" }], issueCodes: { widgets_dropped: 1 } });
+  });
+});

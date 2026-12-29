@@ -287,6 +287,17 @@ describe("Lines at a narrow width", () => {
     expect(rowLines(r, 600).length).toBe(2); // (600-16)/2 = 292 < 300
     expect(shape([r])).toEqual(before);
   });
+  it("canvas-wide-screens: equal widths before a break ([8, 4] at 652 px is one line of 318 px each); the stored w stays", () => {
+    const r = row([asBar("a", 0, 0, 8, 4), asBar("b", 8, 0, 4, 4)]);
+    const lines = rowLines(r, 652);
+    expect(lines.map((l) => l.ids)).toEqual([["a", "b"]]);
+    expect(lines[0]!.px.map(Math.round)).toEqual([318, 318]);
+    expect(lines[0]!.h).toBe(4);
+    expect(r.w).toEqual([8, 4]);
+    // back to proportions once 4 of 12 is 300 px or more
+    const wide = rowLines(r, 916);
+    expect(wide[0]!.px.map(Math.round)).toEqual([600, 300]);
+  });
   it("k is the smallest number of lines for which every widget fits (3 is 2 + 1)", () => {
     const r = row([asBar("a", 0, 0, 4, 4), asBar("b", 4, 0, 4, 4), asBar("c", 8, 0, 4, 4)]);
     expect(rowLines(r, 700).map((l) => l.ids)).toEqual([["a", "b"], ["c"]]);

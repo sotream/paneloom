@@ -36,7 +36,11 @@ export const modelFailure: Record<string, string> = {
   model_not_found: MODEL_NOT_FOUND,
   invalid_config: MODEL_BAD_CONFIG,
   provider_bad_response: MODEL_PROVIDER_DOWN,
+  prompt_too_large: "This dashboard is too big for that request. Select one widget and ask again, or add fewer widgets at a time.",
 };
+
+/** Under an answer that added widgets and left room for 4 or fewer. */
+export const roomLine = (room: number): string => (room === 0 ? "This dashboard is full: 24 widgets." : `You can add ${room} more ${room === 1 ? "widget" : "widgets"} to this dashboard.`);
 export const modelFailureDefault = "The model could not build a valid dashboard. Try rephrasing your request.";
 
 /** The two read failures of any source, for screens that map no other source code. */

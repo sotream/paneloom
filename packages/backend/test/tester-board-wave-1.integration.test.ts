@@ -276,7 +276,7 @@ describe("activity-in-monitoring: on the page", () => {
     const last = new URL(requests.filter((u) => u.includes("/api/v1/runs")).at(-1)!);
     expect([last.searchParams.get("sourceId"), last.searchParams.get("dashboardId")]).toEqual([sourceId, null]);
     const removed = flat(await page.getByRole("row").filter({ hasText: "Value rule removed" }).first().innerText());
-    expect(removed).toMatch(/Source changed Value rule removed in “channel”/);
+    expect(removed).toMatch(/Source changed Value rule removed \(2 spellings\) in “channel”/);
     expect(removed).not.toContain("(Wave)");
     const gone = flat(await page.getByRole("row").filter({ hasText: "Dashboard deleted" }).first().innerText());
     expect(gone).toContain("Gone board");

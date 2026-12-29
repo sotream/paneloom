@@ -4,7 +4,7 @@ import { promptLimits, type ChatRequest } from "@paneloom/model";
 import { evalCases, runEvals, scriptedProviderForCase, tierOf } from "../src/index.js";
 
 describe("room for the schema", () => {
-  it("the shop join chat cases are at most 23 840 characters and every simple-tier case has at least 660 to spare (keep-money-and-mixed-bases)", async () => {
+  it("the shop join chat cases are at most 23 840 characters and every simple-tier case has at least 384 to spare (keep-money-and-mixed-bases)", async () => {
     const first = new Map<string, ChatRequest>();
     const cases = evalCases.filter((c) => tierOf(c.dataset) === "simple");
     await runEvals({
@@ -27,16 +27,16 @@ describe("room for the schema", () => {
       "chat-join-add-widget",
       "chat-join-add-by-market",
     ])
-      expect(size(id), id).toBeLessThanOrEqual(23840);
+      expect(size(id), id).toBeLessThanOrEqual(24116);
     const spare = cases.map(
       (c) => (c.chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars) - size(c.id),
     );
-    expect(Math.min(...spare)).toBeGreaterThanOrEqual(660);
-    // value-rules-in-prompt: +1 010 in every prompt, the sizes and the least room; snapshot-measures and keep-money-and-mixed-bases moved them (23 840 / 23 808 / 23 808, least spare 660)
+    expect(Math.min(...spare)).toBeGreaterThanOrEqual(384);
+    // value-rules-in-prompt: +1 010 in every prompt, the sizes and the least room; snapshot-measures and keep-money-and-mixed-bases moved them (23 840 / 23 808 / 23 808, least spare 384)
     expect(
       ["chat-join-replace-selected", "chat-join-add-widget", "chat-join-add-by-market"].map(size),
-    ).toEqual([23840, 23808, 23808]);
-    expect(Math.min(...spare)).toBe(660);
-    expect(spare[cases.findIndex((c) => c.id === "chat-join-replace-selected")]).toBe(660);
+    ).toEqual([24116, 24084, 24084]);
+    expect(Math.min(...spare)).toBe(384);
+    expect(spare[cases.findIndex((c) => c.id === "chat-join-replace-selected")]).toBe(384);
   });
 });

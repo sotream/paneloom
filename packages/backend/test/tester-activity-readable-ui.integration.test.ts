@@ -14,7 +14,7 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * Assumed (the spec leaves them open):
  * - Table geometry: header cells are `th`, a data row is a `tr` with at least 6 cells, a day row is a `tr` with one cell whose text is
  *   Today / Yesterday / a date; the chevron is the only button with aria-expanded in a row; its `aria-controls` names the details.
- * - "Event is 400 px": the border box or the content box of the Event header cell is 400 px (either is accepted).
+ * - activity-follow-up: the table is 960 px, the other columns are fixed and Event is what is left, 370 px (border box).
  * - "The line under the tabs": the tablist or its nearest ancestor with a bottom border; "the block" is that same element.
  * - "Text line 40 px from the window's left edge": the left of the first text of the Time cell at 1440 px.
  * - Tooltips are shown on focus or hover and have role=tooltip.
@@ -266,7 +266,7 @@ describe("Activity: widths and the block", () => {
   });
 
   for (const width of [1440, 1920])
-    it(`${width} px: Event is 400 px; the table is 560 to 960 px wide from the inset line, and the line under the tabs runs inset to inset (list-page-layout-2)`, async () => {
+    it(`${width} px: Event is about 370 px; the table is 960 px wide from the inset line, and the line under the tabs runs inset to inset (list-page-layout-2)`, async () => {
       await seed(MIXED);
       const { page, context } = await opened("admin", { width });
       await withH(page);
@@ -301,14 +301,11 @@ describe("Activity: widths and the block", () => {
           ),
         };
       });
-      expect(
-        [m.ev, m.ev - m.evPad].some((w) => Math.abs(w - 400) <= 1),
-        `Event ${m.ev} (padding ${m.evPad})`,
-      ).toBe(true);
+      expect(Math.abs(m.ev - 370), `Event ${m.ev}`).toBeLessThanOrEqual(3);
       expect(m.table.w, "the table is as wide as its columns, not the content area").toBeLessThan(
         width - 80 - 1,
       );
-      expect(m.table.w, "at least 560, at most 960 (Table width)").toBeGreaterThanOrEqual(560 - 1);
+      expect(m.table.w, "960 px frame, borders included").toBeGreaterThanOrEqual(957);
       expect(m.table.w).toBeLessThanOrEqual(960 + 1);
       expect(Math.abs(m.line.l - 40), "the line starts on the inset line").toBeLessThanOrEqual(1.5);
       expect(
@@ -338,7 +335,7 @@ describe("Activity: widths and the block", () => {
     await context.close();
   });
 
-  it("longer text wraps in the 400 px column, no ellipsis, the row grows; every cell still fits its content", async () => {
+  it("longer text wraps in the Event column, no ellipsis, the row grows; every cell still fits its content", async () => {
     await seed(MIXED);
     const { page, context } = await opened();
     const long = rowOf(page, "Replaced the file of Shop orders with a longer");
@@ -389,10 +386,7 @@ describe("Activity: widths and the block", () => {
       .filter({ hasText: /^Event$/ })
       .first()
       .boundingBox();
-    expect(
-      Math.abs(ev.width - 400) <= 1 || Math.abs(ev.width - 400) <= 48,
-      `Event ${ev.width}`,
-    ).toBe(true);
+    expect(Math.abs(ev.width - 370), `Event ${ev.width}`).toBeLessThanOrEqual(3);
     await context.close();
   });
 });

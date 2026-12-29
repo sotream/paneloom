@@ -901,7 +901,8 @@ describe("list-page-layout-2 (issue #1081)", () => {
           overflow: cs.overflow + cs.overflowX,
           headBg: [bgOf(headRow), ...th.map(bgOf)],
           headH: R(headRow).height,
-          bodyBg: trs.flatMap((tr) => [bgOf(tr), ...Array.from(tr.children).map(bgOf)]),
+          // activity-follow-up: a pinned (sticky) actions cell has an opaque background of its own
+          bodyBg: trs.flatMap((tr) => [bgOf(tr), ...Array.from(tr.children).filter((c) => getComputedStyle(c).position !== "sticky").map(bgOf)]),
           n: trs.length,
           lastBottom: trs.length ? bottomLine(trs.at(-1)!) : NaN,
           firstBottom: trs.length > 1 ? bottomLine(trs[0]!) : null,
@@ -961,6 +962,34 @@ describe("list-page-layout-2 (issue #1081)", () => {
       ).toBe(true);
       await context.close();
     });
+
+    for (const [name, path] of [["Alerts", "/alerts"], ["Reports", "/alerts/reports"]] as const)
+      it(`${name}, narrow window: the ⋯ column is pinned at the frame's right edge, opaque, and its menu opens`, async () => {
+        // Alerts scrolls at 500 px with this fixture; Reports drops columns on a narrow page and fits, so it is checked at the scenario's 700 px
+        const { page, context } = await visit(path, name === "Alerts" ? 500 : 700);
+        await page.locator("main table tbody tr").first().waitFor();
+        const m = await page.evaluate(() => {
+          const wrap = document.querySelector(".pl-jobs-wrap")!;
+          wrap.scrollLeft = 0;
+          const cells = [document.querySelector("main table thead tr")!.lastElementChild!, ...Array.from(document.querySelectorAll("main table tbody tr"), (r) => r.lastElementChild!)];
+          return {
+            sideways: wrap.scrollWidth - wrap.clientWidth,
+            right: wrap.getBoundingClientRect().right,
+            cells: cells.map((c) => ({ right: c.getBoundingClientRect().right, bg: getComputedStyle(c).backgroundColor })),
+            page: document.documentElement.scrollWidth - window.innerWidth,
+          };
+        });
+        if (name === "Alerts") expect(m.sideways, "the table scrolls inside its frame").toBeGreaterThan(0);
+        expect(m.page).toBeLessThanOrEqual(0);
+        for (const c of m.cells) {
+          expect(c.right).toBeLessThanOrEqual(m.right + 0.5);
+          expect(c.right).toBeGreaterThan(m.right - 4);
+          expect(TRANSPARENT.test(c.bg), c.bg).toBe(false);
+        }
+        await page.locator("main table tbody tr").first().locator("td").last().getByRole("button").click();
+        await page.getByRole("menuitem").first().waitFor({ timeout: 5000 });
+        await context.close();
+      });
 
     it("tables keep 560 to 960 px: Webhooks is 560 with ⋯ at the frame's right edge; no page table is wider than 960 at 2560 px", async () => {
       const { page, context } = await visit("/settings/webhooks");
