@@ -132,13 +132,14 @@ export async function readRowFindings(deps: ApiDeps, source: SourceRow, d: { id:
     } catch {
       // the numbers of the time it was found stay
     }
-    const aggs = d.document.widgets.filter((w) => w.query.table === detail.table).flatMap((w) => w.query.measures).filter((m) => m.field === detail.column).map((m) => m.agg);
+    // the first widget that sums or averages the column, the one whose note says it
+    const agg = d.document.widgets.filter((w) => w.query.table === detail.table).flatMap((w) => w.query.measures).find((m) => m.field === detail.column && (m.agg === "sum" || m.agg === "avg"))?.agg;
     return {
       ...r,
       detail: {
         ...detail, count, total, open: count > 0,
         others: await dashboardsReadingTable(deps.pool, source.id, detail.table, d.id),
-        ...(detail.test === "nines" && { agg: aggs.includes("avg") ? "avg" as const : "sum" as const }),
+        ...(detail.test === "nines" && { agg: agg === "avg" ? "avg" as const : "sum" as const }),
       },
     };
   }));

@@ -117,7 +117,7 @@ export function MergedMarker({ spellings, count = spellings.length, title, bylin
           {shown.map((s) => (
             <li key={s.value} className="pl-popover__item">
               <span className="pl-popover__value pl-t-code">{spellingText(s.value)}</span>
-              <span className="pl-popover__rows pl-t-data">{groupedCount(s.rows)}</span>
+              <span className="pl-popover__rows pl-t-data">{groupedCount(s.rows)} {s.rows === 1 ? "row" : "rows"}</span>
             </li>
           ))}
         </ul>
