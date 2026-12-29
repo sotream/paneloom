@@ -131,12 +131,12 @@ async function sendWatching(page: Any, message: string) {
 const cards = (page: Any) => page.evaluate(() => (window as Any).__cards as number);
 
 describe("dashboard-start-screen: the canvas while the AI waits for an answer", () => {
-  it("a question: the illustration and one line in body text-subtle, no heading, no card; no Ideas button, '/' keeps its ideas", async () => {
+  it("a question: the illustration and one line in body text-muted, no heading, no card; no Ideas button, '/' keeps its ideas", async () => {
     const { page, context } = await open(`#/dashboards/${await seed(ask())}`);
     await expectWaiting(page);
     const st = await line(page).evaluate((e: Element) => {
       const p = document.createElement("p");
-      p.style.cssText = "color:var(--color-text-subtle)";
+      p.style.cssText = "color:var(--color-text-muted)";
       document.body.append(p);
       const got = { color: getComputedStyle(e).color, want: getComputedStyle(p).color, size: getComputedStyle(e).fontSize };
       p.remove();
