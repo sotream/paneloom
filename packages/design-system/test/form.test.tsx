@@ -458,8 +458,8 @@ describe("FileDrop", () => {
     expect(input.getAttribute("aria-required")).toBe("true");
     expect(within(g).getByText("Choose file").tagName).toBe("LABEL");
     expect(form(".pl-filedrop")).toContain("border: 1px dashed var(--color-border-control)");
-    expect(form(".pl-filedrop")).toContain("padding: var(--space-4)");
-    expect(form(".pl-filedrop")).toContain("border-radius: var(--radius-control)");
+    expect(form(".pl-filedrop")).toContain("padding: var(--space-6)");
+    expect(form(".pl-filedrop")).toContain("border-radius: var(--radius-widget)");
     expect(screen.getByRole("status").getAttribute("aria-live")).toBe("polite");
     expect(status()).toBe("");
   });

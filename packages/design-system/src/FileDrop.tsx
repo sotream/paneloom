@@ -149,8 +149,8 @@ export function FileDrop({ id, accept, file, uploading = false, disabled = false
       ) : (
         <div className="pl-filedrop__row pl-filedrop__row--empty">
           <UploadIcon />
-          <span className="pl-filedrop__prompt pl-t-control">Drop a CSV file here, or</span>
-          <label htmlFor={id} className="pl-button pl-button--secondary pl-button--m pl-t-control pl-filedrop__button">
+          <span className="pl-filedrop__prompt pl-t-body-strong">Drop a CSV file here, or</span>
+          <label htmlFor={id} className="pl-button pl-button--secondary pl-button--s pl-t-control pl-filedrop__button">
             Choose file
           </label>
         </div>

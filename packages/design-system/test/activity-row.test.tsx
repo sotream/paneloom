@@ -62,9 +62,9 @@ describe("activity.css", () => {
   it("has fixed columns (Event takes the rest), a pinned chevron, status-error and text-muted, and no colour of its own", () => {
     const css = readStyle("activity.css");
     for (const w of ["104px", "200px", "180px", "140px"]) expect(css).not.toContain(w);
-    expect(css).toMatch(/\.pl-activity \{ width: 100%; min-width: 828px; table-layout: fixed;/);
-    for (const [col, w] of [["time", 56], ["by", 128], ["dashboard", 176], ["status", 112], ["took", 64]]) expect(css).toContain(`.pl-activity__col--${col} { width: ${w}px; }`);
-    expect(css).toMatch(/\.pl-activity__col--toggle \{ position: sticky; right: 0; z-index: 1; width: 52px;/);
+    expect(css).toMatch(/\.pl-activity \{ width: 100%; min-width: 812px; table-layout: fixed;/);
+    for (const [col, w] of [["time", 52], ["by", 128], ["dashboard", 176], ["status", 112], ["took", 64]]) expect(css).toContain(`.pl-activity__col--${col} { width: ${w}px; }`);
+    expect(css).toMatch(/\.pl-activity__col--toggle \{ position: sticky; right: 0; z-index: 1; width: 40px;/);
     expect(css).toContain("var(--color-status-error)");
     expect(css).toContain("var(--color-text-muted)");
     // one table look (app-navigation "One table look"): the header row is a band on surface-sunken; the day headings are body rows and stay transparent

@@ -39,7 +39,17 @@ export function ChatPanel({ collapsed, onCollapsedChange, unread, working, scope
   }
   if (sheet && collapsed) return null;
   return (
-    <aside aria-labelledby={titleId} className="pl-chat" data-collapsed={collapsed ? "true" : "false"} data-sheet={sheet ? "true" : undefined} data-state={state}>
+    <aside
+      aria-labelledby={titleId}
+      className="pl-chat"
+      data-collapsed={collapsed ? "true" : "false"}
+      data-sheet={sheet ? "true" : undefined}
+      data-state={state}
+      // Escape closes the sheet; a menu that took the key, or an open dialog, keeps it
+      onKeyDown={(e) => {
+        if (sheet && e.key === "Escape" && !e.defaultPrevented && !(e.target as HTMLElement).closest(".pl-dialog__scrim")) onCollapsedChange(true);
+      }}
+    >
       {collapsed && (
         <div className="pl-chat__strip">
           <IconButton icon={<SparklesIcon morph={morph} />} aria-label="Open Ask AI" aria-expanded={false} onClick={() => onCollapsedChange(false)} />

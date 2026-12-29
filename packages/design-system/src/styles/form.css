@@ -78,18 +78,18 @@ textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding:
 
 /* FileDrop. The input is in the layout and focusable, but not seen: its label is the visible button. */
 .pl-filedrop {
-  position: relative; display: flex; flex-direction: column; gap: var(--space-3); box-sizing: border-box; padding: var(--space-4);
-  background-color: var(--color-surface-default); border: 1px dashed var(--color-border-control); border-radius: var(--radius-control); color: var(--color-text-muted);
+  position: relative; display: flex; flex-direction: column; gap: var(--space-3); box-sizing: border-box; padding: var(--space-6);
+  background-color: var(--color-surface-default); border: 1px dashed var(--color-border-control); border-radius: var(--radius-widget); color: var(--color-text-muted);
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 .pl-filedrop__input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
 .pl-filedrop__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-width: 0; }
-.pl-filedrop__row--empty { justify-content: center; }
+.pl-filedrop__row--empty { flex-direction: column; justify-content: center; gap: var(--space-2); text-align: center; }
 .pl-filedrop__row .pl-icon { color: var(--color-icon-default); }
 .pl-filedrop__row--empty .pl-icon { color: var(--color-icon-muted); }
 .pl-filedrop__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
 .pl-filedrop__size { flex: none; color: var(--color-text-subtle); }
-.pl-filedrop__prompt { color: var(--color-text-muted); }
+.pl-filedrop__prompt { color: var(--color-text-default); }
 .pl-filedrop__button { cursor: pointer; }
 .pl-filedrop__input:focus-visible ~ .pl-filedrop__row .pl-filedrop__button { box-shadow: var(--pl-ring); }
 .pl-filedrop__bar { position: relative; height: 2px; }

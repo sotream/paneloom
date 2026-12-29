@@ -145,8 +145,8 @@ try {
     await j.locator(".pl-activity__col--dashboard > .pl-activity__text").first().evaluate((el) => (el.textContent = "A source with a very long name ".repeat(3)));
     const after = await activity();
     const [time, event, ...rest] = before.cols;
-    if (before.frame !== 960 || before.sideways > 0 || !before.chevronInside || time !== 56 || Math.abs(event! - 370) > 1 || rest.join() !== "128,176,112,64,52" || after.cols.join() !== before.cols.join())
-      problems.push(`[${theme}] the Activity table at 1440 px: ${JSON.stringify({ before, after })}; a 960 px frame, columns 56, 370, 128, 176, 112, 64, 52 that a long value does not move`);
+    if (before.frame !== 960 || before.sideways > 0 || !before.chevronInside || time !== 52 || Math.abs(event! - 386) > 1 || rest.join() !== "128,176,112,64,40" || after.cols.join() !== before.cols.join())
+      problems.push(`[${theme}] the Activity table at 1440 px: ${JSON.stringify({ before, after })}; a 960 px frame, columns 52, 386, 128, 176, 112, 64, 40 that a long value does not move`);
     await j.setViewportSize({ width: 700, height: 900 });
     const narrow = await activity();
     if (narrow.sideways <= 0 || !narrow.chevronInside || narrow.cols[1] !== 240 || (await sideways(j)) > 0) problems.push(`[${theme}] the Activity table at 700 px: ${JSON.stringify(narrow)}; Event 240, the frame scrolls, the chevron stays in it`);

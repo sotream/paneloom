@@ -44,6 +44,15 @@ describe("ChatPanel", () => {
     expect(screen.getByRole("img", { name: "New answer" })).toBeTruthy();
   });
 
+  it("Escape closes the sheet and leaves the panel of a wide window open", () => {
+    for (const sheet of [true, false]) {
+      const { container, unmount } = render(<Panel sheet={sheet} />);
+      fireEvent.keyDown(screen.getByText("footer"), { key: "Escape" });
+      expect(container.querySelector(".pl-chat") === null).toBe(sheet);
+      unmount();
+    }
+  });
+
   it("as a sheet, collapsed it renders nothing and its button says Close", () => {
     const first = render(<Panel sheet />);
     expect(screen.getByRole("button", { name: "Close Ask AI" })).toBeTruthy();
