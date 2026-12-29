@@ -25,6 +25,11 @@ export function FindingRowsDialog({ dashboardId, message, csv, actions, onClose 
   const d = message.detail as unknown as RowFindingDetailView;
   const [load] = useLoad((s) => api.findingRows(dashboardId, message.id, s), [dashboardId, message.id]);
   const total = load.state === "ok" ? load.data.total : d.count;
+  const note = load.state === "ok" && (
+    <span className="finding-rows__note pl-t-label">
+      {total > load.data.rows.length ? `First ${load.data.rows.length} of ${count(total)} rows.` : total === 1 ? "1 row." : `All ${count(total)} rows.`} Values as in the {csv ? "file" : "database"}.
+    </span>
+  );
   // on the body: the chat panel makes a stacking context of its own, and the widgets would paint over the dialog
   return createPortal(
     <Dialog type="rows" title={rowsPhrase(d.table, d.column, d.test, d.value, total)} onClose={onClose}>
@@ -33,25 +38,22 @@ export function FindingRowsDialog({ dashboardId, message, csv, actions, onClose 
         {load.state === "error" && <Notice tone="error">The rows could not be read.</Notice>}
         {load.state === "ok" && (
           <>
-            <div className="finding-rows" role="region" tabIndex={0} aria-label="Rows">
+            <div className="finding-rows pl-table-frame pl-table-frame--wide" role="region" tabIndex={0} aria-label="Rows">
               <table>
                 <thead>
-                  <tr>{load.data.columns.map((c, i) => <th key={c} scope="col" className={i === 0 ? "pl-t-body-strong" : undefined}>{c}</th>)}</tr>
+                  <tr>{load.data.columns.map((c, i) => <th key={c} scope="col" data-num={i === 0 && d.test === "nines" ? "true" : undefined}>{c}</th>)}</tr>
                 </thead>
                 <tbody>
                   {load.data.rows.map((r, i) => (
-                    <tr key={i}>{r.map((v, k) => <td key={k} className={k === 0 ? "pl-t-body-strong" : undefined}>{v === null ? "" : String(v)}</td>)}</tr>
+                    <tr key={i}>{r.map((v, k) => <td key={k} data-num={k === 0 && d.test === "nines" ? "true" : undefined} className={k === 0 ? "pl-t-body-strong" : undefined}>{v === null ? "" : String(v)}</td>)}</tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="help">
-              {total > load.data.rows.length ? `First ${load.data.rows.length} of ${count(total)} rows.` : total === 1 ? "1 row." : `All ${count(total)} rows.`} Values as in the {csv ? "file" : "database"}.
-            </p>
           </>
         )}
       </DialogBody>
-      {actions && <DialogFooter>{actions}</DialogFooter>}
+      {(note || actions) && <DialogFooter start={note}>{actions}</DialogFooter>}
     </Dialog>,
     document.body,
   );

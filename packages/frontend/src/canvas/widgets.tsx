@@ -10,6 +10,7 @@ import type { FilterValue } from "./dashboard-filters.js";
 import { useDrawOnce } from "./motion.js";
 import { LOW_CONFIDENCE_HINT } from "./hint.js";
 import { mergedLookup, useValueRules } from "../value-rules.js";
+import { unusualNotes } from "./unusual-notes.js";
 
 export type { FilterValue };
 
@@ -50,6 +51,9 @@ export function KpiCard({
   const comparison = kpiComparisonLabel(widget, result);
   const { value, exact } = kpiValue(widget, result);
   const short = kpiShort(widget, result);
+  // what was excluded is said whole, on its own line; the other notes share the line beside the change
+  const excluded = unusualNotes(widget, { ...result, unusual: (result.unusual ?? []).filter((u) => u.leftOut) });
+  const beside = (notes ?? (note !== undefined ? [note] : [])).filter((n) => !excluded.includes(n));
   return (
     <DsKpiCard
       value={value}
@@ -62,7 +66,8 @@ export function KpiCard({
       {...(comparison !== undefined && { comparison })}
       {...(values.length >= 2 && { series: values })}
       {...(values.length >= 2 && { seriesPartialEnd: kpiPartialTail(widget, result) })}
-      {...((notes ?? (note !== undefined ? [note] : [])).length > 0 && { notes: notes ?? [note!] })}
+      {...(beside.length > 0 && { notes: beside })}
+      {...(excluded.length > 0 && { footnote: excluded.join(" · ") })}
       {...(lowConfidence && { lowConfidence, lowConfidenceHint: LOW_CONFIDENCE_HINT })}
     />
   );

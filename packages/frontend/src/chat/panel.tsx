@@ -4,6 +4,7 @@ import { ApiError, nameTakenMessage, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { useValueRules } from "../value-rules.js";
+import { singularNoun, tableNoun } from "@paneloom/catalog/describe-query";
 import { FindingRowsDialog, rowCardText, rowCardTitle } from "./row-finding.js";
 import { layoutOf, nameError, type FindingBlock, type FindingButton } from "./findings.js";
 import { useIdeasMenu } from "./ideas-menu.js";
@@ -247,8 +248,6 @@ export function AskAi(p: AskAiProps) {
       asked.current = true;
       api.getSettings().then((s) => live.current && setProvider(s.model.provider), () => { asked.current = false; });
     }
-    // a sheet closes to show the canvas; the first request from the start screen keeps it open (the answer is in it)
-    if (p.sheet && !first) setOpen(false);
     let target = id ? { id, version: base } : undefined;
     // the first request from the start screen goes at once; its answer or its error is shown after the motion of the switch
     const motion = first ? whenMotionDone() : undefined;
@@ -461,6 +460,8 @@ export function AskAi(p: AskAiProps) {
         p.onRecord({ id, version: r.version, layoutRevision: 0, dashboard: latest.current.record!.dashboard });
         rules.changed(table, "*");
       }
+      // the card's buttons are gone: focus goes on to the message box, not to the page
+      window.setTimeout(() => box.current?.focus(), 0);
     } catch (e) {
       if (!live.current) return;
       if (e instanceof ApiError && e.code === "finding_decided") {
@@ -606,13 +607,22 @@ export function AskAi(p: AskAiProps) {
   }
 
   const canDecide = (m: ChatMessageView) => p.editor && !turn && (m.detail as unknown as RowFindingDetailView).open === true;
-  const rowButtons = (m: ChatMessageView) => (
+  // on the card `Keep` is quiet and `Exclude` secondary; in the rows dialog they are its footer: secondary and primary, 32 px
+  const rowButtons = (m: ChatMessageView, inDialog = false) => (
     <>
-      <Button variant="ghost" size="s" icon={<CloseIcon />} disabled={picking} onClick={() => void pickRows(m, "keep")}>Keep</Button>
-      <Button size="s" variant="secondary" disabled={picking} onClick={() => void pickRows(m, "leave_out")}>Exclude</Button>
+      <Button variant={inDialog ? "secondary" : "ghost"} size={inDialog ? "m" : "s"} disabled={picking} onClick={() => void pickRows(m, "keep")}>Keep</Button>
+      <Button variant={inDialog ? "primary" : "secondary"} size={inDialog ? "m" : "s"} disabled={picking} onClick={() => void pickRows(m, "leave_out")}>Exclude</Button>
     </>
   );
   const csv = p.sources.find((x) => x.id === p.sourceId)?.type === "csv";
+
+  /** The change line of an exclusion: "created_at · 3 tickets" — excluded. */
+  function excluded(m: ChatMessageView): ReactNode {
+    const d = m.detail as { action?: string; table?: string; column?: string; rows?: number } | null;
+    if (d?.action !== "leave_out" || d.rows === undefined || !d.table) return null;
+    const noun = tableNoun(d.table);
+    return <ChatSummary rows={[{ id: m.id, title: `${d.column} · ${d.rows.toLocaleString("en-US")} ${d.rows === 1 ? singularNoun(noun) : noun}`, action: "excluded", type: "ValueRule", inert: true }]} />;
+  }
 
   function answer({ key, m, fresh }: Item): ReactNode {
     if (m.outcome === "propose_rows") {
@@ -624,7 +634,7 @@ export function AskAi(p: AskAiProps) {
             <RowFindingCard title={rowCardTitle(d)} rows={`${d.count.toLocaleString("en-US")} of ${d.total.toLocaleString("en-US")} rows`} text={rowCardText(d, csv)}>
               {canDecide(m) && (
                 <FindingActions>
-                  <Button variant="ghost" size="s" icon={<ChevronRightIcon />} disabled={picking} onClick={() => setShowing(m)}>Show rows</Button>
+                  <Button variant="ghost" size="s" disabled={picking} onClick={() => setShowing(m)}>Show rows</Button>
                   {rowButtons(m)}
                 </FindingActions>
               )}
@@ -637,6 +647,7 @@ export function AskAi(p: AskAiProps) {
       return (
         <ChatMessage key={key} from="assistant" enter={fresh}>
           <span>{m.text}</span>
+          {excluded(m)}
           {actions(m)}
         </ChatMessage>
       );
@@ -808,7 +819,7 @@ export function AskAi(p: AskAiProps) {
         <ChatLog scrollKey={`${messages.length}:${turn?.status ?? ""}`}>{rows}</ChatLog>
       </ChatPanel>
       {showing && id && (
-        <FindingRowsDialog dashboardId={id} message={showing} csv={csv} onClose={() => setShowing(undefined)} actions={canDecide(showing) ? rowButtons(showing) : null} />
+        <FindingRowsDialog dashboardId={id} message={showing} csv={csv} onClose={() => setShowing(undefined)} actions={canDecide(showing) ? rowButtons(showing, true) : null} />
       )}
     </>
   );

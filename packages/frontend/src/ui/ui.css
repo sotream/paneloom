@@ -82,7 +82,8 @@ a { color: var(--color-accent-text); }
 .tab-intro { margin: 0 0 var(--space-6); }
 /* the toolbar row of a tab is space-3 above its table */
 .screen--tabbed .screen-toolbar { margin-bottom: var(--space-3); }
-.screen h2 { font-size: 1.2rem; }
+/* a heading with a text style class of its own keeps it (a dialog title is an h2 inside the screen) */
+:where(.screen) h2 { font-size: 1.2rem; }
 
 .btn-link-anchor { display: inline-flex; align-items: center; text-decoration: none; color: var(--color-text-default); }
 .btn-link-anchor.pl-button--primary { color: var(--color-text-inverse); }
@@ -264,7 +265,6 @@ code { font-family: var(--typography-code-font-family); }
 
 /* the plain word "view" after a table name in View data: a fact about the table, not a state */
 .view-mark { color: var(--color-text-subtle); }
-.screen h2.pl-t-heading { font-size: var(--typography-heading-font-size); }
 
 /* The layer of the start-screen motions (`screens/start-motion.ts`): copies of what leaves, laid over the page at the place they were, and the field and the first bubble that travel. */
 .start-ghost { position: fixed; inset: 0; z-index: var(--z-sheet); pointer-events: none; overflow: hidden; }
@@ -286,17 +286,37 @@ code { font-family: var(--typography-code-font-family); }
 }
 
 /* the Value rules list of a source page: one row per rule, its buttons under the spellings; a rule whose column is gone is muted */
+.value-rules, .row-rules { margin-top: var(--space-7); }
+.value-rules > h2, .row-rules > h2 { margin: 0 0 var(--space-4); }
 .value-rules__column { margin-block-end: var(--space-4); }
+.value-rules__column:last-of-type { margin-block-end: 0; }
 /* The table is as wide as its columns (no 560 px frame, no spare to share): the actions sit next to the spellings. Narrow, the columns take what there is and the text wraps. */
 .value-rules .pl-table-frame { width: fit-content; max-width: 100%; min-width: 0; }
 .value-rules .pl-table-frame > table { min-width: 0; }
-.value-rules td { vertical-align: top; overflow-wrap: anywhere; }
+/* rows are 41 px: a 28 px button, 6 px above and below, the line */
+.value-rules td { vertical-align: middle; overflow-wrap: anywhere; padding-block: calc(var(--space-2) - 2px); }
 .value-rules td:first-child { overflow-wrap: break-word; }
 .value-rule[data-inactive] td { color: var(--color-text-muted); }
 .value-rule__error { margin: var(--space-1) 0 0; color: var(--color-status-error); }
+/* the line of a refused name is a row of its own, the whole width of the table */
+.value-rule[data-message] td { border-bottom: 0; }
+.value-rule__message td { padding-top: 0; }
+.value-rule__message .value-rule__error { margin: 0; }
+.value-rule__count { color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
+.value-rule__merged { margin-top: var(--space-1); color: var(--color-text-subtle); }
+/* the row's menu: 190 px, body text, the highlight 4 px inside */
+.value-rule__menu .pl-menu__popover { min-width: 0; width: 190px; }
+.value-rule__menu .pl-menu__list { padding: var(--space-1); }
+.value-rule__menu .pl-menu-item { padding: 0 var(--space-2); border-radius: var(--radius-control); font-weight: var(--typography-body-font-weight); font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); }
 .value-rule__link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+/* the merge dialog stands 200 px from the top, so it does not move between its steps */
+.pl-dialog__scrim:has(.merge-values) { align-items: flex-start; padding-top: min(200px, 20vh); }
+.merge-values__options { padding: var(--space-1); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); }
+.merge-values__options .pl-filter-option { font-size: var(--typography-body-font-size); font-weight: var(--typography-body-font-weight); line-height: var(--typography-body-line-height); }
+.merge-values__options .pl-filter-box { border-radius: var(--radius-control); }
+.merge-values__selected { color: var(--color-text-muted); }
 .merge-values__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-2); overflow-wrap: anywhere; }
-.value-rule__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-1); }
+.value-rule__actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: var(--space-1); }
 @media (max-width: 719px) {
   .value-rules .pl-table-frame, .value-rules .pl-table-frame > table.page-table { width: 100% !important; }
   .value-rules table.page-table { table-layout: auto; }
@@ -309,10 +329,16 @@ code { font-family: var(--typography-code-font-family); }
 .shell-notice { padding: var(--space-4) var(--space-4) 0; max-width: 1400px; width: 100%; margin: 0 auto; }
 /* The scroll to what an answer changed stops below the sticky header (the dashboard page sets its height). */
 .widget, .filter-item { scroll-margin-top: var(--pl-topbar, 0px); }
+.row-rule td { box-sizing: border-box; height: calc(var(--size-control-m) + var(--space-2)); padding-block: var(--space-1); }
+.row-rules .pl-table-frame { width: 772px; max-width: 100%; }
+.row-rule__by { color: var(--color-text-muted); }
 .row-rule[data-inactive] td { color: var(--color-text-muted); }
 /* the rows of a finding (`leave-out-chat`): the first column stays while the table scrolls sideways */
-.finding-rows { overflow-x: auto; }
+.finding-rows { max-width: 100%; }
 .finding-rows table { border-collapse: separate; border-spacing: 0; min-width: 100%; white-space: nowrap; }
-.finding-rows th, .finding-rows td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border-default); text-align: start; }
+.finding-rows th, .finding-rows td { padding-inline: var(--space-3); border-bottom: 1px solid var(--color-border-default); text-align: start; }
+.finding-rows td { padding-block: calc(var(--space-2) + 2px); }
+.finding-rows [data-num] { text-align: end; }
 .finding-rows tr > :first-child { position: sticky; left: 0; background: var(--color-surface-sunken); }
 .finding-rows tr > :last-child { width: 100%; }
+.finding-rows__note { color: var(--color-text-subtle); }

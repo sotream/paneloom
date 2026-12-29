@@ -2,7 +2,7 @@
 
 ### Requirement: The Excluded rows list
 
-`#/sources/<id>` SHALL show, when the source has a `leave_out` rule, a section “Excluded rows” under “Value rules”: a table like the other page tables with the columns Column, Excluded, Rows, Excluded by, and the action `Include again` for an `editor` or `admin`, one row per rule. An inactive rule is greyed.
+`#/sources/<id>` SHALL show, with a `leave_out` rule, “Excluded rows” under “Value rules”: a 772 px table (less in a narrow window): Column, Excluded (“Value of <value>” or “Dated after today”), Rows, Excluded by (“<name> · <date>”, muted), and a quiet `Include again` (`ghost`, no icon) for an `editor` or `admin`, one row per rule. An inactive rule is greyed.
 
 #### Scenario: A viewer
 

@@ -5,9 +5,9 @@ import { ValueRules } from "./value-rules-list.js";
 import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { errorText, readFailures, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
+import { dateLabel, errorText, readFailures, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
 import { sourceMeta } from "../source-meta.js";
-import type { SchemaColumn, SchemaView, SettingsView } from "../types.js";
+import type { SchemaColumn, SchemaView, SettingsView, SourceView } from "../types.js";
 import { Button, Notice, Screen, Skeleton, Switch, Table } from "../ui/index.js";
 import { NotFound } from "./NotFound.js";
 
@@ -15,6 +15,10 @@ const cut = (v: unknown) => {
   const s = String(v);
   return s.length > 40 ? `${s.slice(0, 40)}…` : s;
 };
+
+/** The meta line of the source page: a CSV says it is a file and when it was uploaded. */
+const pageMeta = (s: SourceView): string =>
+  s.type === "csv" ? `${sourceMeta(s).replace(/^CSV/, "CSV file")} · Uploaded ${dateLabel(Date.parse(s.createdAt), Date.now())}` : sourceMeta(s);
 
 /** The sample values of a column: `, ` between them; a value with an invisible difference is in quotes and the monospace style, so `"Kyiv ", kyiv` does not read as a typo. */
 function sampleCells(values: readonly unknown[]) {
@@ -151,7 +155,7 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
       width="page"
       title={source.state === "ok" ? source.data.name : "Source"}
       back={{ label: "Sources", href: "#/sources" }}
-      {...(source.state === "ok" && { meta: sourceMeta(source.data) })}
+      {...(source.state === "ok" && { meta: pageMeta(source.data) })}
     >
       {/* sample values are raw rows: the server gives them to editors and admins only, and only while "Send sample values" is on */}
       {me?.role !== "viewer" && (

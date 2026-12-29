@@ -72,3 +72,12 @@ An open row finding SHALL carry, read at the time: the rows it covers, the rows 
 
 - **GIVEN** two dashboards of the source that read `tickets`
 - **THEN** a finding in one carries `others: 1`
+
+### Requirement: The change line of an exclusion
+
+Under the answer of an exclusion the panel SHALL show the change line “<column> · <n> <noun>” with “excluded”. The stored answer carries the number of rows for it. `Keep` has no such line.
+
+#### Scenario: Excluded
+
+- **WHEN** 3 tickets are excluded on `created_at`
+- **THEN** the line reads “created_at · 3 tickets” — “excluded”

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, ChevronLeftIcon, Dialog, DialogBody, DialogFooter, FilterOption, SearchField, groupedCount, spellingText } from "@paneloom/design-system";
+import { Button, Dialog, DialogBody, DialogFooter, FilterOption, SearchField, ValueCard, groupedCount, spellingText } from "@paneloom/design-system";
 import { ApiError, nameTakenMessage } from "../api.js";
 import { nameError } from "../chat/findings.js";
 import { useEnv } from "../env.js";
@@ -7,7 +7,6 @@ import { useLoad } from "../hooks.js";
 import { NOT_SAVED } from "../remove-rules-dialog.js";
 import type { MergeOption, ValueRuleView } from "../types.js";
 import { TextInput } from "../ui/index.js";
-import { Spellings } from "./value-rules-list.js";
 
 const rowsOf = (values: ValueRuleView["values"]): number => values.reduce((n, v) => n + v.rows, 0);
 const keyOf = (o: MergeOption): string => o.ruleId ?? `value:${o.value}`;
@@ -70,13 +69,15 @@ export function MergeValuesDialog({ sourceId, csv, rule, taken, onClose, onMerge
     <Dialog type="webhook" title={title} onClose={onClose} dirty={keys.size > 0}>
       {step === 1 ? (
         <>
-          <SearchField value={query} onChange={setQuery} placeholder="Search values" autoFocus={chosen === 1} />
+          <SearchField value={query} onChange={setQuery} placeholder={`Search values in “${rule.column}”`} autoFocus={chosen === 1} />
           <DialogBody>
+            {/* marks the dialog for its place in the window (ui.css) */}
+            <span className="merge-values" hidden />
             {load.state === "loading" && <p role="status">Loading values…</p>}
             {load.state === "error" && <p role="alert">{load.error instanceof ApiError && typeof load.error.body?.["message"] === "string" ? load.error.body["message"] : "The values could not be read."}</p>}
             {load.state === "ok" && shown.length === 0 && <p>No values found.</p>}
             {shown.length > 0 && (
-              <div role="group" aria-label="Values">
+              <div role="group" aria-label="Values" className="merge-values__options">
                 {shown.map((o) => (
                   <FilterOption
                     key={keyOf(o)}
@@ -84,6 +85,7 @@ export function MergeValuesDialog({ sourceId, csv, rule, taken, onClose, onMerge
                     checked={keys.has(keyOf(o))}
                     count={rowsOf(o.values)}
                     showCount
+                    unit={rowsOf(o.values) === 1 ? "row" : "rows"}
                     tabIndex={0}
                     onToggle={() => {
                       const next = new Set(keys);
@@ -96,11 +98,11 @@ export function MergeValuesDialog({ sourceId, csv, rule, taken, onClose, onMerge
               </div>
             )}
           </DialogBody>
-          <DialogFooter start={<span role="status">{keys.size} selected</span>}>
+          <DialogFooter start={<span role="status" className="merge-values__selected pl-t-label">{keys.size} selected</span>}>
             <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button disabled={picks.length === 0} onClick={() => setStep(2)}>
+            <Button variant="primary" disabled={picks.length === 0} onClick={() => setStep(2)}>
               Continue
             </Button>
           </DialogFooter>
@@ -108,11 +110,11 @@ export function MergeValuesDialog({ sourceId, csv, rule, taken, onClose, onMerge
       ) : (
         <>
           <DialogBody>
+            <span className="merge-values" hidden />
             <ul className="merge-values__list">
               {all.map((v) => (
                 <li key={v.name + v.values[0]?.value}>
-                  {!v.values.some((x) => x.value === v.name) && <strong>{v.name}: </strong>}
-                  <Spellings values={v.values} />
+                  <ValueCard name={spellingText(v.name)} rows={`${groupedCount(rowsOf(v.values))} ${rowsOf(v.values) === 1 ? "row" : "rows"}`} spellings={v.values} />
                 </li>
               ))}
             </ul>
@@ -134,7 +136,6 @@ export function MergeValuesDialog({ sourceId, csv, rule, taken, onClose, onMerge
             start={
               <Button
                 variant="ghost"
-                icon={<ChevronLeftIcon />}
                 onClick={() => {
                   setPicked(keys);
                   setStep(1);
@@ -147,7 +148,7 @@ export function MergeValuesDialog({ sourceId, csv, rule, taken, onClose, onMerge
             <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button disabled={busy || !!nameError(name)} onClick={() => void merge()}>
+            <Button variant="primary" disabled={busy || !!nameError(name)} onClick={() => void merge()}>
               Merge
             </Button>
           </DialogFooter>

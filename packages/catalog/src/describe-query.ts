@@ -197,7 +197,8 @@ export function periodFilterIndex(query: QuerySpec, baseOnly = false): number {
 const ymd = ymdOf;
 
 /** The table name as a plural noun: underscores become spaces ("support_tickets" is "support tickets"). */
-export const tableNoun = (table: string): string => table.replace(/_/g, " ");
+// a file name's tail ("support_tickets_export") is not part of the noun
+export const tableNoun = (table: string): string => table.replace(/_/g, " ").replace(/(?: (?:data|dataset|table|sheet|export|file|csv|raw|temp|tmp|view))+$/i, "");
 
 // ponytail: an English plural rule good enough for table names; a table whose name is no regular plural reads oddly at 1
 // "es" goes only after these; anything else loses just the "s" ("warehouses", "caches")

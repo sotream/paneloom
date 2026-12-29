@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { rowsPhrase } from "@paneloom/catalog/describe-query";
+import { Button as DsButton } from "@paneloom/design-system";
 import { Button } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { serverTokenName } from "../messages.js";
+import { dateLabel, serverTokenName } from "../messages.js";
 import type { RowRuleView } from "../types.js";
 import { Dialog, DialogBody, DialogFooter, Notice, Table } from "../ui/index.js";
 
@@ -51,19 +52,19 @@ export function RowRules({ sourceId, csv }: { sourceId: string; csv: boolean }) 
   }
 
   return (
-    <section aria-labelledby="excluded-rows">
-      <h2 id="excluded-rows">Excluded rows</h2>
+    <section aria-labelledby="excluded-rows" className="row-rules">
+      <h2 id="excluded-rows" className="pl-t-heading">Excluded rows</h2>
       <Table
         head={["Column", "Excluded", "Rows", "Excluded by", ...(canEdit ? [<span className="sr-only">Actions</span>] : [])]}
         body={rules.map((r) => (
           <tr key={r.id} className="row-rule" data-inactive={r.active ? undefined : "true"}>
-            <td>{csv ? r.column : `${r.table}.${r.column}`}</td>
-            <td>{r.test === "after_today" ? "Dated after today" : r.value?.toLocaleString("en-US")}</td>
+            <td className="pl-t-body-strong">{csv ? r.column : `${r.table}.${r.column}`}</td>
+            <td>{r.test === "after_today" ? "Dated after today" : r.value === null ? "" : `Value of ${r.value.toLocaleString("en-US")}`}</td>
             <td>{r.rows?.toLocaleString("en-US")}</td>
-            <td>{r.actor && serverTokenName(r.actor.label)}</td>
+            <td className="row-rule__by">{[r.actor && serverTokenName(r.actor.label), dateLabel(Date.parse(r.createdAt), Date.now())].filter(Boolean).join(" · ")}</td>
             {canEdit && (
               <td>
-                <Button variant="secondary" size="s" onClick={() => setAsking(r)}>Include again</Button>
+                <DsButton variant="ghost" size="s" onClick={() => setAsking(r)}>Include again</DsButton>
               </td>
             )}
           </tr>

@@ -33,7 +33,7 @@
 
 ### Requirement: The Value rules table
 
-Each column's rules SHALL be a table like the other page tables (`page-table-widths`), as wide as its content, with the columns Name, Spellings and actions, one row per rule. Spellings lists every spelling with its row count, separated by " · ", wrapping inside the cell; an invisible difference is quoted in the monospace style.
+Each column's rules SHALL be a table in the look of the page tables, 700 px wide: Name 160 px, actions 160 px, 224 px when a rule can be undone, Spellings the rest; narrower in a narrow window. One row per rule. Spellings lists every spelling with its row count, separated by " · ", wrapping inside the cell; an invisible difference is quoted in the monospace style.
 
 #### Scenario: Spellings
 
@@ -42,8 +42,8 @@ Each column's rules SHALL be a table like the other page tables (`page-table-wid
 
 #### Scenario: A wide window
 
-- **WHEN** the page is wider than the table
-- **THEN** the table does not stretch and the actions sit next to the Spellings column
+- **WHEN** the page is wider than 700 px
+- **THEN** the table stays 700 px wide, before and after a merge
 
 ### Requirement: The actions of a Value rules row
 
@@ -56,7 +56,7 @@ For an `editor` or `admin` a row SHALL show one button, `Edit name`, and a ⋯ m
 
 ### Requirement: Editing a name in the Value rules table
 
-`Edit name` SHALL open the field “Name shown on charts” in the Name cell, with `Save` and `Cancel` in the actions cell; `Save` is a `PATCH`, `Escape` cancels and `Enter` saves. A failed save or removal SHALL show "The change was not saved. Try again." in that rule's row.
+`Edit name` SHALL open a field in the Name cell, named “Name shown on charts” for assistive technology only, with `Save` and `Cancel` in the actions cell; `Save` is a `PATCH`, `Escape` cancels and `Enter` saves. A failed save or removal SHALL show "The change was not saved. Try again." in that rule's row.
 
 #### Scenario: Edit in place
 
@@ -95,3 +95,12 @@ For one rule the text SHALL be “<spellings> will show as separate values again
 
 - **GIVEN** a rule whose column no dashboard reads
 - **THEN** the sentence about dashboards is left out
+
+### Requirement: The meta line of a CSV source page
+
+The page of a CSV source SHALL have the meta line “CSV file · <rows> rows · <columns> columns · Uploaded <date>”, with the currency before “Uploaded” when one is set.
+
+#### Scenario: A CSV
+
+- **WHEN** a CSV of 120 rows and 4 columns, uploaded on 12 Dec, is opened
+- **THEN** the meta reads “CSV file · 120 rows · 4 columns · Uploaded 12 Dec”

@@ -205,7 +205,7 @@ export function rowFindingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Ro
         const user: Pending = { role: "user", text: action === "keep" ? "Keep" : "Exclude", detail: { codeMade: true }, ...(actor && { actor }) };
         const answer = (version: number | null): Pending => ({
           role: "assistant", text: `${action === "keep" ? "Kept" : "Excluded"} ${what}.`, outcome: "rows_decided", ...(version !== null && { version }),
-          detail: { codeMade: true, finding: msg.id, action, table: detail.table, column: detail.column, test: detail.test, ...(detail.value !== undefined && { value: detail.value }) },
+          detail: { codeMade: true, finding: msg.id, action, rows: count, table: detail.table, column: detail.column, test: detail.test, ...(detail.value !== undefined && { value: detail.value }) },
         });
 
         const work = async (c: pg.PoolClient, version: number | null) => {
