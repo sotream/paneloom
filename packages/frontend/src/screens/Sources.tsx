@@ -640,6 +640,11 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
   const dirty = !!file || currency !== "" || Object.values(f.values).some((v) => v !== "");
   const fileInput = () => f.form.current?.querySelector<HTMLInputElement>("input[type=file]");
 
+  // while it uploads the submit button is disabled: focus goes to Cancel, not to the page
+  useEffect(() => {
+    const a = document.activeElement;
+    if (busy && (!a || a === document.body || (a as HTMLButtonElement).disabled)) f.form.current?.querySelector<HTMLElement>(".pl-dialog__footer button:not([disabled])")?.focus();
+  }, [busy]);
   // after Cancel the Cancel button is gone: focus goes to the file control
   useEffect(() => {
     if (!busy && refocusFile.current) {

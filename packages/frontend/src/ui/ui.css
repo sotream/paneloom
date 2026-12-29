@@ -1,5 +1,5 @@
 /* The stacking order of the app, lowest first: one place, so a new layer is a decision here. The modal is above everything, the top bar and the chat button included. */
-:root { --z-inspector: 10; --z-bar: 20; --z-chat-open: 25; --z-sheet: 30; --z-modal: 40; }
+:root { --z-inspector: 10; --z-bar: 20; --z-chat-open: 25; --z-sheet: 30; --z-modal: 40; --z-table-head: 1; --z-table-corner: 2; }
 *, *::before, *::after { box-sizing: border-box; }
 html { font-family: var(--typography-body-font-family); font-size: var(--typography-body-font-size); font-weight: var(--typography-body-font-weight); letter-spacing: var(--typography-body-letter-spacing); }
 body { margin: 0; background: var(--color-surface-canvas); color: var(--color-text-default); line-height: var(--typography-body-line-height); }
@@ -183,10 +183,15 @@ code { font-family: var(--typography-code-font-family); }
    Measured in the Figma frame "Empty canvas - screens (#523)". */
 .start { container: start / inline-size; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: var(--layout-max-readable); margin-inline: auto; }
 .start__art { margin-bottom: var(--space-6); }
-/* while the AI waits: the drawing at its own 432 x 192, lower, space-7 above the line */
-.start--waiting { padding-top: var(--space-8); }
-.start--waiting > .start__art { margin-bottom: var(--space-7); }
-.start--waiting > .start__art > .pl-illustration { width: 432px; }
+/* the start screen sits space-2 lower than the column itself; its field is 112 high (a 60 px text, then the trigger and Send), 14/8/8/14 inside */
+.start:not(.start--canvas) { padding-top: var(--space-2); }
+.start .pl-msgbox__field { min-height: 112px; padding: 14px 8px 8px 14px; }
+.start .pl-msgbox__field--leading .pl-msgbox__input { min-height: 60px; }
+/* the canvases ("Start from an idea", the AI's question, a viewer's empty one): the drawing at its own 432 x 192, lower, space-7 under it and under the line */
+.start--canvas { padding-top: var(--space-8); }
+.start--canvas > .start__art { margin-bottom: var(--space-7); }
+.start--canvas > .start__art > .pl-illustration { width: 432px; }
+.start--canvas > .start__line { margin-bottom: var(--space-7); }
 .start__art > .pl-illustration { width: 324px; max-width: 100%; }
 .start__art > .pl-illustration svg { width: 100%; height: auto; }
 .start__heading { margin: 0 0 var(--space-2); color: var(--color-text-default); text-align: center; }
@@ -317,7 +322,8 @@ code { font-family: var(--typography-code-font-family); }
 .value-rule__menu .pl-menu__popover { min-width: 0; width: 190px; }
 .value-rule__menu .pl-menu__list { padding: var(--space-1); }
 .value-rule__menu .pl-menu-item { padding: 0 var(--space-2); border-radius: var(--radius-control); font-weight: var(--typography-body-font-weight); font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); }
-.value-rule__link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.value-rule__link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; border-radius: var(--radius-control); }
+.value-rule__link:focus-visible, .title-input:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-surface); }
 /* the merge dialog stands 200 px from the top, so it does not move between its steps */
 .pl-dialog__scrim:has(.merge-values) { align-items: flex-start; padding-top: min(200px, 20vh); }
 .merge-values__options { padding: var(--space-1); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); }
@@ -353,3 +359,10 @@ code { font-family: var(--typography-code-font-family); }
 .finding-rows th:first-child { color: var(--color-text-default); }
 .finding-rows tr > :last-child { width: 100%; }
 .finding-rows__note { color: var(--color-text-subtle); }
+.finding-rows__none { color: var(--color-text-subtle); }
+/* the table scrolls both ways in its own frame, under a header that stays; the body's padding is the room of the frame's focus ring */
+.pl-dialog[data-type="rows"] .pl-dialog__body { margin: calc(-1 * var(--space-1)); padding: var(--space-1); }
+.finding-rows.pl-table-frame { min-height: 0; overflow: auto; }
+.finding-rows:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-surface); }
+.finding-rows th { position: sticky; top: 0; z-index: var(--z-table-head); height: calc(var(--size-control-m) + 1px); }
+.finding-rows th:first-child { z-index: var(--z-table-corner); }

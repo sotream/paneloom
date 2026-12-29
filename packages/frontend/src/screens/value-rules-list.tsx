@@ -91,6 +91,7 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
       const next = await api.renameValueRule(sourceId, r.id, name);
       if (load.state === "ok") set({ rules: load.data.rules.map((x) => (x.id === r.id ? { ...x, name: next.name } : x)) });
       setEditing(undefined);
+      setRefocus(r.id);
       setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== r.id)));
     } catch (e) {
       const taken = nameTakenMessage(e);

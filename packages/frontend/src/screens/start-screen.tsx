@@ -22,7 +22,7 @@ import type { SourceView, Suggestion } from "../types.js";
 import { AddSourceDialog, type AddChoice } from "./Sources.js";
 import { beginFirstSource, playFirstSourceIn, playIdeaIn } from "./start-motion.js";
 
-/** The column of the start screen and of the two canvases that share it: `paneloom-07` at 324 × 144 (its own ratio; 432 × 192 while the AI waits), the heading, the line, then `children`. */
+/** The column of the start screen and of the two canvases that share it: `paneloom-07` at 324 × 144 (its own ratio; 432 × 192 on a canvas), the heading, the line, then `children`. */
 function Column({ heading, line, lineClass, className, children, rootRef }: { className?: string; heading?: ReactNode; line: ReactNode; lineClass?: string; children?: ReactNode; rootRef?: RefObject<HTMLDivElement | null> }) {
   return (
     <div className={className ? `start ${className}` : "start"} ref={rootRef}>
@@ -61,9 +61,9 @@ export function IdeaCards({ sourceId, onPick }: { sourceId: string; onPick: (tex
 
 /** The canvas of an emptied dashboard that has a conversation ("Start from an idea"): the ideas put their text in the Ask AI panel's box. While the AI waits for an answer (`waiting`) it is the drawing and one line. */
 export function IdeaCanvas({ sourceId, waiting = false, onPick }: { sourceId: string; waiting?: boolean; onPick: (text: string) => void }) {
-  if (waiting) return <Column className="start--waiting" line={START_WAITING_LINE} lineClass="start__line--waiting" />;
+  if (waiting) return <Column className="start--canvas" line={START_WAITING_LINE} lineClass="start__line--waiting" />;
   return (
-    <Column heading={<h2 className="start__heading pl-t-heading">{START_IDEA_HEADING}</h2>} line={START_IDEA_LINE}>
+    <Column className="start--canvas" heading={<h2 className="start__heading pl-t-heading">{START_IDEA_HEADING}</h2>} line={START_IDEA_LINE}>
       <IdeaCards sourceId={sourceId} onPick={onPick} />
     </Column>
   );
@@ -71,7 +71,7 @@ export function IdeaCanvas({ sourceId, waiting = false, onPick }: { sourceId: st
 
 /** The canvas of an empty dashboard for a person who cannot send. */
 export function EmptyForViewer() {
-  return <Column line={DASHBOARD_EMPTY} />;
+  return <Column className="start--canvas" line={DASHBOARD_EMPTY} />;
 }
 
 /** The data step: no source. An admin gets two cards that open the dialogs of the Sources page over the screen; anyone else is told to ask one. */

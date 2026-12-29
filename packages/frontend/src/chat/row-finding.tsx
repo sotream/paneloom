@@ -9,6 +9,7 @@ import type { ChatMessageView, RowFindingDetailView } from "../types.js";
 import { Dialog, DialogBody, DialogFooter, Notice } from "../ui/index.js";
 
 const count = (n: number) => n.toLocaleString("en-US");
+const NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?$/;
 
 export const rowCardTitle = (d: RowFindingDetailView) => (d.test === "after_today" ? "After today" : count(d.value!));
 
@@ -25,6 +26,8 @@ export function FindingRowsDialog({ dashboardId, message, csv, actions, onClose 
   const d = message.detail as unknown as RowFindingDetailView;
   const [load] = useLoad((s) => api.findingRows(dashboardId, message.id, s), [dashboardId, message.id]);
   const total = load.state === "ok" ? load.data.total : d.count;
+  // ponytail: told by the values (a database sends big integers and decimals as text), not by the column's type; a text column of plain digits is right-aligned too
+  const numeric = load.state === "ok" ? load.data.columns.map((_, k) => { const v = load.data.rows.map((r) => r[k]).filter((x) => x !== null); return v.length > 0 && v.every((x) => typeof x === "number" || (typeof x === "string" && NUMBER.test(x))); }) : [];
   const note = load.state === "ok" && (
     <span className="finding-rows__note pl-t-label">
       {total > load.data.rows.length ? `First ${load.data.rows.length} of ${count(total)} rows.` : total === 1 ? "1 row." : `All ${count(total)} rows.`} Values as in the {csv ? "file" : "database"}.
@@ -41,11 +44,11 @@ export function FindingRowsDialog({ dashboardId, message, csv, actions, onClose 
             <div className="finding-rows pl-table-frame pl-table-frame--wide" role="region" tabIndex={0} aria-label="Rows">
               <table>
                 <thead>
-                  <tr>{load.data.columns.map((c, i) => <th key={c} scope="col" data-num={i === 0 && d.test === "nines" ? "true" : undefined}>{c}</th>)}</tr>
+                  <tr>{load.data.columns.map((c, i) => <th key={c} scope="col" data-num={numeric[i] ? "true" : undefined}>{c}</th>)}</tr>
                 </thead>
                 <tbody>
                   {load.data.rows.map((r, i) => (
-                    <tr key={i}>{r.map((v, k) => <td key={k} data-num={k === 0 && d.test === "nines" ? "true" : undefined} className={k === 0 ? "pl-t-body-strong" : undefined}>{v === null ? "" : String(v)}</td>)}</tr>
+                    <tr key={i}>{r.map((v, k) => <td key={k} data-num={numeric[k] ? "true" : undefined} className={k === 0 ? "pl-t-body-strong" : undefined}>{v === null ? <span className="finding-rows__none">{"\u2014"}</span> : String(v)}</td>)}</tr>
                   ))}
                 </tbody>
               </table>

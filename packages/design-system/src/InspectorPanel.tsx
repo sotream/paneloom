@@ -46,7 +46,9 @@ export function InspectorPanel({ title, meta, mode, onClose, closeLabel, id = IN
     const onEsc = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || ref.current?.closest("[inert]")) return;
       const a = document.activeElement;
-      if (a && !ref.current?.contains(a) && a.closest('[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]')) return;
+      // the sheet is a dialog itself; one opened inside the panel is another
+      const own = a?.closest('[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]');
+      if (own && own !== ref.current) return;
       close.current();
     };
     document.addEventListener("keydown", onEsc);

@@ -147,7 +147,7 @@ export function Dialog({ type, title, describedBy, onClose, dirty = false, role,
   };
   // a confirmation and a danger dialog close on the scrim; a form only while nothing was typed or chosen; a token or a secret never
   const form = type === "connect" || type === "upload" || type === "report" || type === "webhook" || type === "currency";
-  const closesOnScrim = () => type === "confirm" || type === "danger" || type === "list" || type === "share" || (form && !latest.current.dirty);
+  const closesOnScrim = () => type === "confirm" || type === "danger" || type === "list" || type === "share" || type === "rows" || (form && !latest.current.dirty);
   return (
     <div
       ref={scrim}

@@ -64,7 +64,9 @@
 /* the Choices: one sunken list with dividers, like History */
 .query-tab .choices__list { padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--color-surface-sunken); border: 1px solid var(--color-border-default); border-radius: var(--radius-control); overflow: clip; }
 .choices__list li { padding: var(--space-2) var(--space-3); }
-.choices__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.query-tab .choices__list li { flex-wrap: wrap; }
+/* the actions are a second line under the text (Figma 941:20086) */
+.choices__actions { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: var(--space-2); }
 .choices__list li + li { border-top: 1px solid var(--color-border-default); }
 .query-tab__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 /* a 1 px border-default frame; long lines soft-wrap at spaces, a single unbreakable token scrolls sideways (thin scrollbar, only when needed); the scroll region is focusable and named (#1023) */

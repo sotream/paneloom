@@ -107,7 +107,7 @@ function ActivityList({ kind, where, titles, sources, filtered, onClear }: { kin
     return filtered ? (
       <div className="activity-empty">
         <p>{ACTIVITY_NO_MATCH}</p>
-        <DsButton variant="ghost" icon={null} onClick={onClear}>Clear filters</DsButton>
+        <DsButton variant="ghost" icon={null} onClick={() => { onClear(); document.querySelector<HTMLElement>(".activity-filters button")?.focus(); }}>Clear filters</DsButton>
       </div>
     ) : (
       <p className="activity-empty">{ACTIVITY_NONE}</p>
@@ -119,6 +119,11 @@ function ActivityList({ kind, where, titles, sources, filtered, onClear }: { kin
       const page = await api.listActivity({ ...filter, before });
       setOlder((o) => ({ key: fkey, runs: [...(o?.key === fkey ? o.runs : []), ...page.runs], next: page.next }));
       setMore("idle");
+      // the last page takes the button away: focus goes to the first of the rows it brought
+      if (page.next === null) window.setTimeout(() => {
+        const toggles = document.querySelectorAll<HTMLElement>('[aria-label="Activity"] [aria-expanded]');
+        (toggles[entries.length] ?? toggles[toggles.length - 1])?.focus();
+      }, 0);
     } catch {
       setMore("error");
     }

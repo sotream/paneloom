@@ -98,7 +98,8 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
     window.addEventListener("scroll", onScroll);
     return () => window.removeEventListener("scroll", onScroll);
   }, [conv?.turn]);
-  const [draft, setDraft] = useState<{ text: string; n: number; idea?: boolean }>();
+  // a text for the panel's box, for the dashboard it was asked on: the panel of another one must not open for it
+  const [draft, setDraft] = useState<{ text: string; n: number; idea?: boolean; for: string | undefined }>();
   const [collapsed, setCollapsedState] = useState(() => readStored(COLLAPSED_KEY) === "1");
   const setCollapsed = (c: boolean) => {
     setCollapsedState(c);
@@ -142,10 +143,12 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
       setEditingTitle(false);
       setStarted(false);
       setBuilding(false);
+      setDraft(undefined);
       return;
     }
     // the dashboard this page's own first request stored is already on screen (and its conversation is this page's)
     if (shown?.id === id) return;
+    setDraft(undefined);
     // another dashboard: the last answer's changes are not washed or scrolled to on it
     setWashed(undefined);
     setStarted(false);
@@ -305,7 +308,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   const startSourceId = id ? sourceId : draftPick;
   const draftSourceName = list.find((s) => s.id === draftPick)?.name ?? "";
   // an idea card on an emptied dashboard puts its text in the panel's box (the panel opens first)
-  const ideaToPanel = (text: string) => setDraft((d) => ({ text, n: (d?.n ?? 0) + 1, idea: true }));
+  const ideaToPanel = (text: string) => setDraft((d) => ({ text, n: (d?.n ?? 0) + 1, idea: true, for: id }));
   // the trigger of the start screen changes the source of a draft, or moves a stored dashboard that never had a widget (the server fixes it once one has been)
   const changeable = !id || (canSend && !shown?.sourceLocked && list.length > 0);
 
@@ -353,7 +356,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
           editor={canSend}
           scope={scopeWidget && { id: scopeWidget.id, title: titleOf(scopeWidget), type: scopeWidget.component as string }}
           onClearScope={() => setScopeId(undefined)}
-          draft={draft}
+          draft={draft?.for === id ? draft : undefined}
           collapsed={collapsed}
           onCollapsedChange={setCollapsed}
           sheet={sheet}
@@ -391,6 +394,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
           })}
         width="canvas"
         {...(id && { back: { label: "Dashboards", href: lastDashboardsHash() } })}
+        {...(id && shown?.title === UNTITLED && { titleSubtle: true })}
         {...(id && shown && { meta: header.meta, menu: header.actions, titleEditor: header.titleEditor, titleAction: header.titleAction, onTitleClick: header.onTitleClick })}
       >
         {id && header.overlays}
@@ -452,7 +456,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
             sourceList={sources.state === "ok" ? list : undefined}
             onAsk={(widgetId, text, keep) => {
               setScopeId(widgetId);
-              setDraft((d) => ({ text, n: (d?.n ?? 0) + 1, ...(keep && { keep }) }));
+              setDraft((d) => ({ text, n: (d?.n ?? 0) + 1, for: id, ...(keep && { keep }) }));
             }}
           />
         )}
