@@ -54,7 +54,9 @@ export function RowRules({ sourceId, csv }: { sourceId: string; csv: boolean }) 
   return (
     <section aria-labelledby="excluded-rows" className="row-rules">
       <h2 id="excluded-rows" className="pl-t-heading">Excluded rows</h2>
+      <p className="section-description pl-t-body">Dashboards on this source calculate without these rows. The rows stay in the {csv ? "file" : "source"}.</p>
       <Table
+        widths={[190, 180, 80, 180, ...(canEdit ? [140] : [])]}
         head={["Column", "Excluded", "Rows", "Excluded by", ...(canEdit ? [<span className="sr-only">Actions</span>] : [])]}
         body={rules.map((r) => (
           <tr key={r.id} className="row-rule" data-inactive={r.active ? undefined : "true"}>

@@ -2,7 +2,7 @@
 
 ### Requirement: The Excluded rows list
 
-`#/sources/<id>` SHALL show, with a `leave_out` rule, “Excluded rows” under “Value rules”: a 772 px table (less in a narrow window): Column, Excluded (“Value of <value>” or “Dated after today”), Rows, Excluded by (“<name> · <date>”, muted), and a quiet `Include again` (`ghost`, no icon) for an `editor` or `admin`, one row per rule. An inactive rule is greyed.
+With a `leave_out` rule `#/sources/<id>` SHALL show “Excluded rows” under “Value rules”: a muted `body` line “Dashboards on this source calculate without these rows. The rows stay in the file.” (“source” for a database), then a table, one row per rule: Column (190 px), Excluded (180; “Value of <value>” or “Dated after today”), Rows (80), Excluded by (180; “<name> · <date>”, muted) and, for an `editor` or `admin`, a `ghost` `Include again` (140). An inactive rule is greyed.
 
 #### Scenario: A viewer
 

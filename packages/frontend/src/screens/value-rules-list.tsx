@@ -228,6 +228,7 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
   return (
     <section ref={section} aria-labelledby="value-rules" className="value-rules">
       <h2 id="value-rules" className="pl-t-heading">Value rules</h2>
+      <p className="section-description pl-t-body">Spellings that count as one value in every dashboard on this source. The {csv ? "file" : "source"} doesn’t change.</p>
       <p className="sr-only" role="status">{said}</p>
       {[...columns.entries()].map(([k, c]) => {
         const title = csv ? c.column : `${c.table}.${c.column}`;

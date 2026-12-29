@@ -33,7 +33,7 @@
 
 ### Requirement: The Value rules table
 
-Each column's rules SHALL be a table in the look of the page tables, 700 px wide: Name 160 px, actions 160 px, 224 px when a rule can be undone, Spellings the rest; narrower in a narrow window. One row per rule. Spellings lists every spelling with its row count, separated by " · ", wrapping inside the cell; an invisible difference is quoted in the monospace style.
+Under the heading a muted `body` line SHALL read “Spellings that count as one value in every dashboard on this source. The file doesn’t change.” (“source” for a database). Each column’s rules SHALL be a page-style table 700 px wide (less in a narrow window): Name 160 px, actions 160 px (224 with Undo merge), Spellings the rest. One row per rule; Spellings lists each spelling with its row count, separated by " · ", wrapping; an invisible difference is quoted in monospace.
 
 #### Scenario: Spellings
 

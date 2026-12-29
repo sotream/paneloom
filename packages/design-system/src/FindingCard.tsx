@@ -147,7 +147,7 @@ export function ValueCard({ name, rows, spellings }: ValueCardProps) {
       <ul className="pl-finding__chips" aria-label="Spellings">
         {spellings.map((s) => (
           <li key={s.value} className="pl-finding__chip pl-t-label">
-            <span className={hasInvisibleDifference(s.value) ? "pl-finding__value pl-t-code" : "pl-finding__value"}>{spellingText(s.value)}</span>
+            <span className="pl-finding__value pl-t-code">{spellingText(s.value)}</span>
             <span className="pl-finding__count">{groupedCount(s.rows)}</span>
           </li>
         ))}
