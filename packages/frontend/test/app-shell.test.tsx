@@ -71,12 +71,12 @@ describe("the page header on the screens", () => {
     expect(screen.getByRole("main").className).toContain("screen--page");
   });
 
-  it("the two list pages are the wide frame; the dashboard page is a nested header over the canvas frame", async () => {
+  it("Dashboards is the page frame and Sources the wide one; the dashboard page is a nested header over the canvas frame", async () => {
     const a = setup();
     a.on("GET", "/api/v1/dashboards/d1", { body: { id: "d1", sourceId: "s1", title: "CRM overview", version: 1, updatedAt: "2026-10-01T10:00:00.000Z", dashboard: D } });
     const first = renderApp(a, { hash: "#/dashboards" });
     await screen.findByRole("heading", { level: 1, name: "Dashboards" });
-    expect(screen.getByRole("main").className).toContain("screen--wide");
+    expect(screen.getByRole("main").className).toContain("screen--page");
     first.unmount();
     const second = renderApp(a, { hash: "#/sources" });
     await screen.findByRole("heading", { level: 1, name: "Sources" });
