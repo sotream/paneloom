@@ -722,7 +722,7 @@ The 136 px and 176 px have no token and SHALL be named custom properties in its 
 
 ### Requirement: Options with a description line
 
-A row of a `SelectMenu` (`ComboboxOption`, Figma MenuItem) SHALL take an optional `description`. With it the row SHALL have two lines of text: the label in `body` and `text-default`, which wraps to at most two lines, then the description in `caption` and `text-subtle` on one line, cut at the end if it does not fit; the check slot of "Options with trailing text and a check" stays at the right, centred on the row's height. The label of such a row SHALL break only after `_`, `-`, `.` or a space, and anywhere else only when a part between two such characters does not fit on one line. A label that does not fit in two lines SHALL be cut in the middle: characters in its middle are replaced by "…" so that its start and its end are kept, about as many characters of each; it is cut again when the width changes. The row's `title` SHALL be the option's `title` (the whole text), and its accessible name the whole label followed by the description, never the cut text. A row with `description` is as tall as its text needs, at least `size-control-m`; the list keeps its maximum height and scrolls. A row without `description` SHALL be unchanged: one line, cut at the end, with `trailing` at the right. `description` and `trailing` SHALL NOT be used together in one list.
+A `ComboboxOption` SHALL take an optional `description` (Figma MenuItem). The row then shows the label (`body`, `text-default`, at most two lines) over the description (`caption`, `text-subtle`, one line, cut at the end), the check slot centred at the right, at least `size-control-m` high; the list keeps its maximum height and scrolls. A row without `description` is unchanged. `description` and `trailing` SHALL NOT be used together in one list.
 
 #### Scenario: Two lines
 
@@ -909,3 +909,12 @@ Submit SHALL keep the zone `uploading` with a Cancel that aborts; after it the z
 
 - **GIVEN** the server answers `415`
 - **THEN** the zone shows "Only CSV or TSV files can be uploaded. Choose a file that ends in .csv or .tsv." and the form keeps its values
+
+### Requirement: Where a two-line label breaks
+
+The label SHALL break at a space first. It SHALL break after `_`, `-` or `.` only inside a part without spaces that is longer than the line, and elsewhere only when a piece between those is. A label that does not fit two lines SHALL be cut in the middle with "…", again when the width changes. The row's `title` is the option's whole text and its accessible name the whole label and the description.
+
+#### Scenario: A date in a name
+
+- **WHEN** a row's label is "Importer sales net gross 27-12-2026" and does not fit on one line
+- **THEN** it breaks at a space and "27-12-2026" stays whole

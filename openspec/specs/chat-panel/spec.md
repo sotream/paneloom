@@ -1631,7 +1631,7 @@ The Ask AI panel SHALL keep 16 px (`space-4`) between the last card or button ro
 
 ### Requirement: The Source line and reduced motion
 
-Under `prefers-reduced-motion: reduce` the "Source: <name>" line of "A source change in the chat" SHALL have its final box (height and margin) in the first frame it is laid out, with the answer above it, and SHALL only fade in, `opacity` 0 to 1 over `motion-duration-fast`. It SHALL NOT animate height, margin, `transform` or clipping. Nothing SHALL move while a turn works, when the answer replaces it, or for 1 s after. Normal motion is unchanged.
+Under `prefers-reduced-motion: reduce` the row of "Change source" SHALL have its final box (height and margin) in the first frame it is laid out, with the answer above it, and SHALL only fade in, `opacity` 0 to 1 over `motion-duration-fast`. It SHALL NOT animate height, margin, `transform` or clipping. Nothing SHALL move while a turn works, when the answer replaces it, or for 1 s after. Normal motion is unchanged.
 
 #### Scenario: Nothing moves under reduced motion
 
@@ -2251,7 +2251,7 @@ The actions row SHALL be aligned to the right of the panel: `Keep separate`, `Ed
 
 ### Requirement: The result of a pick
 
-A result (outcome `merged`) SHALL be drawn as a person's message (the pick), then the answer with an inert change row “<column> · <n> spellings — merged” and the actions line “Version N” with Undo, as for any change.
+A result (outcome `merged`) SHALL be drawn as a person's message (the pick), then the answer with an inert change row in the style of the others (icon, “<column> · <n> spellings”, the action word “merged”, no dash) and the actions line “Version N” with Undo, as for any change.
 
 #### Scenario: A merge
 
@@ -2347,3 +2347,72 @@ When the inspector sits beside the canvas, the rows SHALL be drawn again for the
 
 - **WHEN** the inspector opens beside the canvas
 - **THEN** the Ask AI panel is as open as before
+
+### Requirement: The row finding card
+
+The panel SHALL draw `propose_rows` as the question, then a card in the look of the spelling merge: header “After today” or the value, and “<n> of <total> rows”; the effect text; one right-aligned row `Show rows`, `Keep` (`ghost`), `Exclude` (`secondary`), size `s`. Buttons show only on the latest undecided row finding, while no turn runs, to a person who can edit. A pick in flight disables them.
+
+#### Scenario: An editor
+
+- **WHEN** 3 future tickets of 8,978 are found
+- **THEN** the card reads “After today” and “3 of 8,978 rows”, with the three buttons in order
+
+#### Scenario: Decided
+
+- **WHEN** the finding is decided
+- **THEN** its card has no buttons
+
+#### Scenario: Excluded
+
+- **WHEN** an editor presses `Exclude`
+- **THEN** the answer ends with “Version N” and Undo, as any change
+
+### Requirement: The effect text of the card
+
+The text SHALL be “Excluding them changes the numbers in this dashboard and <k> other(s). The rows stay in your file, so you can include them again.”, and with no other dashboard “… the numbers in this dashboard.” For a value, “They raise the averages.” or “They raise the total.” comes first. A database source says “database” for “file”. One row reads “it”.
+
+#### Scenario: One other dashboard
+
+- **WHEN** `others` is 1
+- **THEN** the first sentence ends “in this dashboard and 1 other.”
+
+### Requirement: The Show rows dialog
+
+`Show rows` SHALL open a 1040 px dialog titled with the finding (“3 tickets dated after today”). The finding's column comes first, on `surface-sunken` in `body-strong`. Under the table: “All <n> rows. Values as in the file.” or “First 20 of <n> rows. Values as in the file.” (“database” for a database). Values are not formatted. In a narrow window the table scrolls sideways and the first column stays.
+
+#### Scenario: Many rows
+
+- **WHEN** the finding covers 164 rows
+- **THEN** 20 show, over “First 20 of 164 rows. Values as in the file.”
+
+### Requirement: The footer of the Show rows dialog
+
+The footer SHALL hold, on one row, the line about the rows at the left and `Keep` (`secondary`) and `Exclude` (`primary`), size `m`, at the right. They do what they do on the card and close the dialog. Close, `Esc` and the scrim change nothing.
+
+#### Scenario: Closed
+
+- **WHEN** the person presses `Esc`
+- **THEN** no decision is stored
+
+### Requirement: Change source stands alone
+
+Under the latest answer there SHALL be no "Source: <name>" text: only the button "Change source" (ghost, size `s`, `chevron-down` at the right), under the answer's options, starting 8 px left of the answer so that its text is on the answer's axis. Everything "A source change in the chat" says of "the line" and "the line and the button" is true of the button alone; an error shows under it.
+
+#### Scenario: Under a question
+
+- **WHEN** "Change source" is offered under a question with options
+- **THEN** the panel shows the options and then the button with a chevron, and no source name; the button's text starts where the answer's text does
+
+#### Scenario: After a change
+
+- **WHEN** the person chooses "CRM"
+- **THEN** the meta line under the title names "CRM" and the chat shows no source name
+
+### Requirement: Escape closes the sheet
+
+Under 1024 px `Escape` pressed in the Ask AI sheet SHALL close it, unless a menu or a dialog takes the key.
+
+#### Scenario: Escape
+
+- **WHEN** the person presses Escape in the message box with no menu open
+- **THEN** the sheet closes

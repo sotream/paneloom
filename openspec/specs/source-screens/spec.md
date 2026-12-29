@@ -740,21 +740,21 @@ The Notice SHALL have no close button. The success Notice SHALL be gone when the
 
 ### Requirement: The Value rules list
 
-`#/sources/<id>` SHALL show, under the tables and only when the source has at least one rule, a section “Value rules” that lists every rule of `GET /api/v1/sources/<id>/value-rules`, grouped by column (the table and column name as the heading of a group; for a CSV source the column name only), each rule as one row: its name in `label`, its spellings (`"Kyiv "` in the monospace style for an invisible difference, at most 5, then “and <k> more”) with their row counts, and, for an `editor` or an `admin`, `Edit name` (the field “Name shown on charts” inside the row with `Cancel` and `Save`, a `PATCH`) and `Remove` (a `DELETE`, no confirmation, as the change is also in Activity and the finding comes back; the row goes at once and returns with an error line of `SettingsRow` when the call fails). A rule with `active: false` SHALL be greyed (`text-muted`), marked “column not in the file” (CSV) or “column not in the source”, and have `Remove` only. A viewer SHALL see the list with no button. A link “Show” of a Choices row opens this page scrolled to the column's group. The section is a Paneloom setting: no call writes to the source.
+`#/sources/<id>` SHALL show, under the tables and only when the source has a rule, a section “Value rules” with every rule of the rules list, grouped by column (heading: table and column; for CSV the column only). A rule with `active: false` SHALL be greyed (`text-muted`), marked “column not in the file” (CSV) or “column not in the source”, and have only `Remove rule` in its ⋯ menu. A viewer SHALL see no button and no menu. A Choices row opens it at its column. Nothing writes to the source.
 
 #### Scenario: Two columns
 
 - **GIVEN** one rule on `city` and two on `status`
-- **THEN** two groups, `city` with one row and `status` with two, each row with its spellings and counts, and `Edit name` and `Remove` for an editor
+- **THEN** two groups, `city` with a table of one row and `status` of two, each row with its spellings and counts, and `Edit name` and a ⋯ menu for an editor
 
 #### Scenario: A rule whose column is gone
 
 - **GIVEN** a rule on `city` and a file with no `city`
-- **THEN** the row is greyed, reads “column not in the file”, and has `Remove` only
+- **THEN** the row is greyed, reads “column not in the file”, and its ⋯ menu holds only `Remove rule`
 
 #### Scenario: Remove
 
-- **WHEN** an editor presses `Remove`
+- **WHEN** an editor picks `Remove rule` in the ⋯ menu and then presses `Remove rule` in the dialog
 - **THEN** a `DELETE` is sent, the row is gone, and the widgets that used the rule change on their next run
 
 #### Scenario: No rule
@@ -765,7 +765,7 @@ The Notice SHALL have no close button. The success Notice SHALL be gone when the
 #### Scenario: A viewer
 
 - **WHEN** a viewer opens the source page
-- **THEN** the list shows and no `Edit name` or `Remove` does
+- **THEN** the list shows with no `Edit name` and no ⋯ menu
 
 ### Requirement: Renaming a source in place
 
@@ -870,13 +870,13 @@ The hint under the file field of "Replace the file of a CSV source" SHALL stay "
 
 ### Requirement: The name field shows a refused name
 
-When saving a rule's name is answered `409` `name_taken`, the Value rules list SHALL keep the field open with the typed text and show under it: “<name>” is already a value here. Choose another name. The line goes when the text changes. The app makes no check of its own.
+When saving a rule's name is answered `409` `name_taken`, the Value rules list SHALL keep the field open with the typed text and show under the row: “<name>” is already a value here. Choose another name, or merge them. “merge them” opens step 2 of the merge dialog with that value picked. The line goes when the text changes. The app makes no check of its own.
 
 #### Scenario: Refused
 
 - **GIVEN** rules `email` and `in_app`
 - **WHEN** an editor saves “email” as the name of `in_app`
-- **THEN** the field stays open with the line, and the chart still shows both channels
+- **THEN** the line is under the row, the chart still shows both channels, and “merge them” opens “Merge “in_app” and “email”?”
 
 ### Requirement: Rules that share a name are marked
 
@@ -886,3 +886,161 @@ Each active rule of a column whose name is exactly that of another active rule o
 
 - **GIVEN** two rules named `email` stored before this change
 - **THEN** both rows show the mark
+
+### Requirement: The Value rules table
+
+Under the heading a muted `body` line SHALL read “Spellings that count as one value in every dashboard on this source. The file doesn’t change.” (“source” for a database). Each column’s rules SHALL be a page-style table 700 px wide (less in a narrow window): Name 160 px, actions 160 px (224 with Undo merge), Spellings the rest. One row per rule; Spellings lists each spelling with its row count, separated by " · ", wrapping; an invisible difference is quoted in monospace.
+
+#### Scenario: Spellings
+
+- **GIVEN** a rule of `free` (8,111 rows) and `Free` (33 rows)
+- **THEN** the cell reads “free 8,111 · Free 33”
+
+#### Scenario: A wide window
+
+- **WHEN** the page is wider than 700 px
+- **THEN** the table stays 700 px wide, before and after a merge
+
+### Requirement: The actions of a Value rules row
+
+For an `editor` or `admin` a row SHALL show one button, `Edit name`, and a ⋯ menu button named “Actions for <name>”. The menu holds `Remove rule` (danger tone); other changes add their items above it. An inactive rule has no `Edit name`. No `Remove` button is in the row.
+
+#### Scenario: Open the menu
+
+- **WHEN** an editor opens the ⋯ menu of the rule `email`
+- **THEN** it holds `Remove rule` and nothing has been sent
+
+### Requirement: Editing a name in the Value rules table
+
+`Edit name` SHALL open a field in the Name cell, named “Name shown on charts” for assistive technology only, with `Save` and `Cancel` in the actions cell; `Save` is a `PATCH`, `Escape` cancels and `Enter` saves. A failed save or removal SHALL show "The change was not saved. Try again." in that rule's row.
+
+#### Scenario: Edit in place
+
+- **WHEN** an editor presses `Edit name`
+- **THEN** the field is in the Name cell, focused, and `Save` and `Cancel` are in the actions cell
+
+### Requirement: Removing rules asks first
+
+`Remove rule` in a row's menu and `Undo` in Choices SHALL send nothing until confirmed in a dialog with `Cancel` (focused) and one danger button. One rule: title “Remove the rule “<name>”?”, button `Remove rule`. `Undo` of two or more rules: title “Separate all <g> groups in “<column>”?”, button `Separate`; confirming removes every rule of the column.
+
+#### Scenario: Remove one rule
+
+- **WHEN** an editor picks `Remove rule` for the rule `email`
+- **THEN** the dialog “Remove the rule “email”?” opens and no `DELETE` has been sent
+
+#### Scenario: Undo of six groups
+
+- **WHEN** an editor presses `Undo` in Choices on `channel` with six rules
+- **THEN** the dialog “Separate all 6 groups in “channel”?” opens, and `Cancel` leaves all six
+
+#### Scenario: Undo of one rule
+
+- **WHEN** an editor presses `Undo` on a row of one rule `email`
+- **THEN** the dialog of `Remove rule` for `email` opens
+
+### Requirement: What the removal dialog says
+
+For one rule the text SHALL be “<spellings> will show as separate values again.” (quoted, at most 5, then "and N more"; one spelling: “… will show again as stored.”). For several groups: “They will show as separate values again.” Then, when `dashboards` > 0, “The numbers will change in <n> dashboard(s).”, then “Your file stays as it is.” (CSV) or “Your database stays as it is.”. An inactive rule shows only the last sentence.
+
+#### Scenario: Two spellings in two dashboards
+
+- **GIVEN** a CSV source and the rule `email` of `email` and `email `, read by 2 dashboards
+- **THEN** the text reads “email” and “email ” will show as separate values again. The numbers will change in 2 dashboards. Your file stays as it is.
+
+#### Scenario: No dashboard
+
+- **GIVEN** a rule whose column no dashboard reads
+- **THEN** the sentence about dashboards is left out
+
+### Requirement: The meta line of a CSV source page
+
+The page of a CSV source SHALL have the meta line “CSV file · <rows> rows · <columns> columns · Uploaded <date>”, with the currency before “Uploaded” when one is set.
+
+#### Scenario: A CSV
+
+- **WHEN** a CSV of 120 rows and 4 columns, uploaded on 12 Dec, is opened
+- **THEN** the meta reads “CSV file · 120 rows · 4 columns · Uploaded 12 Dec”
+
+### Requirement: The Excluded rows list
+
+With a `leave_out` rule `#/sources/<id>` SHALL show “Excluded rows” under “Value rules”: a muted `body` line “Dashboards on this source calculate without these rows. The rows stay in the file.” (“source” for a database), then a table, one row per rule: Column (190 px), Excluded (180; “Value of <value>” or “Dated after today”), Rows (80), Excluded by (180; “<name> · <date>”, muted) and, for an `editor` or `admin`, a `ghost` `Include again` (140). An inactive rule is greyed.
+
+#### Scenario: A viewer
+
+- **WHEN** a viewer opens the source page
+- **THEN** the table shows with no `Include again`
+
+### Requirement: Include again asks first
+
+`Include again` SHALL send nothing until confirmed in a dialog: title “Include <n> <noun> dated after today again?” (for a value, “Include <n> <noun> with <column> of <value> again?”), text “The numbers will change in <k> dashboard(s). Your file stays as it is.” (“database” for a database; no first sentence with none), buttons `Cancel` and `Include again`.
+
+#### Scenario: Include again
+
+- **GIVEN** 3 future tickets excluded, read by 2 dashboards
+- **WHEN** an editor presses `Include again`
+- **THEN** the title reads “Include 3 tickets dated after today again?” and nothing is sent before the confirmation
+
+#### Scenario: Confirmed
+
+- **WHEN** the editor confirms
+- **THEN** the row goes and widgets count the rows on their next run
+
+### Requirement: Merge with on a value rule
+
+Each active rule SHALL have, for an editor or admin, `Merge with…` in its ⋯ menu, then a divider, then `Remove rule`. It opens one 440 px dialog of two steps. Nothing changes before `Merge`; `Cancel` and closing the dialog send no change.
+
+#### Scenario: The menu
+
+- **WHEN** an editor opens the ⋯ menu of a rule
+- **THEN** it holds `Merge with…`, a divider and `Remove rule`
+
+### Requirement: Step 1 of the merge dialog picks values
+
+Step 1, titled “Merge “<name>” with…”, SHALL hold a focused search field and the other values of the column as `FilterOption` rows with a checkbox and the row count, largest first. Several can be picked; a search keeps the picks. Footer: “<n> selected” at the left, `Cancel` and `Continue` at the right; `Continue` is disabled with nothing picked.
+
+#### Scenario: A search keeps the picks
+
+- **GIVEN** two values picked
+- **WHEN** the person types a search that hides them
+- **THEN** the footer still reads “2 selected”
+
+### Requirement: Step 2 of the merge dialog shows the merge
+
+Step 2, titled “Merge <n> values?” (“Merge “<a>” and “<b>”?” for two), SHALL list every value with its spellings and counts, largest first, then the field “Name shown on charts” with the name of the largest, then the effect line. Footer: `Back` at the left, `Cancel` and `Merge` at the right. `Back` keeps the picks. A list too long for the window scrolls; the field and footer stay.
+
+#### Scenario: Back
+
+- **WHEN** the person presses `Back`
+- **THEN** step 1 shows with the same values picked
+
+### Requirement: The effect line of a merge
+
+The line SHALL read “<rows> rows will count as one value. The numbers will change in <n> dashboard(s). Your file stays as it is.”, `<rows>` the sum over all values, digits grouped. A database source says “database” for “file”. With no dashboard the middle sentence is left out.
+
+#### Scenario: Two dashboards
+
+- **WHEN** the values hold 6,939 rows of a CSV column read by 2 dashboards
+- **THEN** the line reads “6,939 rows will count as one value. The numbers will change in 2 dashboards. Your file stays as it is.”
+
+### Requirement: A merged row shows what was merged
+
+After `Merge` the list SHALL show one row. For a rule with `merged`, its Spellings cell has the spellings of the largest value on the first line, and each other value on its own line: “Merged with <spellings with counts>”, separated by “ · ”. An invisible difference is quoted.
+
+#### Scenario: Merged values
+
+- **GIVEN** `email` merged with a value of `in_app` 1,343 rows and “in_app ” 6
+- **THEN** its second line reads “Merged with in_app 1,343 · “in_app ” 6”
+
+### Requirement: Undo merge on a value rule
+
+A rule with `canUndo` SHALL show, for an editor or admin, a button `Undo merge` before `Edit name`. It undoes the latest merge as a whole; the list shows the restored rules, with the row's error line when the call fails. The button and the “Merged with” lines stay while the merge can be undone.
+
+#### Scenario: Undo merge
+
+- **WHEN** an editor presses `Undo merge`
+- **THEN** the earlier rules are listed again
+
+#### Scenario: A spelling was added
+
+- **WHEN** the chat adds a spelling to a merged rule
+- **THEN** it has no `Undo merge` and no “Merged with” line

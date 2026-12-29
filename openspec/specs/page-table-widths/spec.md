@@ -40,12 +40,12 @@ A cell with two lines (a name and a secondary line under it) SHALL be measured b
 
 ### Requirement: At most one fill column
 
-A table SHALL have at most one fill column, which takes the width the other columns leave. The fill columns are Samples in View data (none when sample values are off), for long running text, not narrower than a text column's minimum, and Event in Activity, which takes what its fixed neighbours leave. Alerts, Reports, Webhooks and Access tokens have none.
+A table SHALL have at most one fill column, which takes the width the other columns leave: only Event in Activity, which takes what its fixed neighbours leave. View data has none: Samples is as wide as its longest value. Alerts, Reports, Webhooks and Access tokens have none.
 
 #### Scenario: View data with samples
 
-- **GIVEN** View data with sample values on
-- **THEN** Column, Hide from model and Type are as wide as their content, Samples is the fill column and takes the rest of the content width
+- **GIVEN** View data with short sample values
+- **THEN** every column is as wide as its content and the table is narrower than the page
 
 #### Scenario: Activity
 
@@ -59,7 +59,7 @@ A table SHALL have at most one fill column, which takes the width the other colu
 
 ### Requirement: A table without a fill column does not stretch
 
-A table without a fill column SHALL be as wide as its columns and SHALL sit at the start of the content, at its left edge, and SHALL NOT stretch to the container. Its width is at least 560 px and at most 960 px ("Table width" of `app-navigation`).
+A table without a fill column SHALL be as wide as its columns, start at the left edge of the content and SHALL NOT stretch to the container. Its width is at least 560 px and at most 960 px (`app-navigation` "Table width"); View data's at most the width of its page.
 
 #### Scenario: View data without samples
 
@@ -126,3 +126,17 @@ The table inside a widget SHALL follow the rule of this capability for its width
 
 - **GIVEN** a widget table with a value of 80 characters
 - **THEN** its column is 280 px wide, the value ends with an ellipsis on one line, and the full text is in its tooltip
+
+### Requirement: Sample values is as wide as its longest value
+
+In View data, "Sample values" SHALL be as wide as the longest cell of that column across the source's tables, with no 280 px cap. When the table would pass the page width, that column alone SHALL give way and its text wraps; each value is still cut at 40 characters. In a window too narrow for 120 px of samples the table scrolls inside its frame.
+
+#### Scenario: Short samples
+
+- **WHEN** the longest samples cell is "Kyiv, Lviv, Odesa"
+- **THEN** the table is not stretched to 1200 px
+
+#### Scenario: Long samples
+
+- **WHEN** a cell holds three values of 40 characters and the page is narrower than the table
+- **THEN** the table is as wide as the page and that cell wraps
