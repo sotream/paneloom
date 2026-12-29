@@ -352,12 +352,12 @@ describe("one date format in the browser", () => {
       }
     }, 90_000);
 
-    it("the year boundary: a date of last year always shows the year, a date of this year never does (the fixed clock is 5 Jan 2027)", async () => {
+    it("the year boundary: a date of last year always shows the year, a date of this year never does (the fixed clock is 25 Jan of the next year, past the relative days)", async () => {
       const list = await s.api("GET", "/api/v1/dashboards");
       const row = dashList(list.body).find((x: Any) => x.id === dash.id);
       const upd = new Date(row.updatedAt);
       const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][upd.getUTCMonth()];
-      const { page, context } = await open("#/dashboards", { now: `${upd.getUTCFullYear() + 1}-01-05T12:00:00Z` });
+      const { page, context } = await open("#/dashboards", { now: `${upd.getUTCFullYear() + 1}-01-25T12:00:00Z` });
       await page.getByText(new RegExp(`Updated ${upd.getUTCDate()} ${mon} ${upd.getUTCFullYear()}`)).first().waitFor({ timeout: 15_000 });
       await context.close();
     }, 60_000);
