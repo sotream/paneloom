@@ -336,7 +336,9 @@ const fits = (c: Col, max = 281) => {
   if (c.natural + c.pad <= 280)
     expect
       .soft(c.w, `${c.head}: not wider than its content (${c.natural})`)
-      .toBeLessThanOrEqual(Math.max(72, (c.natural + c.pad) * 1.25 + 8));
+      .toBeLessThanOrEqual(Math.max(c.head === "Column" ? 144 : 72, (c.natural + c.pad) * 1.25 + 8));
+  // page-table-widths: Column of View data is at least 144 px
+  if (c.head === "Column") expect.soft(c.w, "Column: at least 144").toBeGreaterThanOrEqual(143);
 };
 const TEXT = new Set([
   "Alert",

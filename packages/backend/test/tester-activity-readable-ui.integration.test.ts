@@ -14,7 +14,7 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * Assumed (the spec leaves them open):
  * - Table geometry: header cells are `th`, a data row is a `tr` with at least 6 cells, a day row is a `tr` with one cell whose text is
  *   Today / Yesterday / a date; the chevron is the only button with aria-expanded in a row; its `aria-controls` names the details.
- * - activity-follow-up: the table is 960 px, the other columns are fixed and Event is what is left, 370 px (border box).
+ * - activity-follow-up: the table is 960 px, the other columns are fixed and Event is what is left, 386 px (border box).
  * - "The line under the tabs": the tablist or its nearest ancestor with a bottom border; "the block" is that same element.
  * - "Text line 40 px from the window's left edge": the left of the first text of the Time cell at 1440 px.
  * - Tooltips are shown on focus or hover and have role=tooltip.
@@ -266,7 +266,7 @@ describe("Activity: widths and the block", () => {
   });
 
   for (const width of [1440, 1920])
-    it(`${width} px: Event is about 370 px; the table is 960 px wide from the inset line, and the line under the tabs runs inset to inset (list-page-layout-2)`, async () => {
+    it(`${width} px: Event is about 386 px; the table is 960 px wide from the inset line, and the line under the tabs runs inset to inset (list-page-layout-2)`, async () => {
       await seed(MIXED);
       const { page, context } = await opened("admin", { width });
       await withH(page);
@@ -301,7 +301,7 @@ describe("Activity: widths and the block", () => {
           ),
         };
       });
-      expect(Math.abs(m.ev - 370), `Event ${m.ev}`).toBeLessThanOrEqual(3);
+      expect(Math.abs(m.ev - 386), `Event ${m.ev}`).toBeLessThanOrEqual(3);
       expect(m.table.w, "the table is as wide as its columns, not the content area").toBeLessThan(
         width - 80 - 1,
       );
@@ -386,7 +386,7 @@ describe("Activity: widths and the block", () => {
       .filter({ hasText: /^Event$/ })
       .first()
       .boundingBox();
-    expect(Math.abs(ev.width - 370), `Event ${ev.width}`).toBeLessThanOrEqual(3);
+    expect(Math.abs(ev.width - 386), `Event ${ev.width}`).toBeLessThanOrEqual(3);
     await context.close();
   });
 });

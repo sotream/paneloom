@@ -131,7 +131,7 @@ async function sendWatching(page: Any, message: string) {
 const cards = (page: Any) => page.evaluate(() => (window as Any).__cards as number);
 
 describe("dashboard-start-screen: the canvas while the AI waits for an answer", () => {
-  it("a question: the illustration and one line in body text-subtle, no heading, no card; ideas stay under the light bulb and '/'", async () => {
+  it("a question: the illustration and one line in body text-subtle, no heading, no card; no Ideas button, '/' keeps its ideas", async () => {
     const { page, context } = await open(`#/dashboards/${await seed(ask())}`);
     await expectWaiting(page);
     const st = await line(page).evaluate((e: Element) => {
@@ -145,12 +145,9 @@ describe("dashboard-start-screen: the canvas while the AI waits for an answer", 
     expect(st.color).toBe(st.want);
     expect(st.size).toBe("13px");
     expect((await art(page)).y, "the line is under the illustration").toBeLessThan((await line(page).boundingBox())!.y);
-    await panel(page).getByRole("button", { name: "Ideas", exact: true }).click();
+    expect(await panel(page).getByRole("button", { name: "Ideas", exact: true }).count()).toBe(0);
     const menu = page.getByRole("listbox", { name: "Ideas" });
-    await menu.getByRole("option").first().waitFor();
-    await page.keyboard.press("Escape");
-    await menu.waitFor({ state: "hidden" });
-    await box(page).fill(""); // the light bulb leaves its "/" in the field
+    await box(page).focus();
     await page.keyboard.type("/"); // typed, not pasted
     await menu.getByRole("option").first().waitFor();
     await context.close();
@@ -169,7 +166,9 @@ describe("dashboard-start-screen: the canvas while the AI waits for an answer", 
     await expectIdeas(page);
     await page.getByText("Pick one to put it in the Ask AI field, then change it as you like.").waitFor();
     const after = await art(page);
-    expect(Math.abs(after.x - before.x) + Math.abs(after.w - before.w), "the illustration, same place across").toBeLessThanOrEqual(1);
+    // waiting: 432 x 192; idle: 324 x 144 (dashboard-start-screen); both centred in the same column
+    expect([Math.round(before.w), Math.round(before.h), Math.round(after.w), Math.round(after.h)]).toEqual([432, 192, 324, 144]);
+    expect(Math.abs(after.x + after.w / 2 - (before.x + before.w / 2)), "the illustration, same place across").toBeLessThanOrEqual(1);
     await context.close();
   }, 60_000);
 
@@ -196,12 +195,15 @@ describe("dashboard-start-screen: the canvas while the AI waits for an answer", 
     await context.close();
   }, 60_000);
 
-  it("a source change removes the options: the question no longer counts, until the page is reloaded", async () => {
+  it("a source change removes the options and keeps the waiting state, also after a reload", async () => {
     const { page, context } = await open(`#/dashboards/${await seed(ask())}`);
     await expectWaiting(page);
     await panel(page).getByRole("button", { name: "Change source", exact: true }).click();
+    const changed = page.waitForResponse((r: Any) => r.request().method() === "POST" && /\/source$/.test(r.url()));
     await page.locator(`[role=option][title="${DATE_NAME}"]`).click();
-    await expectIdeas(page);
+    expect((await changed).ok()).toBe(true);
+    await page.waitForTimeout(800);
+    await expectWaiting(page);
     await page.reload();
     await expectWaiting(page);
     await context.close();

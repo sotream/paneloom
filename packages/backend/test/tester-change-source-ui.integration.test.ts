@@ -378,7 +378,7 @@ describe("choosing another source in the chat", () => {
     if (!(await fresh(true))) ctx.skip();
   });
 
-  it("stays in the chat: one POST /source with the version and the source, no chat POST, options gone, text and messages stay, the meta line and the canvas ideas follow, no source name in the chat, the request is in the focused box with the caret at its end, no version, no toast; a reload shows the new source and an empty box", async () => {
+  it("stays in the chat: one POST /source with the version and the source, no chat POST, options gone, text and messages stay, the meta line follows, the canvas still waits, no source name in the chat, the request is in the focused box with the caret at its end, no version, no toast; a reload shows the new source and an empty box", async () => {
     const d = await seed(ids.Shop!, [["Revenue by region", ask("Which column do you mean?")]]);
     const { page, context, requests } = await open(`#/dashboards/${d.id}`);
     await changeBtn(page).waitFor();
@@ -399,7 +399,9 @@ describe("choosing another source in the chat", () => {
     await metaName(page, "CRM");
     await noSourceText(page);
     expect(((await page.locator("main").innerText()) ?? "").replace(/\s+/g, " ")).toContain("CRM");
-    await expectIdeas(page, await suggestions(ids.CRM!));
+    // after a question the canvas does not change: the waiting line, no idea cards
+    await page.locator("main").getByText("Answer in Ask AI, and your first widget will appear here.", { exact: true }).waitFor();
+    expect(await ideas(page).count(), "no idea cards").toBe(0);
     expect(await box(page).inputValue()).toBe("Revenue by region");
     expect(await focused(box(page))).toBe(true);
     expect(await box(page).evaluate((e: HTMLTextAreaElement) => [e.selectionStart, e.selectionEnd])).toEqual(["Revenue by region".length, "Revenue by region".length]);
@@ -428,6 +430,7 @@ describe("choosing another source in the chat", () => {
     await box(page).fill("Orders by status");
     await choose(page, "Orders");
     await metaName(page, "Orders");
+    await expectIdeas(page, await suggestions(ids.Orders!)); // after a text answer the canvas ideas follow the new source
     expect(await box(page).inputValue()).toBe("Orders by status");
     expect(chatPosts(requests)).toHaveLength(0);
     await context.close();
