@@ -355,7 +355,7 @@ describe("hover (editors only)", () => {
 
   it("hover is border-strong, colour only, default cursor, in a hover-capable media query, and never over selected", () => {
     const block = css.match(/@media \(hover: hover\) \{[^@]*?\n\}/)![0];
-    expect(block).toContain('.pl-shell[data-editable="true"]:not(.pl-shell--selected):hover');
+    expect(block).toContain('.pl-shell[data-editable="true"]:not(.pl-shell--selected, .pl-shell--peek):hover');
     expect(block).toContain("border-color: var(--color-border-strong)");
     expect(block).toContain("cursor: default");
     expect(block).not.toMatch(/border(-width)?: |box-shadow|outline/);

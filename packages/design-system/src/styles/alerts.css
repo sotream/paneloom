@@ -156,7 +156,7 @@
 /* max-content, not auto: an auto table shrinks to the 960 px frame and squeezes its columns; wider than the frame it scrolls inside it */
 .pl-jobs { width: max-content; table-layout: auto; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
 .pl-jobs__th { box-sizing: border-box; background: var(--color-surface-sunken); height: var(--pl-jobs-head); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
-.pl-jobs__cell { box-sizing: border-box; height: var(--pl-jobs-row); padding: var(--space-2) 0 var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: middle; }
+.pl-jobs__cell { box-sizing: border-box; height: var(--pl-jobs-row); padding: var(--space-2) 0 calc(var(--space-2) - 1px) var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: middle; }
 .pl-jobs tr > :first-child { padding-left: var(--space-3); }
 /* The cells are border-box (the 32 and 56 px heights include the line), so a column's width is the drawn width plus its left padding. */
 .pl-jobs__menu { width: calc(var(--size-control-s) + var(--space-4) + var(--space-2)); padding: 0 var(--space-2) 0 var(--space-4); }

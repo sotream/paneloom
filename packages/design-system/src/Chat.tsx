@@ -428,6 +428,8 @@ export function MessageBox({ value, onChange, onSend, label, labelledBy, placeho
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
+    // an empty box is as high as its CSS says: a measurement taken while the panel is still narrow would stick
+    if (!el.value) return;
     el.style.height = `${Math.min(el.scrollHeight, MAX_LINES * LINE_PX)}px`;
   }, [value, ref]);
   const keyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
