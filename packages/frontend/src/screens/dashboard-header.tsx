@@ -153,7 +153,7 @@ export function useDashboardHeader(p: {
   ) : (
     <>
       {p.sourceName && <>{name}{" · "}</>}
-      {plural(record.dashboard.widgets.length, "widget")}
+      {record.dashboard.widgets.length === 0 ? "no widgets yet" : plural(record.dashboard.widgets.length, "widget")}
       {p.updatedAt && (
         <>
           {" · Updated "}

@@ -257,7 +257,7 @@ describe("the Sources screen", () => {
     await user.click(await screen.findByRole("button", { name: "Add source" }));
     await user.click(screen.getByRole("menuitem", { name: "CSV file" }));
     const dialog = screen.getByRole("dialog", { name: "Upload CSV" });
-    await user.upload(within(dialog).getByLabelText("CSV file", { selector: "input" }), new File(["id\n1\n"], "sales.csv", { type: "text/csv" }));
+    await user.upload(within(dialog).getByLabelText("File", { selector: "input" }), new File(["id\n1\n"], "sales.csv", { type: "text/csv" }));
     await pick(user, dialog, "pln");
     await user.click(within(dialog).getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(1));

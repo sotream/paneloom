@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, TextField, TrashIcon, groupedCount, hasInvisibleDifference, spellingText } from "@paneloom/design-system";
 import { nameError } from "../chat/findings.js";
 import { nameTakenMessage } from "../api.js";
@@ -136,8 +136,7 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
     const messageId = `value-rule-${r.id}-error`;
     const message = invalid || taken;
     return (
-      <Fragment key={r.id}>
-      <tr className="value-rule" data-rule={r.id} data-inactive={r.active ? undefined : "true"} data-message={message ? "true" : undefined}>
+      <tr key={r.id} className="value-rule" data-rule={r.id} data-inactive={r.active ? undefined : "true"} data-message={message ? "true" : undefined}>
         <td>
           {open ? (
             <TextField
@@ -155,6 +154,21 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
             />
           ) : (
             <span className="value-rule__name pl-t-body-strong">{r.name}</span>
+          )}
+          {message && (
+            <p id={messageId} className="value-rule__message pl-t-label" role="alert">
+              {invalid ? (
+                invalid
+              ) : (
+                <>
+                  “{open!.value.trim()}” is already a value here. Choose another name, or{" "}
+                  <button type="button" className="value-rule__link" onClick={() => setMerging({ rule: r, taken: open!.value.trim() })}>
+                    merge them
+                  </button>
+                  .
+                </>
+              )}
+            </p>
           )}
           {shared && <p className="help">{SAME_NAME}</p>}
           {error && <p className="value-rule__error pl-t-label" role="alert">{error}</p>}
@@ -208,26 +222,6 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
           )}
         </td>
       </tr>
-      {message && (
-        <tr className="value-rule__message">
-          <td colSpan={3}>
-            <p id={messageId} className="value-rule__error pl-t-label" role="alert">
-              {invalid ? (
-                invalid
-              ) : (
-                <>
-                  “{open!.value.trim()}” is already a value here. Choose another name, or{" "}
-                  <button type="button" className="value-rule__link" onClick={() => setMerging({ rule: r, taken: open!.value.trim() })}>
-                    merge them
-                  </button>
-                  .
-                </>
-              )}
-            </p>
-          </td>
-        </tr>
-      )}
-      </Fragment>
     );
   }
 

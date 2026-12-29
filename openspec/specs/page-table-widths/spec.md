@@ -7,7 +7,7 @@ TBD - created by archiving change table-column-widths. Update Purpose after arch
 
 ### Requirement: A column is as wide as its content
 
-A column of a page table (View data, Activity, Alerts, Reports, Webhooks, and Access tokens once it is a table) SHALL be as wide as its longest value, header included, plus its cell padding, within a minimum and a maximum (design.md). A name-like column SHALL be at most 280 px wide and the text past that SHALL wrap, never cut with an ellipsis. One column is fixed instead: the Event column of Activity is 400 px wide, whatever its content, and its text past that wraps.
+A column of a page table (View data, Activity, Alerts, Reports, Webhooks, and Access tokens once it is a table) SHALL be as wide as its longest value, header and cell padding included, within a minimum and a maximum (design.md). A name-like column SHALL be at most 280 px; longer text SHALL wrap, never cut with an ellipsis. Two columns differ: Event of Activity is 400 px whatever its content, and its text wraps; Column of View data is at least 144 px.
 
 #### Scenario: Width of the content
 

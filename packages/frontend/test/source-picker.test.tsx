@@ -131,7 +131,7 @@ describe("the source trigger in the start screen's field", () => {
     await open(user);
     await user.click(screen.getByRole("option", { name: "Upload CSV…" }));
     const dialog = await screen.findByRole("dialog", { name: "Upload CSV" });
-    await user.upload(within(dialog).getByLabelText("CSV file", { selector: "input" }), new File(["a\n1\n"], "orders_2024-11.csv", { type: "text/csv" }));
+    await user.upload(within(dialog).getByLabelText("File", { selector: "input" }), new File(["a\n1\n"], "orders_2024-11.csv", { type: "text/csv" }));
     await user.click(within(dialog).getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect((await trigger()).textContent).toContain("orders_2024-11.csv");

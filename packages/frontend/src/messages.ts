@@ -61,6 +61,7 @@ export const sourceErrors: Record<string, string> = {
 /** The messages of the forms (form-components): what is wrong and how to fix it, one sentence, no code. */
 export const NAME_EMPTY = "Enter a name for this source.";
 export const NAME_HINT = "Shown in Sources and in the chat.";
+export const UPLOAD_NAME_HINT = "Defaults to the file name.";
 export const TOKEN_NAME_EMPTY = "Enter a name for the token, so you can tell it apart later.";
 export const ROLE_WRITABLE = "This database user can change data. Use a read-only role.";
 export const DETAILS_INVALID = "Some details are not valid. Check the name.";

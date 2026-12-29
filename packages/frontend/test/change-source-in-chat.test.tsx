@@ -55,9 +55,9 @@ describe("a source change in the chat", () => {
     expect(screen.queryByRole("button", { name: "city" })).toBeNull();
     expect(screen.getByText("Which column?")).toBeTruthy();
     await waitFor(async () => expect(((await box()) as HTMLTextAreaElement).value).toBe("Revenue by region"));
-    // the new source's idea is on the canvas card and, the question having no options now, under the question too (ideas-menu "Ideas under a clarifying question")
-    expect((await screen.findAllByRole("button", { name: "Sales idea" })).length).toBe(2);
-    expect(screen.getByRole("button", { name: "More ideas" })).toBeTruthy();
+    // the question stays with no options and no ideas under it, and the canvas still waits for the answer
+    expect(screen.queryByRole("button", { name: "Sales idea" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "More ideas" })).toBeNull();
     // nothing is sent and no version is saved
     expect(api.callsTo("POST", "/api/v1/dashboards/d9/chat")).toHaveLength(0);
     expect(api.callsTo("PUT", "/api/v1/dashboards/d9")).toHaveLength(0);
@@ -192,12 +192,13 @@ describe("the canvas while the AI waits for an answer", () => {
     expect(screen.getByText(WAITING)).toBeTruthy();
   });
 
-  it("ends when a source change removes the question's options", async () => {
+  it("stays when a source change removes the question's options", async () => {
     const { user } = open([ask, question]);
     await screen.findByText(WAITING);
     await pick(user, "Sales");
-    expect(await screen.findByRole("heading", { name: "Start from an idea" })).toBeTruthy();
-    expect(screen.queryByText(WAITING)).toBeNull();
+    await screen.findByRole("link", { name: "Sales" });
+    expect(screen.getByText(WAITING)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Start from an idea" })).toBeNull();
   });
 
   it("is not shown after a text answer", async () => {

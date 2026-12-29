@@ -183,7 +183,7 @@ export function AskAi(p: AskAiProps) {
   const count = cleared ? messages.length : Math.max(chat.state === "ok" && chat.data ? chat.data.messages.length : 0, messages.length);
   // the latest stored answer, from the load itself for the same reason as `count`; a running, failed or stopped turn stores none, so the canvas does not flash
   const lastAnswer = [...(messages.length > 0 || cleared ? messages.map((i) => i.m) : chat.state === "ok" && chat.data ? chat.data.messages : [])].reverse().find((m) => m.role === "assistant");
-  const waiting = lastAnswer?.outcome === "clarify" && lastAnswer.id !== dropped;
+  const waiting = lastAnswer?.outcome === "clarify";
   useEffect(() => {
     p.onConversation({ id, settled, count, turn: turn !== undefined, waiting, covering: p.sheet && open });
     // the callback is the page's setter
@@ -377,7 +377,7 @@ export function AskAi(p: AskAiProps) {
       return;
     }
     const asked = known.current[known.current.length - 1]?.m;
-    if (asked?.detail?.options?.length) setDropped(asked.id);
+    if (asked) setDropped(asked.id);
     // the findings stored before a source change are not open
     setMessages((ms) => ms.map((i, n) => {
       if (i.m.outcome === "propose_merge" || i.m.outcome === "propose_rows") return { ...i, m: { ...i.m, detail: { ...i.m.detail, open: false } } };
@@ -701,7 +701,7 @@ export function AskAi(p: AskAiProps) {
           </ChatNote>
         )}
         {m.outcome === "changes" && actions(m)}
-        {m.outcome === "clarify" && last?.m.id === m.id && !turn && p.editor && (
+        {m.outcome === "clarify" && m.id !== dropped && last?.m.id === m.id && !turn && p.editor && (
           // the model's own options win; with none, up to three ideas of the source that the dashboard does not show yet, and "More ideas" opens the menu
           (m.detail?.options?.length ?? 0) > 0
             ? <ChatOptions options={m.detail?.options ?? []} onPick={(o) => void send(o, version, undefined, false, true)} />
@@ -803,7 +803,7 @@ export function AskAi(p: AskAiProps) {
             <>
               {note && <Notice tone="error">{note}</Notice>}
               {p.scope && <ScopeChip title={p.scope.title} type={p.scope.type} onOpen={() => p.onReveal(p.scope!.id)} onClear={p.onClearScope} />}
-              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} saving={saving} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} {...menu.props} />
+              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} saving={saving} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} {...menu.props} onIdeas={waiting ? undefined : menu.props.onIdeas} />
             </>
           ) : (
             <p className="help">You can view this conversation but can’t send messages.</p>

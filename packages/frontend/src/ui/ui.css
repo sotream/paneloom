@@ -47,7 +47,7 @@ a { color: var(--color-accent-text); }
 @media (max-width: 639px) { .screen--canvas { padding-inline: var(--space-4); } }
 /* list pages: no header; space-7 above a list (the padding above), space-8 above an empty state, --pl-toolbar-gap (space-6) from the toolbar row to the list */
 .screen--list:has(> .pl-empty) { padding-top: var(--space-8); max-width: none; } /* an empty page is centred between the insets, not in the 1200 px of its list */
-.activity-filters { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.activity-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .activity-filters .pl-searchable { width: 200px; }
 .activity-empty { margin: var(--space-4) 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .activity-more { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); }
@@ -131,6 +131,8 @@ table.page-table { table-layout: fixed; }
 .dialog-text p { margin: 0; }
 /* A form inside a dialog: the box's gap spaces the fields, so a field has no margin of its own there, and the statement has none. */
 .pl-dialog .pl-field { margin-bottom: 0; }
+/* the upload dialog's helper lines are label text */
+.pl-dialog[data-type="upload"] .pl-field__line:not(.pl-field__line--error) { font-size: var(--typography-label-font-size); line-height: var(--typography-label-line-height); }
 .pl-dialog pre { margin: 0; }
 /* The Connect form: Host and Port on one row (Port is 96 px, the designer's width); "Advanced" is a native disclosure that holds the rarely used fields. */
 .field-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: var(--space-3); align-items: start; }
@@ -181,6 +183,10 @@ code { font-family: var(--typography-code-font-family); }
    Measured in the Figma frame "Empty canvas - screens (#523)". */
 .start { container: start / inline-size; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: var(--layout-max-readable); margin-inline: auto; }
 .start__art { margin-bottom: var(--space-6); }
+/* while the AI waits: the drawing at its own 432 x 192, lower, space-7 above the line */
+.start--waiting { padding-top: var(--space-8); }
+.start--waiting > .start__art { margin-bottom: var(--space-7); }
+.start--waiting > .start__art > .pl-illustration { width: 432px; }
 .start__art > .pl-illustration { width: 324px; max-width: 100%; }
 .start__art > .pl-illustration svg { width: 100%; height: auto; }
 .start__heading { margin: 0 0 var(--space-2); color: var(--color-text-default); text-align: center; }
@@ -216,7 +222,7 @@ code { font-family: var(--typography-code-font-family); }
 @media (prefers-reduced-motion: reduce) {
   .chat-source { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .chat-source__inner { animation: none; }
-  .chat-source-reserve { display: block; height: 42px; margin-top: -6px; }
+  .chat-source-reserve { display: block; height: 34px; margin-top: -6px; }
 }
 
 /* a button's wait: a ring that turns (the design system has none); still with reduced motion */
@@ -287,6 +293,8 @@ code { font-family: var(--typography-code-font-family); }
 
 /* the Value rules list of a source page: one row per rule, its buttons under the spellings; a rule whose column is gone is muted */
 .value-rules, .row-rules { margin-top: var(--space-7); }
+/* "Show sample values" of a source page: body text */
+.screen > .pl-switch-field .pl-switch-field__label { font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); color: var(--color-text-default); }
 .value-rules > h2, .row-rules > h2 { margin: 0 0 var(--space-4); }
 .value-rules__column { margin-block-end: var(--space-4); }
 .value-rules__column:last-of-type { margin-block-end: 0; }
@@ -299,9 +307,10 @@ code { font-family: var(--typography-code-font-family); }
 .value-rule[data-inactive] td { color: var(--color-text-muted); }
 .value-rule__error { margin: var(--space-1) 0 0; color: var(--color-status-error); }
 /* the line of a refused name is a row of its own, the whole width of the table */
-.value-rule[data-message] td { border-bottom: 0; }
-.value-rule__message td { padding-top: 0; }
-.value-rule__message .value-rule__error { margin: 0; }
+/* the refusal of a name is one line across the whole row, under its cells */
+.value-rule[data-message] { position: relative; }
+.value-rule[data-message] td { padding-bottom: var(--space-7); }
+.value-rule__message { position: absolute; inset: auto var(--space-3) var(--space-1); margin: 0; color: var(--color-status-error); }
 .value-rule__count { color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
 .value-rule__merged { margin-top: var(--space-1); color: var(--color-text-subtle); }
 /* the row's menu: 190 px, body text, the highlight 4 px inside */

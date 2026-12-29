@@ -17,6 +17,7 @@ import {
   connectFocus,
   CSV_REQUIRED,
   CSV_UPLOAD_HINT,
+  UPLOAD_NAME_HINT,
   csvFailure,
   csvFileProblem,
   CURRENCY_ALL,
@@ -694,8 +695,8 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
         <DialogBody>
           {notice && <Notice tone="error">{notice}</Notice>}
-          <FileInput label="CSV file" required help={CSV_UPLOAD_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
-          <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...f.field("name")} />
+          <FileInput label="File" required help={CSV_UPLOAD_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
+          <TextInput label="Name" required help={nameHint(f.values.name, keys).replace(NAME_HINT, UPLOAD_NAME_HINT)} {...f.field("name")} />
           <CurrencySelect value={currency} onChange={setCurrency} />
         </DialogBody>
         <DialogFooter>

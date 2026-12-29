@@ -37,6 +37,7 @@ const sampleText = (values: readonly unknown[]) => values.map((v) => (hasInvisib
 /** The narrowest Sample values gets before the table scrolls inside its frame, and the narrowest frame (560 less its border). */
 const MIN_SAMPLES_WIDTH = 120;
 const MIN_TABLE_WIDTH = 558;
+const COLUMN_WIDTH = 144;
 
 /** Why a column the built-in pattern hides is hidden (the pattern also catches names like `card_type`). */
 const PATTERN_REASON = "Always hidden: the name looks like a password, token or card number.";
@@ -123,6 +124,8 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
       ...(i === 3 && { cap: false, mono: columns.some((c) => c.samples?.some((v) => hasInvisibleDifference(String(v)))) }),
     })),
   );
+  // the designer's narrowest Column column
+  natural[0] = Math.max(COLUMN_WIDTH, natural[0]!);
   // with samples the last column takes what the 560 px frame has to spare, and gives way (down to 120 px) when the table is wider than the page
   const total = natural.reduce((a, b) => a + b, 0);
   const widths = shownSamples ? [...natural.slice(0, 3), natural[3]! + Math.max(0, MIN_TABLE_WIDTH - total)] : natural;
