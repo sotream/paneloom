@@ -15,6 +15,7 @@ import {
   SETTINGS_SUBTITLE,
   TITLE_INVALID,
   errorText,
+  otherWidgetBroken,
   pinName,
   sortDirectionName,
 } from "../messages.js";
@@ -95,7 +96,12 @@ export function Settings({ dashboardId, version, layoutRevision, dashboard, widg
       if (e instanceof ApiError && e.status === 409) {
         setNote({ tone: "warning", text: SETTINGS_CONFLICT });
         onConflict();
-      } else setNote({ tone: "error", text: errorText(e) });
+      } else {
+        // the whole document is checked: another widget's fault refuses this save, so it is named
+        const issues = e instanceof ApiError && e.code === "invalid_dashboard" ? (e.body?.["issues"] as { widgetId?: string }[] | undefined) : undefined;
+        const other = issues && !issues.some((i) => i.widgetId === widget.id) ? dashboard.widgets.find((w) => issues.some((i) => i.widgetId === w.id)) : undefined;
+        setNote({ tone: "error", text: other ? otherWidgetBroken(titleOf(other)) : errorText(e) });
+      }
       return false;
     } finally {
       setBusy(false);
@@ -220,6 +226,7 @@ function TitleField({ field, widget, busy, pin, onCommit }: { field: Field; widg
       <input
         id={id}
         type="text"
+        className="pl-textfield pl-t-control"
         value={draft}
         disabled={busy}
         aria-invalid={error ? true : undefined}

@@ -71,7 +71,7 @@ export function AlertsPanel(p: AlertsPanelProps) {
     return (
       <div className="pl-alerts-panel" data-view={p.view}>
         <div className="pl-alerts-panel__head">
-          <h3 className="pl-alerts-panel__heading pl-t-title">Alerts</h3>
+          <h3 className="pl-alerts-panel__heading pl-t-heading">Alerts</h3>
           {p.view === "list" && newAlert}
         </div>
         {p.view === "list" ? (
@@ -99,7 +99,7 @@ export function AlertsPanel(p: AlertsPanelProps) {
         <Button variant="ghost" size="s" className="pl-alerts-panel__back" icon={<ChevronLeftIcon />} onClick={p.onBack}>
           Alerts
         </Button>
-        <h3 className="pl-alerts-panel__title pl-t-title">
+        <h3 className="pl-alerts-panel__title pl-t-heading">
           {edit && p.state && <JobState state={p.state} />}
           {edit && p.state && " "}
           <span>{edit ? p.name : "New alert"}</span>
@@ -111,17 +111,17 @@ export function AlertsPanel(p: AlertsPanelProps) {
         <div className="pl-alerts-panel__footer">
           {edit && (
             <>
-              <Button variant="ghost" size="s" icon={<PlayIcon />} disabled={p.busy} onClick={p.onRunNow}>
+              <Button variant="ghost" icon={<PlayIcon />} disabled={p.busy} onClick={p.onRunNow}>
                 Run now
               </Button>
-              <Button variant="ghost" size="s" icon={<SendIcon />} disabled={p.busy} onClick={p.onSendTest}>
+              <Button variant="ghost" icon={<SendIcon />} disabled={p.busy} onClick={p.onSendTest}>
                 Send test
               </Button>
             </>
           )}
           <span className="pl-alerts-panel__spacer" />
-          <Button size="s" onClick={p.onBack}>Cancel</Button>
-          <Button variant="primary" size="s" type="submit" disabled={p.busy}>
+          <Button onClick={p.onBack}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={p.busy}>
             {edit ? "Save" : "Create alert"}
           </Button>
         </div>

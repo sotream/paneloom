@@ -17,7 +17,7 @@ export function Spellings({ values }: { values: ValueRuleView["values"] }) {
     <>
       {values.map((v, i) => (
         <span key={v.value}>
-          {i > 0 && " · "}
+          {i > 0 && <span className="value-rule__count pl-t-label"> · </span>}
           <span className={hasInvisibleDifference(v.value) ? "pl-t-code" : undefined}>{spellingText(v.value)}</span> <span className="value-rule__count pl-t-label">{groupedCount(v.rows)}</span>
         </span>
       ))}

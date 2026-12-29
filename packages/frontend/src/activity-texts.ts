@@ -80,12 +80,16 @@ function detailText(kind: string, text: string): string {
     const added = /^Added source [\s\S]* \(([^()]*)\)$/.exec(text);
     if (added) return added[1]!;
     if (text.startsWith("Renamed source ")) return text.replace("Renamed source ", "Renamed ");
+    // the row rules end with the source, which Where says
+    const rows = /^((?:Rows (?:excluded|kept) by|Row rule undone in) “[\s\S]*?”) \([\s\S]*\)$/.exec(text);
+    if (rows) return rows[1]!;
     const rule = /^((?:Value rules? |Kept separate: )[\s\S]*?”) \([\s\S]*?\)( \(suggested by AI\))?$/.exec(text);
-    if (rule) return `${rule[1]}${rule[2] ?? ""}`;
+    if (rule) return `${rule[1]!.replace(/^(Kept separate: 1 group)s/, "$1")}${rule[2] ?? ""}`;
   } else if (kind === "replace") {
     return /^Replaced the file of [\s\S]* \((\d+ rows,[^()]*)\)$/.exec(text)?.[1] ?? text;
   }
-  return text;
+  // the stored "1 rows, 1 columns" of an export
+  return kind === "export" ? text.replace(/\b1 (row|column)s\b/g, "1 $1") : text;
 }
 
 /** The Event cell: line 1 over the entry's text, else (no text) its widget's title, else nothing. */

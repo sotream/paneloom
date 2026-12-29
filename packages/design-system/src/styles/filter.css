@@ -44,10 +44,10 @@
 .pl-filter-option:hover { background: var(--color-surface-hover); }
 .pl-filter-option:focus-visible { outline: none; background: var(--color-surface-hover); box-shadow: inset 0 0 0 2px var(--color-text-default); }
 .pl-filter-option__label { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-filter-option__count { flex: none; color: var(--color-text-subtle); }
+.pl-filter-option__count { flex: none; color: var(--color-text-subtle); font-size: var(--typography-label-font-size); line-height: var(--typography-label-line-height); font-variant-numeric: tabular-nums; }
 .pl-filter-box {
   flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 16px; height: 16px;
-  border: 1px solid var(--color-border-control); border-radius: var(--radius-mark); background: var(--color-surface-default); color: var(--color-icon-inverse);
+  border: 1px solid var(--color-border-control); border-radius: var(--radius-mark); background: transparent; color: var(--color-icon-inverse);
 }
 .pl-filter-box[data-checked="true"], .pl-filter-box[data-checked="mixed"] { background: var(--color-accent-fill); border-color: var(--color-accent-fill); }
 .pl-filter-box .pl-icon { color: var(--color-icon-inverse); }
@@ -70,5 +70,5 @@
 .pl-search .pl-search__input { width: 100%; padding-left: calc(var(--space-3) + 16px + var(--space-2)); padding-right: var(--space-3); }
 .pl-search .pl-search__input:not(:placeholder-shown) { padding-right: calc(var(--size-control-s) + var(--space-2)); }
 .pl-search__input::-webkit-search-cancel-button, .pl-search__input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
-.pl-search__icon { position: absolute; top: 50%; left: var(--space-3); transform: translateY(-50%); color: var(--color-icon-muted); pointer-events: none; }
+.pl-search__icon { position: absolute; top: 50%; left: var(--space-3); transform: translateY(-50%); color: var(--color-icon-subtle); pointer-events: none; }
 .pl-search__clear { --ring-offset: var(--color-surface-default); position: absolute; top: 0; bottom: 0; right: var(--space-1); display: flex; align-items: center; }
