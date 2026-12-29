@@ -290,6 +290,8 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     case "filter_on":
       return widgets.some((w) => w.query.filters.some((f) => f.field === check["field"] && (check["table"] === undefined || stands(w, f.table ?? w.query.table, check["table"])) && (check["op"] === undefined || f.op === check["op"]) && (check["value"] === undefined || ("value" in f && same(f.value, check["value"])))))
         ? pass(type) : fail(type, `no filter on ${String(check["field"])} as required`);
+    case "no_filter_on":
+      return widgets.some((w) => w.query.filters.some((f) => f.field === check["field"])) ? fail(type, `a query filters ${String(check["field"])}`) : pass(type);
     case "not_uses_column":
       return widgets.some((w) => reads(w, check)) ? fail(type, `a query uses the column ${String(check["column"])}`) : pass(type);
     case "filter_on_any": {

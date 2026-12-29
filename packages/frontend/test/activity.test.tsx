@@ -35,6 +35,7 @@ describe("activity texts", () => {
     expect(eventTitle({ kind: "delete", dashboardId: "d1", sourceId: "s1" })).toBe("Dashboard deleted");
     expect(eventTitle({ kind: "delete", dashboardId: null, sourceId: "s1" })).toBe("Source deleted");
     expect(eventTitle({ kind: "settings", dashboardId: "d1", sourceId: "s1" })).toBe("Source changed");
+    expect(eventTitle({ kind: "settings", dashboardId: null, sourceId: "s1", text: "Added source Shop (CSV)" })).toBe("Source added");
     expect(eventTitle({ kind: "settings", dashboardId: null, sourceId: null })).toBe("Settings changed");
     expect(eventTitle({ kind: "run", dashboardId: "d1", sourceId: "s1" })).toBe("Query");
   });
@@ -46,7 +47,8 @@ describe("activity texts", () => {
       ["delete", "Deleted source Shop with 0 dashboards", undefined],
       ["delete", "Deleted source Shop with 1 dashboard", "With 1 dashboard"],
       ["delete", "Deleting source Shop failed", "Deleting source Shop failed"],
-      ["settings", "Added source Shop (PostgreSQL)", "Added (PostgreSQL)"],
+      ["settings", "Added source Shop (PostgreSQL)", "PostgreSQL"],
+      ["settings", "Value rule removed (3 spellings) in “channel” (Shop orders)", "Value rule removed (3 spellings) in “channel”"],
       ["settings", "Renamed source Shop to Store", "Renamed Shop to Store"],
       ["settings", "Value rule removed in “channel” (Shop orders)", "Value rule removed in “channel”"],
       ["settings", "Value rules added: 2 groups, 5 spellings in “city” (Shop (old)) (suggested by AI)", "Value rules added: 2 groups, 5 spellings in “city” (suggested by AI)"],

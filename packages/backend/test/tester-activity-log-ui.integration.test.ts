@@ -169,54 +169,120 @@ describe("The Activity list", () => {
     else await seed(MIXED);
   });
 
-  it("the header labels, Event is 400 px and the other columns fit their content at 1440 px, and the filters 200 px wide", async () => {
+  // activity-follow-up: fixed columns in a 960 px frame
+  const cols = (page: Any) =>
+    page.evaluate(() => {
+      const t = document.querySelector("main table") as HTMLElement;
+      const ths = (Array.from(t.querySelector("thead tr")!.children) as HTMLElement[]).map((h) => h.getBoundingClientRect());
+      let frame: HTMLElement = t.parentElement!;
+      while (frame.parentElement && !/auto|scroll/.test(getComputedStyle(frame).overflowX)) frame = frame.parentElement;
+      return {
+        widths: ths.map((r) => Math.round(r.width)),
+        lefts: ths.map((r) => Math.round(r.left)),
+        frame: Math.round(frame.getBoundingClientRect().width),
+        frameLeft: Math.round(frame.getBoundingClientRect().left),
+        sideways: frame.scrollWidth - frame.clientWidth,
+        page: document.documentElement.scrollWidth - window.innerWidth,
+        chevronRight: ths.at(-1)!.right,
+        frameRight: frame.getBoundingClientRect().right,
+      };
+    });
+  /** Time, Event, By, Where, Status, Took, chevron (padding included). */
+  const fixed = (w: number[], event: number, what: string) => {
+    const want = [56, event, 128, 176, 112, 64, 52];
+    expect(w.length, what).toBe(7);
+    w.forEach((x, i) => expect(Math.abs(x - want[i]!), `${what}: column ${i} is ${x}, wanted ${want[i]} (${w})`).toBeLessThanOrEqual(i === 1 ? 3 : 1));
+  };
+
+  it("the header labels, a 960 px frame with fixed columns at 1440 and 1920 px, no sideways scroll, and the filters 200 px wide", async () => {
+    for (const width of [1440, 1920]) {
+      const { page, context } = await open("admin", { width });
+      await waitList(page);
+      const heads = page.getByRole("columnheader");
+      expect((await heads.allTextContents()).map(norm).filter(Boolean)).toEqual(["Time", "Event", "By", "Where", "Status", "Took"]);
+      const c = await cols(page);
+      expect(c.frame).toBe(960);
+      expect(c.frameLeft).toBe(40);
+      expect(c.sideways).toBe(0);
+      expect(c.chevronRight, "the chevron is in view").toBeLessThanOrEqual(c.frameRight);
+      fixed(c.widths, 370, `${width}`);
+      for (const label of ["Event", "Where"]) {
+        const b = await page.getByLabel(label, { exact: true }).first().boundingBox();
+        expect(Math.round(b.width), label).toBe(200);
+      }
+      await context.close();
+    }
+  });
+
+  it("Event shrinks first (a 900 px frame: about 310, no scroll); at 700 px the table scrolls and the chevron stays pinned and opens its row", async () => {
+    const a = await open("admin", { width: 948 }); // under 1024 px the page padding is 24
+    await waitList(a.page);
+    const ca = await cols(a.page);
+    expect(ca.frame).toBe(900);
+    expect(ca.sideways).toBe(0);
+    fixed(ca.widths, 310, "900 px frame");
+    await a.context.close();
+    const { page, context } = await open("admin", { width: 700 });
+    await waitList(page);
+    const c = await cols(page);
+    fixed(c.widths, 240, "700 px window");
+    expect(c.sideways, "the table scrolls inside its frame").toBeGreaterThan(100);
+    expect(c.page, "the page does not").toBeLessThanOrEqual(0);
+    expect(c.chevronRight, "pinned at the right edge").toBeLessThanOrEqual(c.frameRight + 0.5);
+    const chev = rowOf(page, "09:12").locator("button[aria-expanded]");
+    const bb = await chev.boundingBox();
+    expect(bb.x + bb.width).toBeLessThanOrEqual(c.frameRight);
+    await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    await expect.poll(() => chev.getAttribute("aria-expanded")).toBe("true");
+    await context.close();
+  });
+
+  it("older events with longer names move no column", async () => {
+    await withClient(async (c) => {
+      await c.query("DELETE FROM audit");
+      await c.query(`INSERT INTO audit (at, kind, status, duration_ms, text, actor_kind, actor_label) SELECT now() - (i || ' minutes')::interval, 'chat', 'ok', 0, 'Short ' || i, 'user', 'Ariel' FROM generate_series(1, 50) i`);
+      await c.query(`INSERT INTO audit (at, kind, status, duration_ms, text, actor_kind, actor_label) SELECT now() - interval '3 days', 'chat', 'ok', 0, repeat('longer name ', 20), 'user', repeat('Bartholomew ', 8)`);
+    });
     const { page, context } = await open("admin");
     await waitList(page);
-    const heads = page.getByRole("columnheader");
-    expect((await heads.allTextContents()).map(norm).filter(Boolean)).toEqual(["Time", "Event", "By", "Where", "Status", "Took"]);
-    // per column: the width of its content box, and the widest natural (unwrapped) text of the header and the body cells
-    const measure = (page: Any) =>
-      page.evaluate(() => {
-        const table = document.querySelector("table") as HTMLElement;
-        const hdr = (Array.from(table.querySelectorAll("th")) as HTMLElement[]).filter((h) => (h as HTMLTableCellElement).colSpan === 1).slice(0, 6);
-        const rowsEls = (Array.from(table.querySelectorAll("tr")) as HTMLElement[]).filter((r) => r.children.length >= 6);
-        return hdr.map((h, i) => {
-          const cs = getComputedStyle(h);
-          const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-          let natural = 0;
-          let ellipsis = false;
-          for (const r of rowsEls) {
-            const c = r.children[i] as HTMLElement;
-            if (getComputedStyle(c).textOverflow === "ellipsis") ellipsis = true;
-            const prev = c.style.whiteSpace;
-            c.style.whiteSpace = "nowrap";
-            const rg = document.createRange();
-            rg.selectNodeContents(c);
-            natural = Math.max(natural, rg.getBoundingClientRect().width);
-            c.style.whiteSpace = prev;
-          }
-          return { w: h.getBoundingClientRect().width - pad, natural, ellipsis };
-        });
-      });
-    const cols: { w: number; natural: number; ellipsis: boolean }[] = await measure(page);
-    // Time, Event (fills), By, Dashboard, Status, Took, [chevron]
-    const [time, event, by, dash, status, took] = cols;
-    const fit = [time, by, dash, status, took];
-    for (const c of fit) {
-      expect(c!.w, "no more than 280 px").toBeLessThanOrEqual(280 + 1);
-      expect(c!.w, "not narrower than its text").toBeGreaterThanOrEqual(Math.min(c!.natural, 280) - 2);
-      // fits the content: not a fixed 200 px share (the estimate is a few px off, never a wide slack)
-      expect(c!.w, `fits its content (${c!.natural})`).toBeLessThanOrEqual(c!.natural * 1.3 + 24);
-    }
-    // activity-readable (#910): Event is 400 px (border box or content box), no column fills, the table is as wide as its columns
-    expect([event!.w, event!.w + 24].some((w) => Math.abs(w - 400) <= 1) || Math.abs(event!.w - 400) <= 26, `Event ${event!.w}`).toBe(true);
-    expect(cols.some((c) => c.ellipsis), "wraps, no ellipsis").toBe(false);
-    const t = await page.locator("table").first().boundingBox();
-    expect(t.width, "the table is not stretched to the content area (1440 - 2 x 40)").toBeLessThan(1360 - 20);
-    for (const label of ["Event", "Where"]) {
-      const b = await page.getByLabel(label, { exact: true }).first().boundingBox();
-      expect(Math.round(b.width), label).toBe(200);
-    }
+    const before = await cols(page);
+    await page.getByRole("button", { name: "Load older events" }).click();
+    await page.getByText(/longer name/).first().waitFor();
+    const after = await cols(page);
+    expect([after.lefts, after.widths]).toEqual([before.lefts, before.widths]);
+    await context.close();
+  });
+
+  it("a source added: 'Source added' over its type, Where its name; an 80 character name is two lines, then an ellipsis, with a tooltip", async () => {
+    await seed([]);
+    const name = "A warehouse of every order placed by any customer in every shop we run ".padEnd(80, "x");
+    const src = await s.api("POST", "/api/v1/sources", { name, key: "longname", type: "postgres", url: SRC_URL, schema: "crm" });
+    expect(src.status, JSON.stringify(src.body)).toBe(201);
+    const { page, context } = await open("admin");
+    await waitList(page);
+    const row = rowOf(page, "Source added");
+    const t = norm(await row.innerText());
+    expect(t).toMatch(/Source added PostgreSQL/);
+    expect(t).not.toContain("Source changed");
+    const where = row.locator(`[title="${name}"]`);
+    expect(await where.count()).toBe(1);
+    const m = await where.evaluate((e: HTMLElement) => ({ h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight), clipped: e.scrollHeight > e.clientHeight, text: e.textContent }));
+    expect(Math.round(m.h / m.lh)).toBe(2);
+    expect(m.clipped).toBe(true);
+    expect(m.text).toBe(name);
+    await context.close();
+    expect((await s.api("DELETE", `/api/v1/sources/${src.body.id}`)).status).toBe(204);
+  });
+
+  it("line 2 of a removal: the count, and an older entry without it", async () => {
+    await seed([
+      { at: at(0, "09:00"), kind: "settings", dash: null, text: "Value rule removed (3 spellings) in “channel” (Shop orders)" },
+      { at: at(0, "08:00"), kind: "settings", dash: null, text: "Value rule removed in “channel” (Shop orders)" },
+    ]);
+    const { page, context } = await open("admin");
+    await waitList(page);
+    expect(await rowText(page, "09:00")).toContain("Value rule removed (3 spellings) in “channel”");
+    expect(await rowText(page, "08:00")).toContain("Value rule removed in “channel”");
     await context.close();
   });
 

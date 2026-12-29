@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
-import {
-  buildPrompt,
-  buildSelectionPrompt,
-  type BuildPromptInput,
-  type PromptId,
-  type SchemaInput,
-} from "../src/index.js";
+import { buildSelectionPrompt, type BuildPromptInput, type PromptId, type SchemaInput } from "../src/index.js";
+import { buildPrompt } from "./tester-keep-money-lines.js";
 
 /*
  * Black-box tests of readable-names-model (model-prompt "The prompt names columns in plain words"; prompt-builder "Prompt versions of
@@ -167,14 +162,14 @@ describe("The selection prompt", () => {
 
 describe("The eight tables", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 195, 197],
-    ["joinPromptVersions", 196, 198],
-    ["signalPromptVersions", 197, 199],
-    ["signalJoinPromptVersions", 198, 200],
-    ["clarifyPromptVersions", 199, 201],
-    ["clarifyJoinPromptVersions", 200, 202],
-    ["clarifySignalPromptVersions", 201, 203],
-    ["clarifySignalJoinPromptVersions", 202, 204],
+    ["promptVersions", 211, 213],
+    ["joinPromptVersions", 212, 214],
+    ["signalPromptVersions", 213, 215],
+    ["signalJoinPromptVersions", 214, 216],
+    ["clarifyPromptVersions", 215, 217],
+    ["clarifyJoinPromptVersions", 216, 218],
+    ["clarifySignalPromptVersions", 217, 219],
+    ["clarifySignalJoinPromptVersions", 218, 220],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -188,8 +183,8 @@ describe("The eight tables", () => {
   );
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   // family order: plain, relations, checks, both
-  const ALLOWED = [195, 196, 197, 198];
-  const NONE = [195, 196, 197, 198];
+  const ALLOWED = [211, 212, 213, 214];
+  const NONE = [211, 212, 213, 214];
   it.each(FAMS)("%s: ids with a question allowed (0, 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [
@@ -218,7 +213,7 @@ describe("The eight tables", () => {
     for (const id of built) {
       const [k, v] = id.split("@");
       const n = Number(v);
-      expect(isChat(k!) ? n >= 197 && n <= 204 : n >= 195 && n <= 202, id).toBe(true);
+      expect(isChat(k!) ? n >= 213 && n <= 220 : n >= 211 && n <= 218, id).toBe(true);
     }
   });
 });

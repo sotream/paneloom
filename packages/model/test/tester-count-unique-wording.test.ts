@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
-import {
-  buildPrompt,
-  type BuildPromptInput,
-  type PromptId,
-  type SchemaInput,
-} from "../src/index.js";
+import { type BuildPromptInput, type PromptId, type SchemaInput } from "../src/index.js";
+import { buildPrompt } from "./tester-keep-money-lines.js";
 
 /*
  * Black-box tests of count-unique-wording (model-prompt "A unique identifier names its aggregation"; prompt-builder "Prompt versions of
@@ -92,14 +88,14 @@ describe("A unique identifier names its aggregation", () => {
 
 describe("the eight tables", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 195, 197],
-    ["joinPromptVersions", 196, 198],
-    ["signalPromptVersions", 197, 199],
-    ["signalJoinPromptVersions", 198, 200],
-    ["clarifyPromptVersions", 199, 201],
-    ["clarifyJoinPromptVersions", 200, 202],
-    ["clarifySignalPromptVersions", 201, 203],
-    ["clarifySignalJoinPromptVersions", 202, 204],
+    ["promptVersions", 211, 213],
+    ["joinPromptVersions", 212, 214],
+    ["signalPromptVersions", 213, 215],
+    ["signalJoinPromptVersions", 214, 216],
+    ["clarifyPromptVersions", 215, 217],
+    ["clarifyJoinPromptVersions", 216, 218],
+    ["clarifySignalPromptVersions", 217, 219],
+    ["clarifySignalJoinPromptVersions", 218, 220],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -112,8 +108,8 @@ describe("the eight tables", () => {
     }),
   );
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
-  const ALLOWED = [195, 196, 197, 198];
-  const NONE = [195, 196, 197, 198];
+  const ALLOWED = [211, 212, 213, 214];
+  const NONE = [211, 212, 213, 214];
   it.each(Object.keys(FAM))("%s: built ids with a question allowed and none", (f) => {
     const i = Object.keys(FAM).indexOf(f);
     for (const [prior, base] of [

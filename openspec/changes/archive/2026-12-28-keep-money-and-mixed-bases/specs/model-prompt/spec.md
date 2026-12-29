@@ -2,7 +2,7 @@
 
 ### Requirement: Negative money stays in
 
-Over item 2 of 'The prompt uses row counts, repeated identifiers and negative values', the rule SHALL NOT list a price or an amount paid among columns that cannot be below 0. It SHALL say that negative money (a return, a refund) stays in, with an assumption that negative values are included, unless the person asks to leave them out. Durations, ages, quantities and counts are filtered as before.
+Over item 2 of 'The prompt uses row counts, repeated identifiers and negative values', the rule SHALL NOT list a price or an amount paid among columns that cannot be below 0. It SHALL say that negative money (a return, a refund) stays in, with an assumption that negative values are included, unless the person asks to leave them out. Durations, ages, quantities and counts are filtered as before. The rule and its example SHALL call the dropped negative values "excluded".
 
 #### Scenario: Sales with returns
 
@@ -44,3 +44,21 @@ The shared rules SHALL say that when a query filters rows, no title, assumption,
 
 - **WHEN** the query filters rows and the model writes its assumptions and chat text
 - **THEN** none says "all invoices" or "every invoice"
+
+### Requirement: The assumption names the table taken
+
+When another table could also answer the request, the rule for `assumptions` SHALL ask the model to say which one was taken, by the full name of its table in words.
+
+#### Scenario: Two kinds of order
+
+- **WHEN** "Orders by status" is asked of a source with sales orders and purchase orders and the model picks one
+- **THEN** an assumption says which kind of order was counted
+
+### Requirement: A unit column is grouped, not asked about
+
+For a column that only gives the unit of one quantity that converts by a fixed factor, the rule SHALL tell the model not to ask, and to answer and group by that column as well.
+
+#### Scenario: Targets in hours or minutes
+
+- **WHEN** "What is the SLA target per priority?" is asked of targets with a unit column of hours and minutes
+- **THEN** the answer is grouped by priority and by the unit, and nothing is asked

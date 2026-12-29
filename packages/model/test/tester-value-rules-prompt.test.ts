@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as model from "../src/index.js";
-import { buildPrompt, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { buildPrompt } from "./tester-keep-money-lines.js";
 import { BOTH, DATA_LINE, KEY_LINE } from "./tester-value-rules-lines.js";
 
 /*
@@ -200,14 +201,14 @@ describe("the data block", () => {
 
 describe("ids and sizes", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 195, 197],
-    ["joinPromptVersions", 196, 198],
-    ["signalPromptVersions", 197, 199],
-    ["signalJoinPromptVersions", 198, 200],
-    ["clarifyPromptVersions", 199, 201],
-    ["clarifyJoinPromptVersions", 200, 202],
-    ["clarifySignalPromptVersions", 201, 203],
-    ["clarifySignalJoinPromptVersions", 202, 204],
+    ["promptVersions", 211, 213],
+    ["joinPromptVersions", 212, 214],
+    ["signalPromptVersions", 213, 215],
+    ["signalJoinPromptVersions", 214, 216],
+    ["clarifyPromptVersions", 215, 217],
+    ["clarifyJoinPromptVersions", 216, 218],
+    ["clarifySignalPromptVersions", 217, 219],
+    ["clarifySignalJoinPromptVersions", 218, 220],
   ];
   it.each(T)("the table %s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -232,7 +233,7 @@ describe("ids and sizes", () => {
       for (const s of SHAPES)
         for (const p of [0, 1, 2]) built.add(Number(build(s, schema, p).id.split("@")[1]));
     for (let n = 123; n <= 194; n++) expect(built.has(n), `${n}`).toBe(false);
-    for (const n of built) expect(n >= 195 && n <= 204, `${n}`).toBe(true);
+    for (const n of built) expect(n >= 211 && n <= 220, `${n}`).toBe(true);
   });
   it("promptLimits stay 24 500", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

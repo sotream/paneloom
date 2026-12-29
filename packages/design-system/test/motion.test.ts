@@ -119,8 +119,8 @@ describe("hover is not focus or selection", () => {
   it("the dashboard-card thumbnail's focus ring, the day toggle's selected state and the recipients field's focus take fast; their hover takes hover", () => {
     const rules = parseRules(readStyle("motion.css"));
     const fast = rules.filter((r) => !r.reduced && /transition-duration: var\(--motion-duration-fast\)/.test(r.body)).map((r) => r.selector).join(",");
-    for (const sel of [".pl-dcard:has(.pl-dcard__link:focus-visible) .pl-thumb", '.pl-day[aria-pressed="true"]', ".pl-recipients:focus-within", ".pl-day:focus-visible"]) expect(fast).toContain(sel);
-    expect(readStyle("cards.css")).toMatch(/\.pl-dcard \.pl-thumb, \.pl-scard \{ transition: border-color var\(--motion-duration-hover\)[^;]*box-shadow var\(--motion-duration-hover\)/);
+    for (const sel of [".pl-dcard:has(.pl-dcard__link:focus-visible)", '.pl-day[aria-pressed="true"]', ".pl-recipients:focus-within", ".pl-day:focus-visible"]) expect(fast).toContain(sel);
+    expect(readStyle("cards.css")).toMatch(/\.pl-dcard, \.pl-scard \{ transition: border-color var\(--motion-duration-hover\)[^;]*box-shadow var\(--motion-duration-hover\)/);
     expect(readStyle("alerts.css")).toMatch(/\.pl-day \{[^}]*transition: background-color var\(--motion-duration-hover\)/);
     expect(readStyle("alerts.css")).toMatch(/\.pl-recipients \{[^}]*transition: border-color var\(--motion-duration-hover\)/);
   });

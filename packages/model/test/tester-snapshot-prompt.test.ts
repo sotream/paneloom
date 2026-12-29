@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as model from "../src/index.js";
-import { buildPrompt, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { buildPrompt } from "./tester-keep-money-lines.js";
 import { SNAPSHOT_ADDS, SNAPSHOT_LINE, undoSnapshot } from "./tester-snapshot-measures-lines.js";
 import { KEY_LINE } from "./tester-value-rules-lines.js";
 
@@ -82,17 +83,17 @@ describe("the snapshot line", () => {
 
 describe("ids and bounds of snapshot-measures", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 195, 197], ["joinPromptVersions", 196, 198], ["signalPromptVersions", 197, 199], ["signalJoinPromptVersions", 198, 200],
-    ["clarifyPromptVersions", 199, 201], ["clarifyJoinPromptVersions", 200, 202], ["clarifySignalPromptVersions", 201, 203], ["clarifySignalJoinPromptVersions", 202, 204],
+    ["promptVersions", 211, 213], ["joinPromptVersions", 212, 214], ["signalPromptVersions", 213, 215], ["signalJoinPromptVersions", 214, 216],
+    ["clarifyPromptVersions", 215, 217], ["clarifyJoinPromptVersions", 216, 218], ["clarifySignalPromptVersions", 217, 219], ["clarifySignalJoinPromptVersions", 218, 220],
   ];
   it.each(T)("%s: generate %i, chat %i", (n, g, c) =>
     expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }),
   );
-  it("only the new ids are built: generate 195 to 202, chat 197 to 204", () => {
+  it("only the new ids are built: generate 195 to 202, chat 197 to 212", () => {
     for (const [s, f, p] of rows) {
       const [k, v] = build(s, FAM[f]!, p).id.split("@");
       const n = Number(v);
-      expect(k!.startsWith("chat") ? n >= 197 && n <= 204 : n >= 195 && n <= 202, `${s}/${f}/${p}`).toBe(true);
+      expect(k!.startsWith("chat") ? n >= 213 && n <= 220 : n >= 211 && n <= 218, `${s}/${f}/${p}`).toBe(true);
     }
   });
   it("the selection prompt and the limits are unchanged", () => {

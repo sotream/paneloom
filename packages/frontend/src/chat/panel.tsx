@@ -8,7 +8,7 @@ import { FindingRowsDialog, rowCardText, rowCardTitle } from "./row-finding.js";
 import { layoutOf, nameError, type FindingBlock, type FindingButton } from "./findings.js";
 import { useIdeasMenu } from "./ideas-menu.js";
 import { SourceTrigger } from "./source-picker.js";
-import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_PICK_FAILED, CHAT_PLACEHOLDER, CHAT_PLACEHOLDER_NEW, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, readFailures, serverTokenName, sourceErrors, sourceLine } from "../messages.js";
+import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_PICK_FAILED, CHAT_PLACEHOLDER, CHAT_PLACEHOLDER_NEW, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, readFailures, serverTokenName, sourceErrors, sourceLine, roomLine } from "../messages.js";
 import type { ChatMessageView, Dashboard, FindingDetailView, RowFindingDetailView, SourceView } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
@@ -664,6 +664,7 @@ export function AskAi(p: AskAiProps) {
         {m.outcome !== "propose_remove" && <span>{m.text}</span>}
         {(m.outcome === "changes" || m.outcome === "propose_remove") && picks}
         {m.outcome === "changes" && m.detail?.repaired && <ChatNote>Fixed an invalid answer before saving.</ChatNote>}
+        {m.outcome === "changes" && m.detail?.room !== undefined && <ChatNote>{roomLine(m.detail.room)}</ChatNote>}
         {looked && (
           <ChatNote>
             {looked}

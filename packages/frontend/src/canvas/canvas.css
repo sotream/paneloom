@@ -36,12 +36,12 @@
    The slot is fixed to the viewport: push and overlay start under the app header (the canvas sets `top` to its height) and end at the bottom edge,
    so the panel never starts below the page's forms and never loses its header at the page end. */
 .canvas-layout > .canvas { min-width: 0; }
-.canvas-layout--push { padding-right: 400px; }
-/* The one layout animation: the canvas shrinks in step with the slide of the inspector, and gives the room back as it leaves. Under reduced motion the
+/* The page gives up only the width the inspector covers: the padding is on the flex row around it, so a page at its maximum with free room beside it does not shrink.
+   The one layout animation: the canvas shrinks in step with the slide of the inspector, and gives the room back as it leaves. Under reduced motion the
    global rule makes it instant and the panel's content fades in. */
-.canvas-layout { transition: padding-right var(--motion-duration-fast) var(--motion-ease-exit); }
-.canvas-layout--push { transition: padding-right var(--motion-duration-slow) var(--motion-ease-standard); }
-@media (prefers-reduced-motion: reduce) { .canvas-layout, .canvas-layout--push { transition: none; } }
+.dash-page { transition: padding-right var(--motion-duration-fast) var(--motion-ease-exit); }
+.dash-page:has(.canvas-layout--push) { padding-right: 400px; transition: padding-right var(--motion-duration-slow) var(--motion-ease-standard); }
+@media (prefers-reduced-motion: reduce) { .dash-page, .dash-page:has(.canvas-layout--push) { transition: none; } }
 .inspector-slot { position: fixed; right: 0; bottom: 0; z-index: var(--z-inspector); display: flex; }
 .inspector-slot--sheet { inset: 0; z-index: var(--z-sheet); }
 .inspector-slot > .pl-inspector { height: auto; }

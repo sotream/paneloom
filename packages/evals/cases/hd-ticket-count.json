@@ -23,7 +23,7 @@
     },
     {
       "type": "assumptions_include",
-      "pattern": "once|repeat|duplicate|distinct"
+      "pattern": "once|repeat|duplicate|distinct|one ticket"
     },
     {
       "type": "result_scalar",

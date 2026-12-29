@@ -25,8 +25,8 @@ const card = (extra: Partial<React.ComponentProps<typeof DashboardCard>> = {}) =
 );
 
 /**
- * The three states the designer drew, 384 px wide at three columns. The card is its thumbnail: no frame, no padding, no fill; under it, 12 px below, the name row (28 px, the title in `title`, one line with an ellipsis, the "⋯" at the right) and one meta line in `label` and `text-subtle`.
- * Default has no "⋯" where there is a pointer. Hover (forced here with a class): the thumbnail takes `border-strong` and `shadow-popover`, the "⋯" shows (with a mouse the thumbnail also tilts, see Tilt). Focus (forced): `focus-ring-canvas` on the thumbnail; the "⋯" shows.
+ * The three states the designer drew, 384 px wide at three columns. The card is framed like a source card; inside, the thumbnail and, 12 px below, two lines: the name with the update time at the right, the source with the widget count at the right. The "⋯" is at the top right of the thumbnail.
+ * Default has no "⋯" where there is a pointer. Hover (forced here with a class): the card takes `border-strong` and `shadow-popover`, the "⋯" shows (with a mouse the thumbnail also tilts, see Tilt). Focus (forced): `focus-ring-canvas` on the card; the "⋯" shows.
  */
 export const States: Story = {
   render: () => (
@@ -51,14 +51,14 @@ export const Tilt: Story = {
   ),
 };
 
-/** A dashboard with no widget: the dashed thumbnail with "No widgets yet", and the meta line says "No widgets yet" in place of the count. */
+/** A dashboard with no widget: the dashed thumbnail with "No widgets yet", and nothing at the right of the second line. */
 export const Empty: Story = {
   render: () => (
     <div style={width}>{card({ name: "Untitled dashboard", widgets: [], widgetCount: 0, updated: "just now", menu: menu("Untitled dashboard") })}</div>
   ),
 };
 
-/** Widgets that no longer fit their source (after a replaced file): one more line under the meta line, the `triangle-alert` icon at 12 px in `status-warning` and "2 widgets need editing" ("1 widget needs editing"). It is text, not a button: the card stays one link. With none, or for a person who cannot edit, there is no line and no space. */
+/** Widgets that no longer fit their source (after a replaced file): in place of the count, the `triangle-alert` icon at 12 px and "2 of 4 need editing" ("1 widget needs editing"), in `status-warning`. It is text, not a button: the card stays one link. With none, or for a person who cannot edit, the count stays. */
 export const NeedsEditing: Story = {
   render: () => (
     <Row>
@@ -105,7 +105,7 @@ export const WideGrid: Story = {
   ),
 };
 
-/** A restricted dashboard: the `LockIcon` (12 px) and "Restricted · " start the meta line. */
+/** A restricted dashboard: the `LockIcon` (12 px) follows the name, its tooltip and accessible name are "Restricted". */
 export const Restricted: Story = {
   render: () => (
     <Row>
@@ -114,12 +114,21 @@ export const Restricted: Story = {
   ),
 };
 
-/** A search matched inside the widgets: one more line under the meta line, in `label` and `text-default`, one line with an ellipsis. */
+/** A search matched inside the widgets: a third line, in `label` and `text-default`, one line with an ellipsis. */
 export const WithMatch: Story = {
   render: () => (
     <Row>
       <div style={width}>{card({ match: "KPI: Revenue, Orders", source: "Sales CRM", updated: "2 h ago" })}</div>
       <div style={width}>{card({ match: "KPI: Revenue, Orders, Margin, Refunds, Churn, Signups · Line chart: Revenue by month, Orders by week", source: "Sales CRM", updated: "2 h ago" })}</div>
     </Row>
+  ),
+};
+
+/** The narrowest card (320 px), restricted with widgets to fix and long names: two lines, the whole time and warning, the name ends with an ellipsis, the source is cut in the middle. */
+export const RestrictedToFixNarrow: Story = {
+  render: () => (
+    <div style={{ width: 320, maxWidth: "100%" }}>
+      {card({ name: "Quarterly revenue and the biggest open deals by country", source: "Sales pipeline export from the old CRM, all regions 2026-12-27", restricted: true, needsEditing: 2, updated: "27 Dec 2025" })}
+    </div>
   ),
 };

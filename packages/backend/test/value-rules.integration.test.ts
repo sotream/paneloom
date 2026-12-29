@@ -128,7 +128,7 @@ describe("the routes", () => {
     expect(row.dashboardId).toBeNull();
     expect(JSON.stringify(rows)).not.toMatch(/Київ|Kyiv |kyiv|KYIV/);
     expect((await svc.api("DELETE", `/api/v1/sources/${srcId}/value-rules/${id}`, undefined, { token: editor })).status).toBe(204);
-    expect(await texts()).toContain("Value rule removed in “city” (CRM)");
+    expect(await texts()).toContain("Value rule removed (4 spellings) in “city” (CRM)");
     expect((await svc.api("DELETE", `/api/v1/sources/${srcId}/value-rules/${id}`, undefined, { token: editor })).body.error).toBe("rule_not_found");
     expect((await svc.api("GET", `/api/v1/sources/${srcId}/value-rules`)).body.rules).toEqual([]);
   });

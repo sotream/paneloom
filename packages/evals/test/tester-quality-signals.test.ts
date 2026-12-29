@@ -19,8 +19,8 @@ const FIELDS = ["unique", "duplicates", "hasNegative", "hasZero"];
 const tmp = () => mkdtempSync(join(tmpdir(), "pa-eval-sqs-"));
 
 describe("seedSignals", () => {
-  it("has the eight seeds (saas-daily since snapshot-measures), each with rows and columns", () => {
-    expect(Object.keys(seedSignals).sort()).toEqual(["adventureworks", "crm", "enterprise", "erp", "helpdesk", "infra", "saas-daily", "shop"]);
+  it("has the nine seeds (billing since keep-money-and-mixed-bases), each with rows and columns", () => {
+    expect(Object.keys(seedSignals).sort()).toEqual(["adventureworks", "billing", "crm", "enterprise", "erp", "helpdesk", "infra", "saas-daily", "shop"]);
     for (const d of Object.values(seedSignals)) {
       expect(Object.keys(d).sort()).toEqual(["columns", "rows"]);
       for (const n of Object.values(d.rows)) expect(Number.isInteger(n) && n >= 0 && n <= 100000).toBe(true);
@@ -69,7 +69,7 @@ describe("schemaForCase", () => {
 describe("the two helpdesk cases", () => {
   const checks = (id: string) => byId(id).checks as Any[];
   it("hd-ticket-count gains assumptions_include", () => {
-    expect(checks("hd-ticket-count")).toContainEqual({ type: "assumptions_include", pattern: "once|repeat|duplicate|distinct" });
+    expect(checks("hd-ticket-count")).toContainEqual({ type: "assumptions_include", pattern: "once|repeat|duplicate|distinct|one ticket" });
   });
   it("hd-avg-resolution-time gains assumptions_include and accepts gte 0", () => {
     expect(checks("hd-avg-resolution-time")).toContainEqual({ type: "assumptions_include", pattern: "negative|below 0|less than 0" });

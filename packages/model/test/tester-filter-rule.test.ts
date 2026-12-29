@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as model from "../src/index.js";
-import {
-  buildPrompt,
-  promptLimits,
-  type BuildPromptInput,
-  type SchemaInput,
-} from "../src/index.js";
+import { promptLimits, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { buildPrompt } from "./tester-keep-money-lines.js";
 import { SCHEMA, SOURCE } from "./helpers.js";
 
 /* Black-box tests of filter-rule-and-case-fixes (model-prompt "The prompt says when not to build a Filter"; prompt-builder "Prompt versions of
@@ -106,14 +102,14 @@ const lineFor = (k: string) => (isChat(k) ? CHAT : GEN);
 
 describe("version tables", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 195, 197],
-    ["joinPromptVersions", 196, 198],
-    ["signalPromptVersions", 197, 199],
-    ["signalJoinPromptVersions", 198, 200],
-    ["clarifyPromptVersions", 199, 201],
-    ["clarifyJoinPromptVersions", 200, 202],
-    ["clarifySignalPromptVersions", 201, 203],
-    ["clarifySignalJoinPromptVersions", 202, 204],
+    ["promptVersions", 211, 213],
+    ["joinPromptVersions", 212, 214],
+    ["signalPromptVersions", 213, 215],
+    ["signalJoinPromptVersions", 214, 216],
+    ["clarifyPromptVersions", 215, 217],
+    ["clarifyJoinPromptVersions", 216, 218],
+    ["clarifySignalPromptVersions", 217, 219],
+    ["clarifySignalJoinPromptVersions", 218, 220],
   ];
   it.each(T)("%s", (name, g, c) => {
     expect(M[name]).toEqual({
@@ -131,7 +127,7 @@ describe("ids", () => {
   it.each(FAMILIES)("%s: question allowed gives @75(chat -2)", (_n, schema, fam) => {
     const b = kinds.map((k) => build(k, schema, 0));
     expect(b.map((x) => x.id)).toEqual(
-      kinds.map((k) => `${k}@${[195, 196, 197, 198][fam]! - (isChat(k) ? -6 : -4)}`),
+      kinds.map((k) => `${k}@${[211, 212, 213, 214][fam]! - (isChat(k) ? -6 : -4)}`),
     );
     expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
   });
@@ -140,7 +136,7 @@ describe("ids", () => {
     (_n, schema, fam) => {
       const b = kinds.map((k) => build(k, schema, 2));
       expect(b.map((x) => x.id)).toEqual(
-        kinds.map((k) => `${k}@${[195, 196, 197, 198][fam]! - (isChat(k) ? -2 : 0)}`),
+        kinds.map((k) => `${k}@${[211, 212, 213, 214][fam]! - (isChat(k) ? -2 : 0)}`),
       );
       expect(b.every((x) => x.clarificationAllowed === false)).toBe(true);
     },

@@ -194,10 +194,24 @@ describe("browser: model failure texts by cause", () => {
   it("a code without a text of its own keeps CHAT_FAILED", async () => {
     const d = await newDash();
     const { page, context } = await open(`#/dashboards/${d.id}`);
-    await route(page, routed("prompt_too_large"));
+    await route(page, routed("some_code_without_a_text"));
     await send(page, "big");
     await retryBtn(page).waitFor({ timeout: 15_000 });
     expect(await panel(page).locator(".pl-msg--assistant").last().textContent()).toContain(CHAT_FAILED);
+    await context.close();
+  });
+
+  it("prompt_too_large has its own text and no Retry", async () => {
+    const d = await newDash();
+    const { page, context } = await open(`#/dashboards/${d.id}`);
+    await route(page, routed("prompt_too_large"));
+    await send(page, "big");
+    await page.locator(".lucide-circle-alert").first().waitFor({ timeout: 15_000 });
+    expect(await panel(page).locator(".pl-msg--assistant").last().textContent()).toContain(
+      "This dashboard is too big for that request. Select one widget and ask again, or add fewer widgets at a time.",
+    );
+    expect(await retryBtn(page).count()).toBe(0);
+    expect(await box(page).inputValue()).toBe("big");
     await context.close();
   });
 

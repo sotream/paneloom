@@ -137,11 +137,11 @@
   box-sizing: border-box; width: fit-content; min-width: min(var(--pl-table-min), 100%); max-width: min(var(--pl-table-max), 100%);
   overflow-x: auto; border: 1px solid var(--color-border-default); border-radius: var(--radius-widget);
 }
-.pl-jobs-wrap > table, .pl-activity-wrap > table, .pl-table-frame > table { min-width: 100%; }
+.pl-jobs-wrap > table, .pl-table-frame > table { min-width: 100%; }
 /* A table narrower than the frame's 560 px gives the spare width to the column before ⋯ (Secret in Webhooks): every column has a width of 1 px, which its content (at most 280 px) lifts to its own width,
-   and only that column stays auto, so it is the one that takes the rest. The explicit widths of the Event and ⋯ columns win (they are classes). */
-:where(.pl-jobs, .pl-activity) :is(th, td) { width: 1px; }
-:where(.pl-jobs, .pl-activity) tr > :nth-last-child(2) { width: auto; }
+   and only that column stays auto, so it is the one that takes the rest. The explicit width of the ⋯ column wins (it is a class). Activity has fixed columns (activity.css). */
+:where(.pl-jobs) :is(th, td) { width: 1px; }
+:where(.pl-jobs) tr > :nth-last-child(2) { width: auto; }
 .pl-jobs tbody tr:last-child > *, .pl-table-frame tbody tr:last-child > * { border-bottom: 0; }
 /* Activity: each event is a row and a details row, hidden while closed; the last visible row is the last event's row (closed) or its details (open) */
 .pl-activity tbody tr:last-child:not([hidden]) > *, .pl-activity tbody tr:nth-last-child(2):has(+ tr[hidden]) > * { border-bottom: 0; }
@@ -155,6 +155,12 @@
 .pl-jobs__menu { width: calc(var(--size-control-s) + var(--space-4) + var(--space-2)); padding: 0 var(--space-2) 0 var(--space-4); }
 .pl-jobs__row { position: relative; }
 .pl-jobs__row:hover { background: var(--color-surface-hover); }
+/* a table wider than its frame scrolls under the ⋯ column: pinned, opaque with the row's fill, and above the row's stretched link */
+.pl-jobs__menu { position: sticky; right: 0; z-index: 1; }
+.pl-jobs__cell.pl-jobs__menu { background: var(--color-surface-canvas); }
+.pl-jobs__row:hover > .pl-jobs__menu, .pl-jobs__row[data-selected] > .pl-jobs__menu { background: var(--color-surface-hover); }
+/* the pinned cell covers the right end of the link's focus ring, so it draws that end itself */
+.pl-jobs__row:has(.pl-jobs__link:focus-visible) > .pl-jobs__menu { box-shadow: inset 0 2px var(--color-text-default), inset 0 -2px var(--color-text-default), inset -2px 0 var(--color-text-default); }
 .pl-jobs__inner { display: flex; flex-direction: column; justify-content: center; width: max-content; min-width: min-content; max-width: var(--pl-column-max); }
 /* a single unbroken word longer than the cap (a 72-character name, a URL) widens its column instead of running into the next */
 .pl-jobs__primary, .pl-jobs__secondary { min-width: 0; overflow-wrap: normal; }

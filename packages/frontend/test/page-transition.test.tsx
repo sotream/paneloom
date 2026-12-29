@@ -140,14 +140,14 @@ describe("page transition", () => {
     expect(nav).toMatch(/\.pl-appnav__line\[data-fading="true"\] \{ animation: pl-out-fade var\(--motion-duration-fast\)/);
     expect(nav).toMatch(/\.pl-nav-item \{[^}]*transition: color var\(--motion-duration-hover\) var\(--motion-ease-standard\)/);
     const canvas = readFileSync(resolve(import.meta.dirname, "../src/canvas/canvas.css"), "utf8");
-    expect(canvas).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.canvas-layout, \.canvas-layout--push \{ transition: none; \} \}/);
+    expect(canvas).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.dash-page, \.dash-page:has\(\.canvas-layout--push\) \{ transition: none; \} \}/);
   });
 
   it("a card tilts only with a mouse and without a reduced-motion preference, and its colour and shadow changes stay (the design system's cards)", () => {
     const cards = readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/cards.css"), "utf8");
     expect(cards).toMatch(/@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\) \{[^@]*\.pl-dcard--tilting \.pl-dcard__thumb \{[^}]*transform: rotateX/);
     expect(cards).not.toContain("translateY(-2px)");
-    expect(cards).toMatch(/\.pl-dcard \.pl-thumb, \.pl-scard \{ transition: border-color var\(--motion-duration-hover\) var\(--motion-ease-standard\), box-shadow/);
+    expect(cards).toMatch(/\.pl-dcard, \.pl-scard \{ transition: border-color var\(--motion-duration-hover\) var\(--motion-ease-standard\), box-shadow/);
     expect(css).not.toContain(".dcard");
   });
 });

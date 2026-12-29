@@ -1,0 +1,95 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "total": 1,
+    "passed": 0,
+    "failed": 1,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 5,
+    "passedRuns": 4,
+    "passRate": 0.8,
+    "byDataset": {
+      "crm": {
+        "total": 1,
+        "passed": 0
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 1,
+        "passed": 0
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "unanswerable": {
+        "total": 1,
+        "passed": 0,
+        "runs": 5,
+        "passedRuns": 4
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "crm-won-amount-per-customer",
+      "dataset": "crm",
+      "category": "unanswerable",
+      "outcome": "failed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "failed",
+          "detail": "the status is ok, expected clarification"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 4,
+      "issueCodes": {
+        "check:status": 1
+      },
+      "tokens": {
+        "input": 1705,
+        "output": 2368,
+        "cacheRead": 19028
+      },
+      "durationMs": 13239.997292
+    }
+  ],
+  "repeat": 5,
+  "promptVersions": [
+    "generate@217"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}

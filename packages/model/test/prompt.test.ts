@@ -45,8 +45,8 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@199", "repair@199", "edit@199", "edit-repair@199"]);
-    expect(promptVersions).toEqual({ generate: 195, repair: 195, edit: 195, "edit-repair": 195, chat: 197, "chat-repair": 197 });
+    expect(results.map((r) => r.id)).toEqual(["generate@215", "repair@215", "edit@215", "edit-repair@215"]);
+    expect(promptVersions).toEqual({ generate: 211, repair: 211, edit: 211, "edit-repair": 211, chat: 213, "chat-repair": 213 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {

@@ -1,9 +1,9 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { isDeepStrictEqual } from "node:util";
 import type pg from "pg";
-import { widgetTitle, type Dashboard } from "@paneloom/catalog";
+import { layoutRules, widgetTitle, type Dashboard } from "@paneloom/catalog";
 import { isHiddenColumn } from "@paneloom/data";
-import { chatTurn, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
+import { chatTurn, DASHBOARD_FULL, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
 import { laidOut } from "./model-layout.js";
 import { append, COLUMNS, MAX_MESSAGES, view, type Pending, type Row } from "./chat-messages.js";
 import { asksToMerge, findingAfterTurn, handMerge, MERGE_NOT_SUPPORTED, parseMergeRequest, pendingAnswer, readFindings, type CodeAnswer } from "./findings.js";
@@ -65,16 +65,19 @@ async function widgetsOf(pool: pg.Pool, dashboardId: string, current: Doc, rows:
 /** What the panel draws from an answer, besides its text. */
 function detailOf(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>, types: Map<string, string>): unknown {
   const d = detailBase(r, titles, types);
-  // the answer came from the repair when its last attempt used the chat-repair prompt (never stored as false)
-  const repaired = r.trace.attempts.at(-1)?.promptId.startsWith("chat-repair@") === true;
+  // the answer came from the repair when its last attempt used the chat-repair prompt (never stored as false); not for a partial answer
+  const repaired = !(r.outcome === "changes" && r.dropped > 0) && r.trace.attempts.at(-1)?.promptId.startsWith("chat-repair@") === true;
   if (!r.selection && !repaired) return d;
   return { ...(d as object | undefined), ...(repaired && { repaired: true }), ...(r.selection && { selection: r.selection }) };
 }
 
 function detailBase(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>, types: Map<string, string>): unknown {
   switch (r.outcome) {
-    case "changes":
-      return { changes: r.changes, ...(r.restored.length > 0 && { restored: r.restored }) };
+    case "changes": {
+      // how many widgets can still be added, said once an answer that adds some leaves room for 4 or fewer
+      const room = layoutRules.maxWidgets - r.dashboard.widgets.length;
+      return { changes: r.changes, ...(r.restored.length > 0 && { restored: r.restored }), ...(room <= 4 && r.changes.some((c) => c.action === "added") && { room }) };
+    }
     case "clarify":
       return { options: r.clarification.options };
     case "propose_remove":
@@ -289,7 +292,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       // AI names a dashboard once; any other title of the answer is dropped (#943)
       if (result.outcome === "changes" && scope === undefined && result.dashboard.title !== d.document.title
         && !titleApplies(d.document, result.dashboard, result.changes.some((c) => c.action === "added"), message, result.text)) {
-        if (isDeepStrictEqual(result.dashboard.widgets, d.document.widgets)) result = { status: "ok", outcome: "message", text: RENAME_HINT, trace: result.trace };
+        if (isDeepStrictEqual(result.dashboard.widgets, d.document.widgets)) result = { status: "ok", outcome: "message", text: result.dropped > 0 && d.document.widgets.length >= layoutRules.maxWidgets ? DASHBOARD_FULL : RENAME_HINT, trace: result.trace };
         else result.dashboard = { ...result.dashboard, title: d.document.title };
       }
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeApi, renderApp, SRC, D } from "./helpers.js";
 import { answerAll, viewport } from "./canvas-helpers.js";
 import { forgetDraftMemory } from "../src/new-dashboard.js";
-import { selectionLine } from "../src/chat/model.js";
+import { modelFailureOf, selectionLine } from "../src/chat/model.js";
 import type { Selection } from "../src/types.js";
 
 beforeEach(() => {
@@ -29,13 +29,13 @@ describe("the line of tables looked at", () => {
   });
 });
 
-async function show(role: string | null, selection: Selection | undefined) {
+async function show(role: string | null, selection: Selection | undefined, more: Record<string, unknown> = {}) {
   const api = fakeApi();
   api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
   if (role) api.on("GET", "/api/v1/session", { body: { ok: true, version: "1", actor: { kind: "user", role, label: "Ada" }, csrf: "c" } });
   api.on("GET", "/api/v1/dashboards/d1", { body: { id: "d1", sourceId: "s1", title: "CRM overview", version: 2, updatedAt: at, dashboard: D } });
   api.on("GET", "/api/v1/dashboards/d1/chat", {
-    body: { version: 2, messages: [{ id: "m2", role: "assistant", text: "Here it is.", at, outcome: "message", ...(selection && { detail: { selection } }) }] },
+    body: { version: 2, messages: [{ id: "m2", role: "assistant", text: "Here it is.", at, outcome: "message", ...(selection && { detail: { selection } }), ...more }] },
   });
   answerAll(api, "d1");
   renderApp(api, { hash: "#/dashboards/d1" });
@@ -76,5 +76,23 @@ describe("the line and the admin hint in the panel", () => {
     log = await show("admin", { via: "model", tables: [], total: 184 });
     expect(log.textContent).not.toContain("Looked at");
     expect(log.textContent).not.toContain("Tip for admins");
+  });
+});
+
+describe("chat on a large dashboard", () => {
+  it("a request that is too big has its own text and no Retry; a one-table source has no looked-at line", () => {
+    expect(modelFailureOf("prompt_too_large")).toEqual({ message: "This dashboard is too big for that request. Select one widget and ask again, or add fewer widgets at a time.", retry: false });
+    expect(selectionLine({ via: "order", tables: ["leads"], total: 1 })).toBeNull();
+  });
+
+  it.each([
+    [4, "You can add 4 more widgets to this dashboard."],
+    [1, "You can add 1 more widget to this dashboard."],
+    [0, "This dashboard is full: 24 widgets."],
+    [undefined, null],
+  ])("room %s is said under the answer", async (room, line) => {
+    const log = await show(null, undefined, { outcome: "changes", detail: { changes: [], ...(room !== undefined && { room }) } });
+    if (line) expect(within(log).getByText(line)).toBeTruthy();
+    else expect(log.textContent).not.toMatch(/more widget|dashboard is full/);
   });
 });

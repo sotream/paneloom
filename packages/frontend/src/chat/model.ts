@@ -55,18 +55,16 @@ export const STRIP_WIDTH = 48;
 export const INSPECTOR_WIDTH = 400;
 /** The inspector moves the canvas aside only while the canvas keeps at least this width; otherwise it floats over it. */
 export const CANVAS_MIN = 600;
-/** The page keeps `space-6` (24 px) on each side of the canvas, and the canvas is at most 1400 px wide with them (`.screen--canvas`). */
-const SCREEN_MAX = 1400;
+/** The page keeps `space-6` (24 px) on each side of the canvas. */
 const SCREEN_PADDING = 48;
 
 /**
  * The window width from which the inspector may sit beside the canvas (`push`): the canvas, which is the window minus the panel (340 px, 48 px collapsed,
- * nothing for a sheet) up to the page's maximum, minus the page's padding, must still be at least CANVAS_MIN wide after the inspector's 400 px.
+ * nothing for a sheet), minus the page's padding, must still be at least CANVAS_MIN wide after the inspector's 400 px.
  * Narrower, the inspector floats (`overlay`) and the canvas does not shrink for it.
  */
 export function pushFrom(panelWidth: number): number {
-  const needed = Math.min(SCREEN_MAX, CANVAS_MIN + INSPECTOR_WIDTH + SCREEN_PADDING);
-  return panelWidth + needed;
+  return panelWidth + CANVAS_MIN + INSPECTOR_WIDTH + SCREEN_PADDING;
 }
 
 // ---- how a turn fails (ask-ai-panel-states): one function from the cause to the message, whether Retry can help and whether the message links to Settings
@@ -75,7 +73,7 @@ export type Failure = { message: string; retry: boolean; settingsLink?: boolean 
 /**
  * A `failed` answer: `code` is the model's code, none (or an unknown one) for an answer that was not valid. `status` is the provider's HTTP status for `provider_http_error`
  * (the API sends it). Setup and account causes (a refused key, a missing model, a bad setting, another provider status) have no Retry; a provider limit, an outage and a bad
- * provider answer do. A `provider_http_error` with no status keeps the invalid-answer text. A cut-off answer and a remote model that is not allowed have no Retry.
+ * provider answer do. A `provider_http_error` with no status keeps the invalid-answer text. A cut-off answer, a request that is too big and a remote model that is not allowed have no Retry.
  */
 export function modelFailureOf(code: string | undefined, status?: number): Failure {
   if (code === "remote_not_allowed") return { message: REMOTE_NOT_ALLOWED, retry: false, settingsLink: true };
@@ -86,7 +84,7 @@ export function modelFailureOf(code: string | undefined, status?: number): Failu
     return { message: modelRefused(status), retry: false };
   }
   const message = (code !== undefined && Object.hasOwn(modelFailure, code) ? modelFailure[code] : undefined) ?? CHAT_FAILED;
-  return { message, retry: code !== "answer_cut_off" && code !== "model_not_found" && code !== "invalid_config" };
+  return { message, retry: code !== "answer_cut_off" && code !== "model_not_found" && code !== "invalid_config" && code !== "prompt_too_large" };
 }
 
 /** The send itself failed (an `ApiError`, or something unexpected). Retry helps for a dropped connection, a server error and an unreachable source; not for a widget that is gone, `source_error` or the other source errors (a hidden column, a rejected or too expensive query). `sources`: the source sentences of a draft's first request. */
@@ -209,7 +207,7 @@ export const VIEWS_HINT = "Tip for admins: on a database this size, create views
 
 /** The muted line under an answer, or null: no `selection`, or no table in it (a failed selection or a question). */
 export function selectionLine(s: Selection | undefined): string | null {
-  if (!s || s.tables.length === 0) return null;
+  if (!s || s.tables.length === 0 || s.total < 2) return null;
   const n = s.tables.length;
   if (s.via === "order") return `Looked at the first ${n} of ${s.total} tables. Name the table you mean in your message.`;
   const shown = s.tables.slice(0, 3).join(", ");

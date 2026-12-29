@@ -200,7 +200,7 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    it("a card: the title links to the dashboard, the meta line, a hidden thumbnail with no text, the ⋯ outside the link", async () => {
+    it("a card: the title links to the dashboard, the two text lines, a hidden thumbnail with no text, the ⋯ outside the link", async () => {
       const title = `Sales pipeline ${++n}`;
       const id = await dash(title);
       const { page, context } = await open("#/dashboards");
@@ -208,7 +208,7 @@ describe("the app-shell pages in the browser", () => {
       await card.waitFor();
       const link = card.getByRole("link", { name: title, exact: true });
       expect(await link.getAttribute("href")).toBe(`#/dashboards/${id}`);
-      expect(await text(card)).toContain(`CRM · ${D.widgets.length} widgets · Updated just now`);
+      expect(await text(card)).toContain(`Updated just nowCRM${D.widgets.length} widgets`);
       const thumb = await card.evaluate((li: HTMLElement) => {
         const hidden = Array.from(li.querySelectorAll("[aria-hidden=true]")).find(
           (x) => x.getBoundingClientRect().width > 200,
@@ -235,13 +235,14 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    it("an empty dashboard: the meta line says No widgets yet and so does the thumbnail's label", async () => {
+    it("an empty dashboard: nothing at the right of the second line, the thumbnail says No widgets yet", async () => {
       const title = `Empty board ${++n}`;
       await dash(title, []);
       const { page, context } = await open("#/dashboards");
       const card = cardOf(page, title);
       await card.waitFor();
-      expect(await text(card)).toContain("CRM · No widgets yet · Updated just now");
+      expect(await text(card)).toContain("Updated just nowCRM");
+      expect(await text(card)).not.toMatch(/\d+ widgets?/);
       const labels = await card.evaluate((li: HTMLElement) =>
         Array.from(li.querySelectorAll("[aria-hidden=true]"))
           .map((x) => (x.textContent ?? "").trim())
@@ -251,7 +252,7 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    it("hover gives the thumbnail border-strong and shadow-popover and does not lift the card (dashboard-card-tilt); keyboard focus draws a ring", async () => {
+    it("hover gives the card border-strong and shadow-popover and does not lift it (dashboard-card-frame); keyboard focus draws a ring", async () => {
       const title = `Hover ${++n}`;
       await dash(title);
       const { page, context } = await open("#/dashboards");
@@ -259,9 +260,7 @@ describe("the app-shell pages in the browser", () => {
       await card.waitFor();
       const thumbStyle = () =>
         card.evaluate((li: HTMLElement) => {
-          const t = Array.from(li.querySelectorAll("[aria-hidden=true]")).find(
-            (x) => x.getBoundingClientRect().width > 200,
-          ) as HTMLElement;
+          const t = (li.matches(".pl-dcard") ? li : li.querySelector(".pl-dcard")) as HTMLElement;
           const c = getComputedStyle(t);
           return {
             border: c.borderTopColor,
@@ -291,9 +290,7 @@ describe("the app-shell pages in the browser", () => {
       await page.keyboard.press("Tab");
       await page.waitForTimeout(300);
       const focus = await card.evaluate((li: HTMLElement) => {
-        const t = Array.from(li.querySelectorAll("[aria-hidden=true]")).find(
-          (x) => x.getBoundingClientRect().width > 200,
-        ) as HTMLElement;
+        const t = (li.matches(".pl-dcard") ? li : li.querySelector(".pl-dcard")) as HTMLElement;
         const c = getComputedStyle(t);
         return { outline: c.outlineStyle, shadow: c.boxShadow };
       });
