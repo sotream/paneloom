@@ -128,7 +128,7 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
   }
 
   return (
-    <Screen title="Dashboards" width="page" list>
+    <Screen title="Dashboards" width="wide" list>
       {actionError && <Notice tone="error">{actionError}</Notice>}
       {load.state === "loading" && <Skeleton />}
       {load.state === "error" && (
