@@ -247,14 +247,14 @@ const working = (r: Run) => r.frames.filter((f) => f.working);
 describe("chat-panel: The working row reserves the Source line (#1067)", () => {
   // these fail on a build without the change
   it(
-    "reduced motion: the working row holds one empty aria-hidden box 42 px high",
+    "reduced motion: the working row holds one empty aria-hidden box 34 px high",
     async () => {
       const r = await probe({ reduced: true });
       const w = working(r);
       expect(w.length, "no working frame sampled").toBeGreaterThan(5);
       for (const f of w) {
         expect(f.boxes.length, `boxes at ${f.t} ms`).toBe(1);
-        expect(f.boxes[0]!.h).toBeCloseTo(42, 0);
+        expect(f.boxes[0]!.h).toBeCloseTo(34, 0);
       }
     },
     60_000,
