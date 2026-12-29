@@ -192,7 +192,6 @@ code { font-family: var(--typography-code-font-family); }
 .start__heading { margin: 0 0 var(--space-2); color: var(--color-text-default); text-align: center; }
 .start__line { margin: 0 0 var(--space-6); color: var(--color-text-muted); text-align: center; }
 .start__heading + .start__line { margin-top: 0; }
-.start__line--waiting { color: var(--color-text-subtle); }
 .start__field, .start__ideas, .start__cards { margin-top: 0; }
 .start__field { margin-bottom: var(--space-6); }
 .start__field:last-child, .start__ideas:last-child, .start__cards:last-child { margin-bottom: 0; }
@@ -341,6 +340,7 @@ code { font-family: var(--typography-code-font-family); }
 .widget, .filter-item { scroll-margin-top: var(--pl-topbar, 0px); }
 .row-rule td { box-sizing: border-box; height: calc(var(--size-control-m) + var(--space-2)); padding-block: var(--space-1); }
 .row-rules .pl-table-frame { width: fit-content; max-width: 100%; }
+.row-rule__rows { font-variant-numeric: tabular-nums; }
 .row-rule__by { color: var(--color-text-muted); }
 .row-rule[data-inactive] td { color: var(--color-text-muted); }
 /* the rows of a finding (`leave-out-chat`): the first column stays while the table scrolls sideways */
@@ -350,5 +350,6 @@ code { font-family: var(--typography-code-font-family); }
 .finding-rows td { padding-block: calc(var(--space-2) + 2px); }
 .finding-rows [data-num] { text-align: end; }
 .finding-rows tr > :first-child { position: sticky; left: 0; background: var(--color-surface-sunken); }
+.finding-rows th:first-child { color: var(--color-text-default); }
 .finding-rows tr > :last-child { width: 100%; }
 .finding-rows__note { color: var(--color-text-subtle); }

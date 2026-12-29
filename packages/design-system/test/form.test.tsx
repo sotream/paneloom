@@ -402,11 +402,11 @@ describe("Switch", () => {
     expect(2 + 10 + 12 + 2).toBe(28 - 2);
   });
 
-  it("colours: off surface-sunken, border-control, thumb border-control; on accent-fill, thumb text-on-accent; off hover icon-muted; the Button's ring", () => {
+  it("colours: off surface-sunken, border-control, thumb icon-muted; on accent-fill, thumb text-on-accent; off hover icon-muted; the Button's ring", () => {
     const track = form(".pl-switch");
     expect(track).toContain("background: var(--color-surface-sunken)");
     expect(track).toContain("border: 1px solid var(--color-border-control)");
-    expect(form(".pl-switch::before")).toContain("background: var(--color-border-control)");
+    expect(form(".pl-switch::before")).toContain("background: var(--color-icon-muted)");
     expect(form(".pl-switch:checked")).toContain("background: var(--color-accent-fill)");
     expect(form(".pl-switch:checked")).toContain("border-color: var(--color-accent-fill)");
     expect(form(".pl-switch:checked::before")).toContain("background: var(--color-text-on-accent)");

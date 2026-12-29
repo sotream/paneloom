@@ -62,7 +62,7 @@ export function RowRules({ sourceId, csv }: { sourceId: string; csv: boolean }) 
           <tr key={r.id} className="row-rule" data-inactive={r.active ? undefined : "true"}>
             <td className="pl-t-body-strong">{csv ? r.column : `${r.table}.${r.column}`}</td>
             <td>{r.test === "after_today" ? "Dated after today" : r.value === null ? "" : `Value of ${r.value.toLocaleString("en-US")}`}</td>
-            <td>{r.rows?.toLocaleString("en-US")}</td>
+            <td className="row-rule__rows pl-t-label">{r.rows?.toLocaleString("en-US")}</td>
             <td className="row-rule__by">{[r.actor && serverTokenName(r.actor.label), dateLabel(Date.parse(r.createdAt), Date.now())].filter(Boolean).join(" · ")}</td>
             {canEdit && (
               <td>

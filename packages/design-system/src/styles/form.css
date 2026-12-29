@@ -59,7 +59,7 @@ textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding:
 }
 .pl-switch::before {
   content: ""; position: absolute; top: var(--pl-switch-inset); left: var(--pl-switch-inset);
-  width: var(--pl-switch-thumb); height: var(--pl-switch-thumb); border-radius: 50%; background: var(--color-border-control);
+  width: var(--pl-switch-thumb); height: var(--pl-switch-thumb); border-radius: 50%; background: var(--color-icon-muted);
   transition: transform var(--motion-duration-fast) var(--motion-ease-standard), background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 .pl-switch:checked { background: var(--color-accent-fill); border-color: var(--color-accent-fill); }

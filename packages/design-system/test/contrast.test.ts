@@ -75,7 +75,7 @@ describe("the form components (form-components)", () => {
     ["hint and placeholder", "text-subtle", "surface-default", 4.5],
     ["label", "text-muted", "surface-default", 4.5],
     ["field border, drop outline, switch track against the page", "border-control", "surface-default", 3],
-    ["off thumb on the off track (the thinnest margin: 3.04 in the light theme)", "border-control", "surface-sunken", 3],
+    ["off thumb on the off track", "icon-muted", "surface-sunken", 3],
     ["error border", "status-error", "surface-default", 3],
     ["on track against the page", "accent-fill", "surface-default", 3],
     ["on thumb on the on track", "text-on-accent", "accent-fill", 3],

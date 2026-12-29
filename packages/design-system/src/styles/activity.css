@@ -20,9 +20,11 @@
 .pl-activity__col--toggle { position: sticky; right: 0; z-index: 1; width: 40px; padding: var(--space-1) var(--space-1) 0 var(--space-2); }
 /* pinned over the scrolled columns, so opaque: it follows the row's fill (the header cell keeps its band) */
 .pl-activity__cell.pl-activity__col--toggle { background: var(--color-surface-canvas); }
-.pl-activity__row:hover > .pl-activity__col--toggle, .pl-activity__row[data-open] > .pl-activity__col--toggle { background: var(--color-surface-hover); }
+.pl-activity__row:hover > .pl-activity__col--toggle { background: var(--color-surface-hover); }
+.pl-activity__row[data-open] > .pl-activity__col--toggle { background: var(--color-surface-sunken); }
 .pl-activity__row { cursor: pointer; }
-.pl-activity__row:hover, .pl-activity__row[data-open] { background: var(--color-surface-hover); }
+.pl-activity__row:hover { background: var(--color-surface-hover); }
+.pl-activity__row[data-open] { background: var(--color-surface-sunken); }
 /* the details continue the row: no line between them, the line is under the details */
 .pl-activity__row[data-open] > .pl-activity__cell { border-bottom-color: transparent; }
 .pl-activity__inner { display: flex; flex-direction: column; }
@@ -38,7 +40,7 @@
 .pl-icon-button.pl-activity__toggle[aria-expanded="true"]:not(:hover) { background: transparent; }
 
 .pl-activity__day th { background: transparent; padding: var(--space-3) 0 var(--space-2) var(--space-3); text-align: start; font-weight: inherit; color: var(--color-text-subtle); }
-.pl-activity__details { background: var(--color-surface-hover); }
+.pl-activity__details { background: var(--color-surface-sunken); }
 .pl-activity__details > td { padding: 0 0 var(--space-3); border-bottom: 1px solid var(--color-border-default); }
 /* the lead cell sits under the Time column, so the content starts at the left edge of the Event column, on the text of its name */
 .pl-activity__details > td + td { padding-left: var(--space-4); padding-right: var(--space-2); }

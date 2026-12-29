@@ -112,7 +112,7 @@ A repository search for the old light hex values and `rgba(103,100,92,…)` SHAL
 
 The colour collection SHALL define `color-surface-hover` (Figma collection `color`, scopes frame fill and shape fill). In the light theme it SHALL be an alias of `surface-sunken` (`{color.surface-sunken}`, so `#f0e7dc`; no visual change). In the dark theme it SHALL be `#2D2E32`, lighter than `surface-default` (`#1E1F22`) and than `surface-popover` (`#26272B`), so a hovered row lifts on the page and inside a menu. The token comes from the designer's export of 6 December (`color.light.json`, `color.dark.json`); the export files SHALL NOT be edited by hand.
 
-`surface-hover` SHALL be the only fill of a hover, a keyboard focus (`:focus-visible`, `:focus-within`), a highlighted or active option and an open or active row. `surface-sunken` SHALL be a recessed surface only. No selector that sets a hover, focus, highlight or open-row state SHALL use `surface-sunken`.
+`surface-hover` SHALL be the only fill of a hover, a keyboard focus (`:focus-visible`, `:focus-within`), a highlighted or active option and an open or active row. `surface-sunken` SHALL be a recessed surface only. No selector that sets a hover, focus, highlight or open-row state SHALL use `surface-sunken`, except the open row of Activity with its details, which the mockup draws recessed.
 
 The selectors that use `surface-hover` are, by file in `packages/design-system/src/styles`:
 
@@ -146,7 +146,7 @@ These uses SHALL stay on `surface-sunken` because they are recessed surfaces: th
 #### Scenario: No state selector uses surface-sunken
 
 - **WHEN** every rule of the stylesheets of `packages/design-system/src/styles` is parsed and each selector that contains `:hover`, `:focus`, `:focus-visible`, `:focus-within`, `[data-active]`, `[data-open]`, `[data-selected]` or `--highlighted` is read
-- **THEN** none of them sets `background` or `background-color` to `var(--color-surface-sunken)`, and each of the selectors listed above sets it to `var(--color-surface-hover)`
+- **THEN** none of them but the open Activity row sets `background` or `background-color` to `var(--color-surface-sunken)`, and each of the selectors listed above sets it to `var(--color-surface-hover)`
 
 #### Scenario: Recessed uses are kept
 
