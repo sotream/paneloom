@@ -110,7 +110,7 @@ describe("the Export data section", () => {
     const order = await page.getByRole("tabpanel", { name: "Query" }).evaluate((el: HTMLElement) => [...el.querySelectorAll("h3, p")].map((n) => (n.textContent ?? "").trim()));
     const iParams = order.indexOf("Parameters");
     const iExport = order.indexOf("Export data");
-    const iNote = order.findIndex((t: string) => t.startsWith("This query is read-only"));
+    const iNote = order.findIndex((t: string) => t.startsWith("Read-only. Paneloom runs SELECT queries only"));
     expect(iParams).toBeGreaterThanOrEqual(0);
     expect(iExport).toBeGreaterThan(iParams);
     expect(iNote).toBeGreaterThan(iExport);

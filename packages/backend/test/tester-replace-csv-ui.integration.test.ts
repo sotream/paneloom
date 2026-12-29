@@ -185,7 +185,7 @@ describe("Replace file in the browser", () => {
     expect(text).toContain("orders.tsv");
     expect(text).toContain("3 rows (now 2) · 4 columns");
     expect(text).not.toContain("will stop working");
-    expect(text.trim().endsWith("The current data will be deleted. This can't be undone.Choose another fileCancelReplace file")).toBe(true);
+    expect(text.trim().endsWith("The current data will be deleted. This can’t be undone.Choose another fileCancelReplace file")).toBe(true);
     const buttons = await d2.getByRole("button").evaluateAll((els: HTMLElement[]) => els.map((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").trim()));
     expect(buttons).toEqual(expect.arrayContaining(["Choose another file", "Cancel", "Replace file", "Close"]));
     expect(buttons).toHaveLength(4);
@@ -212,7 +212,7 @@ describe("Replace file in the browser", () => {
     const d2 = await toStep2(page, name, file("orders.csv", "id,region,amount,status\n1,a,1,1\n"));
     const text = ((await d2.textContent()) ?? "").replace(/\s+/g, " ");
     expect(text).toContain("Both dashboards on this source will keep working.");
-    expect(text).toContain("The current data will be deleted. This can't be undone.");
+    expect(text).toContain("The current data will be deleted. This can’t be undone.");
     expect(text).not.toContain("Shop sales");
     expect(text).not.toContain("will stop working");
     expect(await d2.getByRole("list").count()).toBe(0);
@@ -238,7 +238,7 @@ describe("Replace file in the browser", () => {
     expect(text).toMatch(/Shop sales\s*Revenue by region\s*No “amount” column\s*Orders by status\s*“status” is text in the new file, it was a number/);
     expect(text).not.toContain("Delivery time by city"); // no affected widget: not listed
     expect(text).not.toContain("will keep working");
-    expect(text.trim().endsWith("The current data will be deleted. This can't be undone.Choose another fileCancelReplace file anyway")).toBe(true);
+    expect(text.trim().endsWith("The current data will be deleted. This can’t be undone.Choose another fileCancelReplace file anyway")).toBe(true);
     expect((await d2.locator("strong, b").allTextContents()).map((x: string) => x.trim())).toContain("Shop sales");
     expect(await d2.getByRole("button", { name: "Replace file anyway", exact: true }).count()).toBe(1);
     expect(await focused(page)).toBe("Cancel");

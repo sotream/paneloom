@@ -190,7 +190,7 @@ describe("settings-and-view-data", () => {
         await panel.getByText("Webhooks are off on this server").waitFor();
         const t = await text(panel);
         expect(t, role).toContain(
-          "Alerts and reports can post to these addresses. Each request is signed with the destination's secret.",
+          "Alerts and reports can post to webhook addresses. Each request is signed with the destination's secret.",
         );
         expect(t, role).not.toContain("Only these hosts are allowed");
         expect(t, role).toContain(
@@ -556,7 +556,7 @@ describe("settings-and-view-data", () => {
     it("the dialog: fields, role descriptions, 90 days with its exact date, other options' dates, limits of Token name", async () => {
       const { page, context, writes } = await open("static", "#/settings/access-tokens");
       await page.getByRole("button", { name: "Create token", exact: true }).click();
-      const d = page.getByRole("dialog", { name: "Create token", exact: true });
+      const d = page.getByRole("dialog", { name: "Create access token", exact: true });
       await d.waitFor();
       const t = await text(d);
       expect(t).toContain('So you can tell tokens apart later, e.g. "Nightly export".');
@@ -569,9 +569,9 @@ describe("settings-and-view-data", () => {
       const roles = d.getByRole("group", { name: "Role" });
       expect(await roles.getByRole("radio").count()).toBe(3);
       for (const [r, desc] of [
-        ["Viewer", "Opens dashboards and runs their widgets, exports included. Changes nothing."],
-        ["Editor", "Also creates, changes and shares dashboards, and manages alerts and reports."],
-        ["Admin", "Everything, including sources, settings, Activity and access tokens."],
+        ["Viewer", "Reads dashboards and their data."],
+        ["Editor", "Also builds and edits dashboards, alerts and reports."],
+        ["Admin", "Everything, including settings, tokens and webhooks."],
       ])
         expect(t, r).toContain(`${r} ${desc}`);
       expect(await d.getByRole("combobox", { name: "Role" }).count(), "radios, not a select").toBe(
@@ -626,7 +626,7 @@ describe("settings-and-view-data", () => {
     it("signed in with a 45-day token: 90 days, 1 year and No expiration are disabled with the hint, 30 days is selected and creates", async () => {
       const { page, context, writes } = await open("limited", "#/settings/access-tokens");
       await page.getByRole("button", { name: "Create token", exact: true }).click();
-      const d = page.getByRole("dialog", { name: "Create token", exact: true });
+      const d = page.getByRole("dialog", { name: "Create access token", exact: true });
       await d.waitFor();
       expect(
         ((await d.getByRole("button", { name: /^Expires/ }).textContent()) ?? "").trim(),
@@ -687,7 +687,8 @@ describe("settings-and-view-data", () => {
         await dh.locator("button, [class*=badge], [class*=Badge]").count(),
         "not a Badge",
       ).toBe(0);
-      expect(await heads(orders)).toEqual(["Column", "Hide from model", "Type"]);
+      // card_type is hidden by the pattern, so "Sample values" shows with samples off too (figma-alignment)
+      expect(await heads(orders)).toEqual(["Column", "Hide from model", "Type", "Sample values"]);
       expect(await text(page.locator("main"))).not.toMatch(/Nullable|not null/i);
       const types = await orders
         .locator("tbody tr")
@@ -860,7 +861,7 @@ describe("settings-and-view-data", () => {
       await context.close();
     });
 
-    it("the pattern column card_type: admin sees the switch on and disabled, the reason in the cell with samples and in a tooltip without", async () => {
+    it("the pattern column card_type: admin sees the switch on and disabled, the reason in the Sample values cell with samples on and off", async () => {
       await putSettings({ includeSamples: true, redactColumns: [] });
       const api = (await s.api("GET", `/api/v1/sources/${shopId}/schema?samples=2`)).body;
       const col = api.tables
@@ -878,10 +879,8 @@ describe("settings-and-view-data", () => {
       const sw = orders.getByRole("switch", { name: "Hide card_type from model" });
       expect(await sw.isChecked()).toBe(true);
       expect(await sw.isDisabled()).toBe(true);
-      // samples off: the reason is in a tooltip
-      await sw.locator("xpath=..").hover();
-      await page.getByRole("tooltip").filter({ hasText: REASON }).first().waitFor();
-      await page.mouse.move(0, 0);
+      // samples off: the reason is in the Sample values cell (figma-alignment)
+      expect(await text(row(orders, "card_type"))).toContain(REASON);
       // samples on: the reason is in the Sample values cell
       await page.getByRole("switch", { name: "Show sample values" }).click();
       await orders.getByRole("columnheader", { name: "Sample values" }).waitFor();
@@ -905,7 +904,8 @@ describe("settings-and-view-data", () => {
         const { page, context } = await open(role, `#/sources/${shopId}`);
         const r = region(page, "orders");
         await r.waitFor();
-        expect(await heads(r)).toEqual(["Column", "Hidden from model", "Type"]);
+        // card_type is hidden by the pattern: "Sample values" is there for every role (figma-alignment)
+        expect(await heads(r)).toEqual(["Column", "Hidden from model", "Type", "Sample values"]);
         expect(await text(row(r, "email")), role).toContain("Hidden");
         expect(await text(row(r, "amount")), role).not.toContain("Hidden");
         expect(await page.getByRole("switch", { name: "Show sample values" }).count(), role).toBe(
@@ -970,7 +970,7 @@ describe("settings-and-view-data", () => {
         const label = `samples ${samples}`;
         expect(await sw.isChecked(), `${label}: back off`).toBe(false);
         expect(await text(err), label).toBe(FAIL);
-        const cols = samples ? 4 : 3;
+        const cols = 4; // the pattern column keeps "Sample values" with samples off
         expect(await err.locator("td").count(), `${label}: one cell`).toBe(1);
         expect(Number(await err.locator("td").getAttribute("colspan")), label).toBe(cols);
         expect(

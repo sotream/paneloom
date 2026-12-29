@@ -408,9 +408,9 @@ describe("dialogs and notices in the app", () => {
   describe("access tokens", () => {
     it("the Create token dialog offers 30, 90, a year and Never, starts on 90, sends 90; the created dialog is a token dialog shown once", async () => {
       const { page, context, requests } = await openPage("#/settings/access-tokens");
-      // page-layout-inset: "Create token" is the tab bar's action and opens the form in a dialog "Create token"
+      // page-layout-inset: "Create token" is the tab bar's action and opens the form in a dialog "Create access token"
       await page.getByRole("button", { name: "Create token" }).click();
-      const form = page.getByRole("dialog", { name: "Create token", exact: true });
+      const form = page.getByRole("dialog", { name: "Create access token", exact: true });
       await form.waitFor();
       expect(await expiryOptions(form)).toEqual(["30 days", "90 days", "1 year", "No expiration"]);
       expect(((await expiresButton(form).textContent()) ?? "").trim()).toBe("90 days");
@@ -447,7 +447,7 @@ describe("dialogs and notices in the app", () => {
       expect(await page.evaluate(() => document.body.innerHTML)).not.toContain(value);
       // the form returns to 90 days when it opens again
       await page.getByRole("button", { name: "Create token" }).click();
-      const again = page.getByRole("dialog", { name: "Create token", exact: true });
+      const again = page.getByRole("dialog", { name: "Create access token", exact: true });
       await again.waitFor();
       expect(((await expiresButton(again).textContent()) ?? "").trim()).toBe("90 days");
       await context.close();
@@ -456,7 +456,7 @@ describe("dialogs and notices in the app", () => {
     it("Never sends no expiresInDays and reads never expires; the form returns to 90", async () => {
       const { page, context, requests } = await openPage("#/settings/access-tokens");
       await page.getByRole("button", { name: "Create token" }).click();
-      const form = page.getByRole("dialog", { name: "Create token", exact: true });
+      const form = page.getByRole("dialog", { name: "Create access token", exact: true });
       await form.waitFor();
       await form.getByRole("textbox", { name: "Token name" }).fill("forever");
       await expiresButton(form).click();
@@ -471,7 +471,7 @@ describe("dialogs and notices in the app", () => {
       await d.getByRole("button", { name: "Done" }).click();
       await settle(page);
       await page.getByRole("button", { name: "Create token" }).click();
-      const again = page.getByRole("dialog", { name: "Create token", exact: true });
+      const again = page.getByRole("dialog", { name: "Create access token", exact: true });
       await again.waitFor();
       expect(((await expiresButton(again).textContent()) ?? "").trim()).toBe("90 days");
       await context.close();

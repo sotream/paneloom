@@ -538,9 +538,11 @@ describe("page-layout-inset (issue #855)", () => {
         await settle(page);
         const g = await geo(page);
         expect(g.scrolls, `${p} scrolls sideways at 320`).toBe(false);
+        // below 640 px the tab row scrolls sideways (to the selected tab): the first tab is measured unscrolled
+        const scrolled = g.tabs ? await page.getByRole("tablist").first().evaluate((e: HTMLElement) => e.scrollLeft) : 0;
         if (g.tabs)
           expect(
-            Math.min(g.tabs.tabLeft, g.table?.left ?? 99),
+            Math.min(g.tabs.tabLeft + scrolled, g.table?.left ?? 99),
             `${p} bleed inside`,
           ).toBeGreaterThanOrEqual(0);
         await context.close();
@@ -876,7 +878,7 @@ describe("page-layout-inset (issue #855)", () => {
       await context.close();
     });
 
-    it("Create token opens a dialog 'Create token' (Token name, Role, Expires 90 days); an empty name shows the error under Token name and sends nothing", async () => {
+    it("Create token opens a dialog 'Create access token' (Token name, Role, Expires 90 days); an empty name shows the error under Token name and sends nothing", async () => {
       const { page, context } = await open("/settings/access-tokens", 1440);
       const posts: string[] = [];
       page.on(
@@ -885,7 +887,7 @@ describe("page-layout-inset (issue #855)", () => {
           r.method() === "POST" && r.url().endsWith("/api/v1/tokens") && posts.push(r.url()),
       );
       await page.getByRole("button", { name: "Create token" }).click();
-      const d = page.getByRole("dialog", { name: "Create token", exact: true });
+      const d = page.getByRole("dialog", { name: "Create access token", exact: true });
       await d.waitFor();
       expect(await d.getByRole("textbox", { name: "Token name" }).count()).toBe(1);
       // api-tokens "The create-token dialog": Role is a fieldset of three radio options, Expires a Select

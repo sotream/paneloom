@@ -150,7 +150,7 @@ describe("in the browser", () => {
 
   describe("Settings -> Access tokens", () => {
     // api-tokens "Create token is the action of the Access tokens tab": the form is a dialog opened from the tab bar
-    const form = (page: Any) => page.getByRole("dialog", { name: "Create token" });
+    const form = (page: Any) => page.getByRole("dialog", { name: "Create access token" });
     // the design-system Select is a listbox button named by its label and its value
     const expires = (page: Any) => form(page).getByRole("button", { name: /^Expires/ });
     const openForm = async (page: Any) => {

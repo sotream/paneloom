@@ -905,7 +905,8 @@ describe("list-page-layout-2 (issue #1081)", () => {
           bodyBg: trs.flatMap((tr) => [bgOf(tr), ...Array.from(tr.children).filter((c) => getComputedStyle(c).position !== "sticky").map(bgOf)]),
           n: trs.length,
           lastBottom: trs.length ? bottomLine(trs.at(-1)!) : NaN,
-          firstBottom: trs.length > 1 ? bottomLine(trs[0]!) : null,
+          // the first data row: a day heading of Activity is not a body row
+          firstBottom: trs.length > 1 ? bottomLine(trs.find((tr) => !tr.classList.contains("pl-activity__day"))!) : null,
           lastRowBottom: trs.length ? R(trs.at(-1)!).bottom : NaN,
           tableBottom: R(t).bottom,
         };

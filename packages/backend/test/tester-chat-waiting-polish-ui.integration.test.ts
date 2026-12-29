@@ -18,7 +18,7 @@ const dist = resolve(import.meta.dirname, "../../frontend/dist");
 const sb = (p: string) => pathToFileURL(resolve(import.meta.dirname, "../../storybook/node_modules", p)).href;
 const WAIT = "Answer in Ask AI, and your first widget will appear here.";
 const DATE_NAME = "Importer monthly sales net gross 27-12-2026";
-const WRAP_NAME = "monthly_sales_by_region-2024.final.csv";
+const WRAP_NAME = "monthly_sales_by_region_and_store-2024.final.csv";
 const CUT_NAME = "quarterly_revenue_export_all_regions_final_reviewed_by_finance_2024-Q3_v12.csv";
 let browser: Any;
 let s: Service;
@@ -275,7 +275,7 @@ describe("frontend-theme: color-scheme and scrollbars", () => {
 });
 
 describe("form-components: where a two-line label breaks", () => {
-  /** The visible lines of the label of the row with this title, in the 280 px source menu of the chat. */
+  /** The visible lines of the label of the row with this title, in the 307 px source menu of the chat. */
   async function rows() {
     const { page, context } = await open(`#/dashboards/${await seed(text("No such data."))}`);
     await panel(page).getByRole("button", { name: "Change source", exact: true }).click();
@@ -290,7 +290,7 @@ describe("form-components: where a two-line label breaks", () => {
           const el = t.parentElement!;
           const st = getComputedStyle(el);
           // the description (caption) and visually hidden copies are not the label's lines
-          if (st.visibility === "hidden" || el.getBoundingClientRect().width <= 1 || parseFloat(st.fontSize) < size) continue;
+          if (el.closest(".pl-option__desc") || st.visibility === "hidden" || el.getBoundingClientRect().width <= 1 || parseFloat(st.fontSize) < size) continue;
           const d = t.textContent!;
           for (let i = 0; i < d.length; i++) {
             const r = document.createRange();

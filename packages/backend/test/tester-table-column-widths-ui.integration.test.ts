@@ -640,7 +640,7 @@ describe("Table column widths (page-table-widths)", () => {
       }
     }, 90_000);
 
-    it("long samples: no 280 px cap; at page width only Sample values gives way and wraps; very narrow, the frame scrolls and samples keep 120 px", async () => {
+    it("long samples: no 280 px cap; at page width only Sample values gives way, on one line with an ellipsis; very narrow, the frame scrolls and samples keep 120 px", async () => {
       await samplesSettings(true);
       try {
         const { page, context } = await view(src2Id, 1900, true);
@@ -653,8 +653,12 @@ describe("Table column widths (page-table-widths)", () => {
         const m = await measure(page, "table", 0);
         expect(m.pageScrolls).toBe(false);
         expect(Math.abs(m.table.w - m.wrap.w), "as wide as the page").toBeLessThanOrEqual(2);
-        expect(m.cols[3]!.wrapped, "the long cell wraps").toBe(true);
-        expect(m.cols[3]!.ellipsis).toBe(false);
+        // one line: the pieces of a sample list differ by a px in their tops (two fonts), a second line by its line height
+        const cells = await page.locator(".page-table").first().locator("td.pl-colrow__samples").evaluateAll((els: HTMLElement[]) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const tops = Array.from(r.getClientRects()).map((x) => x.top); return { spread: Math.max(...tops) - Math.min(...tops), title: e.title, text: e.textContent! }; }));
+        expect(cells.length).toBeGreaterThan(0);
+        expect(cells.filter((c: Any) => c.spread > 8), "one line").toEqual([]);
+        expect(cells.filter((c: Any) => c.title !== c.text), "the whole text in the tooltip").toEqual([]);
+        expect(m.cols[3]!.ellipsis).toBe(true);
         for (const k of [0, 1, 2])
           expect(Math.abs(m.cols[k]!.w - wide.cols[k]!.w), `${m.cols[k]!.head} does not give way`).toBeLessThanOrEqual(1);
         await page.setViewportSize({ width: 420, height: 900 });

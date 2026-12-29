@@ -97,7 +97,7 @@ describe("the create token dialog", () => {
   const create = async (option: string | null, name: string) => {
     const { page, context, writes } = await open(TOKEN, "#/settings/access-tokens", s.port);
     await page.getByRole("button", { name: "Create token", exact: true }).click();
-    const d = page.getByRole("dialog", { name: "Create token", exact: true });
+    const d = page.getByRole("dialog", { name: "Create access token", exact: true });
     await d.waitFor();
     if (option) {
       await d.getByRole("button", { name: /^Expires/ }).click();

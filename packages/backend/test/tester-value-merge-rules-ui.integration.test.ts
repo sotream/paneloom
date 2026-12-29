@@ -506,14 +506,14 @@ for (const dark of [false, true]) {
       await settle(page, 700);
       expect(flat(await cards(page).last().innerText())).toContain("“cat2”");
       await btn(cards(page).last(), "Keep separate").click();
-      await page.getByText("Kept “kind” spellings separate.").waitFor();
+      await page.getByText("“cat2” · 2 spellings · kept separate").waitFor();
       await settle(page, 700);
       // a reload in the middle: the same lines and the same pending card
       await page.reload();
       await panel(page).waitFor();
       await settle(page, 900);
       expect(await logText(page)).toContain("Merged 2 spellings as “cat1”.");
-      expect(await logText(page)).toContain("Kept “kind” spellings separate.");
+      expect(await logText(page)).toContain("“cat2” · 2 spellings · kept separate");
       expect(flat(await cards(page).last().innerText())).toContain("“cat3”");
       for (const k of [3, 4, 5]) {
         expect(flat(await cards(page).last().innerText())).toContain(`“cat${k}”`);
@@ -536,7 +536,7 @@ for (const dark of [false, true]) {
       await settle(page, 900);
       const after = await logText(page);
       expect(after.match(/Merged 2 spellings as “cat\d+”\./g)).toHaveLength(4);
-      expect(after.match(/Kept “kind” spellings separate\./g)).toHaveLength(1);
+      expect(after.match(/“cat2” · 2 spellings · kept separate/g)).toHaveLength(1);
       await context.close();
     });
 
@@ -696,7 +696,7 @@ for (const dark of [false, true]) {
       expect(await marker(page.locator("[data-widget-id=by-city]")).first().getAttribute("aria-expanded")).toBe("true");
       const t = flat(await pop.innerText());
       expect(t.startsWith("Merged from 4 spellings")).toBe(true);
-      expect((await pop.locator("li").allInnerTexts()).map(flat)).toEqual(["Kyiv 5", "kyiv 3", "KYIV 2", "\"Kyiv \" 1"]);
+      expect((await pop.locator("li").allInnerTexts()).map(flat)).toEqual(["Kyiv 5 rows", "kyiv 3 rows", "KYIV 2 rows", "\"Kyiv \" 1 row"]);
       expect(t.endsWith("Merged by you"), t).toBe(true);
       expect(t).not.toMatch(/Your decision|Up to 5 shown|Full list/);
       expect(await pop.locator("li").first().locator("span").first().evaluate((e: HTMLElement) => getComputedStyle(e).fontFamily)).toMatch(/mono|menlo|consolas|courier/i);
@@ -825,7 +825,7 @@ for (const dark of [false, true]) {
       const t = flat(await pop.innerText());
       expect(t.startsWith("Renamed from Kyiv"), t).toBe(true);
       expect(t.endsWith("Renamed by you"), t).toBe(true);
-      expect((await pop.locator("li").allInnerTexts()).map(flat)).toEqual(["Kyiv 5", "kyiv 3", "KYIV 2", "\"Kyiv \" 1"]);
+      expect((await pop.locator("li").allInnerTexts()).map(flat)).toEqual(["Kyiv 5 rows", "kyiv 3 rows", "KYIV 2 rows", "\"Kyiv \" 1 row"]);
       await context.close();
     });
 
