@@ -87,7 +87,7 @@ textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding:
 .pl-filedrop__row--empty { flex-direction: column; justify-content: center; gap: var(--space-2); text-align: center; }
 .pl-filedrop__row .pl-icon { color: var(--color-icon-default); }
 .pl-filedrop__row--empty .pl-icon { color: var(--color-icon-muted); }
-.pl-filedrop__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
+.pl-filedrop__name { flex: 1 1 calc(var(--space-8) * 2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
 .pl-filedrop__size { flex: none; color: var(--color-text-subtle); }
 .pl-filedrop__prompt { color: var(--color-text-default); }
 .pl-filedrop__button { cursor: pointer; }

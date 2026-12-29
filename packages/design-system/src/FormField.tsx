@@ -60,7 +60,7 @@ export function FormField({ label, help, error, required, optional, id, children
         })}
       </AlertLine.Provider>
       {hasLine && (
-        <p id={lineId} role={hasError && alert ? "alert" : undefined} className={hasError ? "pl-field__line pl-field__line--error pl-t-caption" : "pl-field__line pl-t-caption"}>
+        <p id={lineId} role={hasError && alert ? "alert" : undefined} className={hasError ? "pl-field__line pl-field__line--error pl-t-label" : "pl-field__line pl-t-label"}>
           {hasError && <CircleAlertIcon />}
           <span>{hasError ? error : help}</span>
         </p>

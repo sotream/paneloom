@@ -1,5 +1,5 @@
 /* SegmentedControl: a radiogroup of short options. Colours, sizes and the ring come only from the token variables. */
-.pl-segmented { display: flex; flex-direction: column; gap: var(--space-1); }
+.pl-segmented { display: flex; flex-direction: column; gap: var(--space-2); }
 .pl-segmented__head { display: flex; align-items: center; gap: var(--space-2); }
 /* a hidden label leaves no gap above the group */
 .pl-segmented__head:has(> .pl-sr:only-child) { position: absolute; }

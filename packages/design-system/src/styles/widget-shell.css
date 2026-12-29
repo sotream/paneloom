@@ -43,7 +43,7 @@
 .pl-shell__slot { flex: 1; min-height: 0; width: 100%; }
 
 .pl-shell__footer { flex: none; display: flex; align-items: center; gap: var(--space-2); justify-content: flex-end; box-sizing: border-box; min-height: 32px; padding: 0 var(--layout-widget-padding) var(--layout-widget-padding); }
-.pl-shell__footer--error { padding-bottom: var(--space-3); }
+.pl-shell__footer--error { padding-right: var(--space-3); padding-bottom: var(--space-3); }
 .pl-shell__footer--progress { justify-content: flex-start; color: var(--color-text-subtle); white-space: nowrap; }
 .pl-shell__progress-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pl-shell__progress-now { color: var(--color-text-default); }

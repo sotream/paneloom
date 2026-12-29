@@ -67,7 +67,7 @@ export function SourceCard({ name, type, href, linkLabel, onClick, meta, menu, r
       </div>
       <div className="pl-scard__text">
         {renaming ?? (
-          <a className="pl-scard__link pl-t-title" href={href} onClick={onClick} aria-label={linkLabel}>
+          <a className="pl-scard__link pl-t-title" href={href} onClick={onClick} aria-label={linkLabel} title={name}>
             {name}
           </a>
         )}

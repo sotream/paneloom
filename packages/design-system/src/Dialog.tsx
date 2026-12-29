@@ -81,7 +81,8 @@ function leave(el: HTMLElement) {
 function initialFocus(box: HTMLElement, type: DialogType): HTMLElement {
   const first = (selector: string) => box.querySelector<HTMLElement>(selector);
   const header = first(".pl-dialog__header");
-  const field = () => [...box.querySelectorAll<HTMLElement>(FOCUSABLE)].find((el) => !header?.contains(el));
+  // the first field: not a link in a Notice, not an unchosen option of a radiogroup (`tabindex="-1"`)
+  const field = () => [...box.querySelectorAll<HTMLElement>(FOCUSABLE)].find((el) => !header?.contains(el) && !el.closest(".pl-notice") && el.getAttribute("tabindex") !== "-1");
   const byType =
     type === "confirm" || type === "danger"
       ? (first(".pl-dialog__footer button") ?? first(".pl-dialog__close"))

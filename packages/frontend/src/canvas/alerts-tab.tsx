@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { aliasName } from "@paneloom/catalog/reading";
-import { AlertItem, AlertsPanel, Disclosure, FormField, Menu, MenuDivider, MenuItem, RecipientsField, SegmentedControl, TextField, TrashIcon } from "@paneloom/design-system";
+import { AlertItem, AlertsPanel, Disclosure, FormField, Menu, MenuDivider, MenuItem, PauseIcon, PlayIcon, RecipientsField, SegmentedControl, SendIcon, TextField, TrashIcon } from "@paneloom/design-system";
 import type { AlertBody, AlertView, JobDisplay, Operator, WebhookView } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -156,10 +156,11 @@ export function AlertsTab({ dashboardId, widget, title, result, alerts, failed, 
 
   const menu = (a: AlertView) => (
     <Menu label={`Actions for ${a.name}`}>
-      <MenuItem onSelect={() => void action(api, a, "run", measureText(labelOf(widget, title, a.measure), a.point), names, hosts).then(setNote)}>Run now</MenuItem>
-      <MenuItem onSelect={() => void action(api, a, "test", "", names, hosts).then(setNote)}>Send test</MenuItem>
+      <MenuItem leadingIcon={<PlayIcon />} onSelect={() => void action(api, a, "run", measureText(labelOf(widget, title, a.measure), a.point), names, hosts).then(setNote)}>Run now</MenuItem>
+      <MenuItem leadingIcon={<SendIcon />} onSelect={() => void action(api, a, "test", "", names, hosts).then(setNote)}>Send test</MenuItem>
       {(a.enabled || canResume(a, admin)) && (
         <MenuItem
+          leadingIcon={a.enabled ? <PauseIcon /> : <PlayIcon />}
           onSelect={() => {
             setNote(undefined);
             api.updateAlert(a.id, { enabled: !a.enabled }).then(onChanged, (e) => setNote({ ...refusalText(e), lines: [refusalText(e).text] }));

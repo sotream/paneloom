@@ -180,8 +180,10 @@ export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: Sour
                           <span className="replace-rows__icon">
                             <ChatTypeIcon type={r.type} />
                           </span>
-                          <span className="replace-rows__title">{r.title}</span>
-                          <span className="replace-rows__reason pl-t-label">{r.reason}</span>
+                          <span className="replace-rows__text">
+                            <span className="replace-rows__title pl-t-body-strong">{r.title}</span>
+                            <span className="replace-rows__reason pl-t-label">{r.reason}</span>
+                          </span>
                         </li>
                       ))}
                     </ul>
