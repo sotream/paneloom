@@ -216,7 +216,7 @@ The default widths of a row of `n` widgets SHALL be: when the row holds both KPI
 
 ### Requirement: Lines at a narrow width
 
-`rowLines(row, widthPx)` (pure, exported) SHALL say how a row is drawn at a canvas width: the widths of a line are in proportion to the `w` of its widgets and fill the line, with the 16 px gutter between them. When every widget of the row is at least its `minWidthPx` wide in one line, the row is one line. Otherwise the row SHALL be drawn in `k` lines, `k` the smallest number from 2 to `n` for which every widget fits, the widgets split as evenly as possible in their order with the earlier lines taking the extra one (4 is 2 + 2, 3 is 2 + 1); with `k = n` every widget is a line of its own and fills the width even when that is below its minimum. Each line SHALL keep the row's height, except a line of KPI cards only, which is `defaultH.KpiCard` (160 px). Below `rowsFromPx` (600 px) every widget SHALL be a line of its own, in the same order, with the same height rule. The lines are a drawing only: the stored layout SHALL NOT change.
+`rowLines(row, widthPx)` (pure, exported) SHALL say how a row is drawn at a canvas width, with a 16 px gutter. A line SHALL use the proportions of its widgets' `w` while each widget has its `minWidthPx`; else equal widths while each then has it. The row is one line if either works; else `k` lines, the smallest `k` from 2 to `n` where every line works, split evenly in order, earlier lines taking the extra one. With `k = n` each widget fills its line, even below its minimum.
 
 #### Scenario: Four KPI cards with the chat open
 
@@ -242,6 +242,11 @@ The default widths of a row of `n` widgets SHALL be: when the row holds both KPI
 
 - **WHEN** the canvas is 500 px wide
 - **THEN** every widget is a line of its own, in the reading order
+
+#### Scenario: Equal widths before a break
+
+- **WHEN** a row of two charts (`w` `[8, 4]`) is drawn at 652 px
+- **THEN** it is one line of two charts of 318 px each, not two lines, and the row's `w` is still `[8, 4]`
 
 ### Requirement: A layout from the model
 
@@ -396,3 +401,12 @@ This is an exception to "A size asked for" of "A widget added or changed later".
 - **GIVEN** a row with a bar chart
 - **WHEN** a chat turn adds a KPI card beside it with `w` 4
 - **THEN** the card's `w` is 4, as a size asked for
+
+### Requirement: Heights of drawn lines
+
+Each line of `rowLines` SHALL keep the row's height, except a line of KPI cards only in a row drawn in several lines, which is `defaultH.KpiCard` (160 px). Below `rowsFromPx` (600 px) every widget SHALL be a line of its own, in the same order, with the same height rule. The lines are a drawing only: the stored layout SHALL NOT change.
+
+#### Scenario: Stored layout
+
+- **WHEN** a row is drawn with equal widths or in several lines
+- **THEN** no layout is saved
