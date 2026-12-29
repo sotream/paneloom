@@ -122,7 +122,7 @@ export function FileDrop({ id, accept, file, uploading = false, disabled = false
         <>
           <div className="pl-filedrop__row">
             <FileTextIcon />
-            <span className="pl-filedrop__name pl-t-control">{file.name}</span>
+            <span className={`pl-filedrop__name ${uploading ? "pl-t-body-strong" : "pl-t-control"}`}>{file.name}</span>
             <span className="pl-filedrop__size pl-t-control">{formatFileSize(file.size)}</span>
             {uploading ? (
               <Button

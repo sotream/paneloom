@@ -131,8 +131,6 @@ table.page-table { table-layout: fixed; }
 .dialog-text p { margin: 0; }
 /* A form inside a dialog: the box's gap spaces the fields, so a field has no margin of its own there, and the statement has none. */
 .pl-dialog .pl-field { margin-bottom: 0; }
-/* the upload dialog's helper lines are label text */
-.pl-dialog[data-type="upload"] .pl-field__line:not(.pl-field__line--error) { font-size: var(--typography-label-font-size); line-height: var(--typography-label-line-height); }
 .pl-dialog pre { margin: 0; }
 /* The Connect form: Host and Port on one row (Port is 96 px, the designer's width); "Advanced" is a native disclosure that holds the rarely used fields. */
 .field-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: var(--space-3); align-items: start; }
@@ -148,10 +146,12 @@ table.page-table { table-layout: fixed; }
 .replace-file__text p { margin: 0; }
 .replace-file__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
 .replace-file__meta { color: var(--color-text-subtle); }
-.replace-rows { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-3); }
-.replace-rows ul { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.replace-rows ul li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); overflow-wrap: anywhere; }
-.replace-rows__icon { display: inline-flex; align-self: center; color: var(--color-icon-muted); }
+.replace-confirm.dialog-text { gap: var(--space-4); }
+.replace-rows { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-4); }
+.replace-rows ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.replace-rows ul li { display: flex; align-items: flex-start; gap: var(--space-2); overflow-wrap: anywhere; }
+.replace-rows__icon { display: inline-flex; padding-top: 2px; color: var(--color-icon-muted); }
+.replace-rows__text { display: flex; flex-direction: column; min-width: 0; }
 .replace-rows__reason { color: var(--color-text-subtle); }
 .replace-rows__more { color: var(--color-text-muted); }
 
@@ -286,6 +286,8 @@ code { font-family: var(--typography-code-font-family); }
 .screen-toolbar > .replace-result { flex: 1 1 0; min-width: 0; max-width: 720px; }
 .replace-result__lines { list-style: none; margin: var(--space-1) 0 0; padding: 0; max-height: 240px; overflow-y: auto; overflow-wrap: anywhere; }
 .replace-result p { margin: 0; }
+.screen-toolbar > .replace-result > .pl-notice { margin: 0; }
+.replace-result a { color: var(--color-text-muted); }
 @media (max-width: 639px) {
   .screen-toolbar > .replace-result { flex: 1 1 100%; max-width: none; }
 }

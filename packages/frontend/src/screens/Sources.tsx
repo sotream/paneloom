@@ -639,6 +639,11 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
   // a chosen file, a typed value or a chosen currency: a click on the scrim then does not close the dialog
   const dirty = !!file || currency !== "" || Object.values(f.values).some((v) => v !== "");
   const fileInput = () => f.form.current?.querySelector<HTMLInputElement>("input[type=file]");
+  // Escape, Close and Cancel end an upload that is still running
+  const cancel = () => {
+    busy?.abort();
+    onCancel();
+  };
 
   // after Cancel the Cancel button is gone: focus goes to the file control
   useEffect(() => {
@@ -691,7 +696,7 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
   }
 
   return (
-    <Dialog type="upload" title="Upload CSV" dirty={dirty} onClose={onCancel}>
+    <Dialog type="upload" title="Upload CSV" dirty={dirty} onClose={cancel}>
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
         <DialogBody>
           {notice && <Notice tone="error">{notice}</Notice>}
@@ -700,7 +705,7 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
           <CurrencySelect value={currency} onChange={setCurrency} />
         </DialogBody>
         <DialogFooter>
-          <Button onClick={onCancel}>Cancel</Button>
+          <Button onClick={cancel}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={!!busy}>
             Upload
           </Button>

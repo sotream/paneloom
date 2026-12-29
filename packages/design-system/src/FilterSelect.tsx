@@ -123,7 +123,7 @@ export function FilterSelect({ label, options, value, onChange, unavailable, not
                 id={optId(i)}
                 role="option"
                 aria-selected={i === current}
-                className={`pl-filter-menu-item pl-t-control${i === hi ? " pl-filter-menu-item--highlighted" : ""}`}
+                className={`pl-filter-menu-item ${quiet ? "pl-t-body" : "pl-t-control"}${i === hi ? " pl-filter-menu-item--highlighted" : ""}`}
                 onMouseMove={() => { if (hi !== i) setHi(i); }}
                 onClick={() => choose(i)}
               >
