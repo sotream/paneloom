@@ -344,7 +344,7 @@ code { font-family: var(--typography-code-font-family); }
 .row-rule__by { color: var(--color-text-muted); }
 .row-rule[data-inactive] td { color: var(--color-text-muted); }
 /* the rows of a finding (`leave-out-chat`): the first column stays while the table scrolls sideways */
-.finding-rows { max-width: 100%; }
+.finding-rows { width: 100%; max-width: 100%; }
 .finding-rows table { border-collapse: separate; border-spacing: 0; min-width: 100%; white-space: nowrap; }
 .finding-rows th, .finding-rows td { padding-inline: var(--space-3); border-bottom: 1px solid var(--color-border-default); text-align: start; }
 .finding-rows td { padding-block: calc(var(--space-2) + 2px); }

@@ -1202,3 +1202,17 @@ describe("roles and accessibility", () => {
     expect(document.activeElement).toBe(field);
   });
 });
+
+describe("the Ask AI sheet", () => {
+  it("closing it gives the focus back to the Ask AI button, by Escape and by the close button", async () => {
+    viewport(400);
+    const api = setup();
+    api.on("GET", `/api/v1/dashboards/${EMPTY_ID}/chat`, { body: { version: 1, messages: [{ id: "m1", role: "user", text: "revenue", createdAt: "2026-11-16T10:00:00.000Z" }] } });
+    const { user } = renderApp(api, { hash: `#/dashboards/${EMPTY_ID}` });
+    for (const close of [() => user.keyboard("{Escape}"), () => user.click(screen.getByRole("button", { name: "Close Ask AI" }))]) {
+      await user.click(await screen.findByRole("button", { name: "Ask AI" }));
+      await close();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ask AI" })));
+    }
+  });
+});

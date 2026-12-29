@@ -222,6 +222,13 @@ export function AskAi(p: AskAiProps) {
   useEffect(() => {
     if (p.sheet && open) box.current?.focus();
   }, [p.sheet, open]);
+  // closing the sheet gives the focus back to the button that opens it
+  const reopen = useRef(false);
+  useEffect(() => {
+    if (open || !reopen.current) return;
+    reopen.current = false;
+    document.querySelector<HTMLElement>(".chat-open")?.focus();
+  }, [open]);
 
   /** A request that did not reach a result goes back into the field, with the cursor at its end, unless the person typed there meanwhile. */
   function putBack(message: string) {
@@ -791,8 +798,10 @@ export function AskAi(p: AskAiProps) {
         state={state}
         collapsed={hidden}
         onCollapsedChange={(c) => {
-          if (p.sheet) setOpen(!c);
-          else p.onCollapsedChange(c);
+          if (p.sheet) {
+            reopen.current = c;
+            setOpen(!c);
+          } else p.onCollapsedChange(c);
           if (!c) setUnread(false);
         }}
         unread={unread}
