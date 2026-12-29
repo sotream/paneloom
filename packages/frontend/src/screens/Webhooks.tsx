@@ -76,7 +76,7 @@ export function Webhooks({ jobs, adding, onAdd, onAddClose }: { jobs: JobsSettin
     <section aria-labelledby="webhooks-heading" className="webhooks-tab">
       <div className="webhooks-tab__head">
         <h2 id="webhooks-heading" tabIndex={-1} className="pl-sr">Webhooks</h2>
-        <p className="tab-intro">{`Alerts and reports can post to these addresses. Each request is signed with the destination's secret.${off ? "" : ` Only these hosts are allowed on this server: ${hosts}.`}`}</p>
+        <p className="tab-intro">{`Alerts and reports can post to ${off ? "webhook" : "these"} addresses. Each request is signed with the destination's secret.${off ? "" : ` Only these hosts are allowed on this server: ${hosts}.`}`}</p>
       </div>
       {load.state === "ok" && rows.length > 0 && !off && (
         <div className="screen-toolbar">

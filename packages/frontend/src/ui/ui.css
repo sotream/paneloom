@@ -59,6 +59,8 @@ a { color: var(--color-accent-text); }
 /* the Dashboards toolbar row, from the inset line: search (320), Source, the count, then Sort; below 640 px three lines: the search, then Source and Sort side by side, then the count.
    The DOM order is the focus order (search, Source, Sort, count); `order` puts the count before Sort on a wide row. Nothing is aligned right. */
 .screen-toolbar--dashboards { gap: var(--space-2); }
+/* no results: the state starts space-8 under the toolbar (its 24 and these) */
+.screen-toolbar--dashboards + div > .pl-empty { margin-top: var(--space-6); }
 .screen-toolbar--dashboards .dashboards-search { order: 0; flex: 0 1 320px; width: 320px; min-width: 0; }
 .screen-toolbar--dashboards .dashboards-source { order: 1; }
 .screen-toolbar--dashboards .dashboards-count { order: 3; margin: 0 0 0 var(--space-2); color: var(--color-text-muted); white-space: nowrap; }
@@ -190,6 +192,11 @@ code { font-family: var(--typography-code-font-family); }
 .start:not(.start--canvas) { padding-top: var(--space-2); }
 .start .pl-msgbox__field { min-height: 112px; padding: 14px 8px 8px 14px; }
 .start .pl-msgbox__field--leading .pl-msgbox__input { min-height: 60px; }
+/* the source menu (Figma 673:27148): 307 wide, rows of 48 (6, name 20, meta 16, 6) in body, the meta in label, the search and the actions in body */
+.pl-source-picker ~ .pl-select-menu { min-width: min(307px, calc(100vw - 2 * var(--space-4))); max-width: min(307px, calc(100vw - 2 * var(--space-4))); }
+.pl-source-picker ~ .pl-select-menu .pl-option--two { padding-block: 6px; }
+.pl-source-picker ~ .pl-select-menu .pl-option__desc { font-size: var(--typography-label-font-size); line-height: var(--typography-label-line-height); }
+.pl-source-picker ~ .pl-select-menu :is(.pl-combobox__input, .pl-select-menu__actions .pl-option) { font-size: var(--typography-body-font-size); font-weight: var(--typography-body-font-weight); line-height: var(--typography-body-line-height); }
 /* the canvases ("Start from an idea", the AI's question, a viewer's empty one): the drawing at its own 432 x 192, lower, space-7 under it and under the line */
 .start--canvas { padding-top: var(--space-8); }
 .start--canvas > .start__art { margin-bottom: var(--space-7); }
@@ -289,8 +296,7 @@ code { font-family: var(--typography-code-font-family); }
 .start-ghost__bubble { position: fixed; box-sizing: border-box; overflow: hidden; border-radius: var(--radius-widget); }
 .start-ghost__bubble > i { position: absolute; inset: 0; border-radius: inherit; background: var(--color-surface-sunken); opacity: 0; }
 .start-ghost__text { position: absolute; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-text-default); }
-/* The result of a replacement, in the toolbar row of the Sources page: after "Add source" and the count, at most 720 px; under them below 640 px. Its dashboard lines scroll past 240 px. */
-.screen-toolbar:has(.replace-result) { align-items: flex-start; }
+/* The result of a replacement, in the toolbar row of the Sources page: first, before "Add source" and the count, at most 720 px; on its own line above them below 640 px. Its dashboard lines scroll past 240 px. */
 .screen-toolbar > .replace-result { flex: 1 1 0; min-width: 0; max-width: 720px; }
 .replace-result__lines { list-style: none; margin: var(--space-1) 0 0; padding: 0; max-height: 240px; overflow-y: auto; overflow-wrap: anywhere; }
 .replace-result p { margin: 0; }
@@ -355,7 +361,7 @@ code { font-family: var(--typography-code-font-family); }
 }
 /* View data: as wide as its table, at most its page (1200 px) and not 960 */
 .pl-table-frame--wide { max-width: 100%; }
-.page-table .pl-colrow__samples { overflow-wrap: anywhere; }
+.page-table .pl-colrow__samples { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shell-notice { padding: var(--space-4) var(--space-4) 0; max-width: 1400px; width: 100%; margin: 0 auto; }
 /* The scroll to what an answer changed stops below the sticky header (the dashboard page sets its height). */
 .widget, .filter-item { scroll-margin-top: var(--pl-topbar, 0px); }

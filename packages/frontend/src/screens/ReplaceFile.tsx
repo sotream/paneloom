@@ -160,7 +160,7 @@ export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: Sour
           <div className="replace-file">
             <FileTextIcon />
             <div className="replace-file__text">
-              <p className="replace-file__name pl-t-title">{file?.name}</p>
+              <p className="replace-file__name pl-t-body-strong">{file?.name}</p>
               <p className="replace-file__meta pl-t-label">{fileLine(preview)}</p>
             </div>
           </div>
@@ -193,7 +193,7 @@ export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: Sour
               </ul>
             </>
           )}
-          <p>The current data will be deleted. This can&apos;t be undone.</p>
+          <p>The current data will be deleted. This can’t be undone.</p>
         </div>
         {warning && <Notice tone="warning">The affected widgets changed. Check the list and confirm again.</Notice>}
         {notice && <Notice tone="error">{notice}</Notice>}

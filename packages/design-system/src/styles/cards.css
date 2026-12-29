@@ -89,7 +89,7 @@
 /* the name input in a column: `flex: none` (its `flex: 1` would set the height to 0 basis); the negative margin above keeps the name where the link was; none below, so the meta keeps its 2 px under the field */
 .pl-scard__text > input { flex: none; margin-block: calc((var(--typography-title-font-size) * var(--typography-title-line-height) - var(--size-control-s)) / 2) 0; }
 .pl-scard__meta { margin: 0; color: var(--color-text-subtle); }
-.pl-scard__action { position: relative; z-index: 1; align-self: flex-start; margin-top: auto; }
+.pl-scard__action { position: relative; z-index: 1; align-self: flex-start; }
 
 /* The menu button is drawn in no colour until the pointer is over the card or focus is anywhere in it (the stylesheets use no opacity, and clipping or hiding the button would stop a click that lands on it
    from hovering the card first: the button must stay where the pointer can reach it and in the tab order). Where there is no hover it is always drawn. */

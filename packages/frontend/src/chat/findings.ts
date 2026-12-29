@@ -38,7 +38,7 @@ const KEEP = (groups: number[], label = "Keep separate"): FindingButton => ({ id
 
 /** A group's decision as a quiet line. */
 function lineOf(d: FindingDetailView, g: FindingGroupView, i: number): FindingBlock {
-  if (g.status === "kept") return { kind: "line", key: `l${i}`, text: `Kept “${d.column}” spellings separate.` };
+  if (g.status === "kept") return { kind: "line", key: `l${i}`, text: `“${g.name}” · ${spellingsOf(g)} · kept separate` };
   return { kind: "line", key: `l${i}`, text: d.kind === "add" ? `Added ${spellingsOf(g)} to “${g.name}”.` : `Merged ${spellingsOf(g)} as “${g.name}”.` };
 }
 

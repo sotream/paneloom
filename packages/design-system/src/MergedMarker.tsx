@@ -112,7 +112,7 @@ export function MergedMarker({ spellings, count = spellings.length, title, bylin
         <InfoIcon />
       </button>
       <Popover open={open} anchor={button} label={name} id={id}>
-        <p className="pl-popover__title pl-t-label">{name}</p>
+        <p className="pl-popover__title pl-t-control">{name}</p>
         <ul className="pl-popover__list">
           {shown.map((s) => (
             <li key={s.value} className="pl-popover__item">

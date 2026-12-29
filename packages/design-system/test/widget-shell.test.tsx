@@ -441,11 +441,11 @@ describe("peek", () => {
     expect(css).not.toMatch(/\.pl-shell--peek \{[^}]*border-style/);
   });
 
-  it("the rule is 1 px border-strong plus a 1 px inset border-strong shadow, token variables only, over the fast transition, with no transform", () => {
+  it("the rule is 1 px border-default plus a 1 px inset border-default shadow, token variables only, over the fast transition, with no transform", () => {
     const rule = css.match(/\.pl-shell--peek \{([^}]*)\}/)![1]!;
-    expect(rule).toContain("border-color: var(--color-border-strong)");
-    expect(rule).toContain("box-shadow: inset 0 0 0 1px var(--color-border-strong)");
-    expect(rule.match(/var\(--[a-z-]+\)/g)!.every((v) => v === "var(--color-border-strong)")).toBe(true);
+    expect(rule).toContain("border-color: var(--color-border-default)");
+    expect(rule).toContain("box-shadow: inset 0 0 0 1px var(--color-border-default)");
+    expect(rule.match(/var\(--[a-z-]+\)/g)!.every((v) => v === "var(--color-border-default)")).toBe(true);
     expect(rule).not.toMatch(/#|rgb|transform|(?<!-)border(-width)?: /);
     const motion = readStyle("motion.css");
     const shellRule = motion.match(/[^{}]*\.pl-shell[,\s][^{}]*\{[^}]*\}/)![0];

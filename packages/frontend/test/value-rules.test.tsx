@@ -88,7 +88,7 @@ describe("the layout of a finding", () => {
     const g = many(12);
     g[0]!.status = "merged";
     g[1]!.status = "kept";
-    expect(labels(finding(g))).toEqual(["Merged 2 spellings as “G0”.", "Kept “city” spellings separate.", "card G2", "Keep separate", "Edit name", "Merge"]);
+    expect(labels(finding(g))).toEqual(["Merged 2 spellings as “G0”.", "“G1” · 2 spellings · kept separate", "card G2", "Keep separate", "Edit name", "Merge"]);
   });
 
   it("Review top 5 ends with what is left and Merge the rest", () => {

@@ -176,7 +176,7 @@ function Details({ e }: { e: ActivityEntry }) {
   const fields = (params && params.length > 0) || widget || e.model || (e.promptIds && e.promptIds.length > 0) || e.traceId;
   return (
     <>
-      {sql && <ActivityCode action={<CopyButton label="Copy SQL" variant="ghost" size="sm" getText={() => e.copySql ?? sql} />}>{sql}</ActivityCode>}
+      {sql && <ActivityCode action={<CopyButton label="Copy SQL" variant="ghost" size="sm" noIcon getText={() => e.copySql ?? sql} />}>{sql}</ActivityCode>}
       {fields && (
         <RunDetails>
           {params && params.length > 0 && (

@@ -154,7 +154,7 @@ export function useDashboardHeader(p: {
     <>
       {p.sourceName && <>{name}{" · "}</>}
       {record.dashboard.widgets.length === 0 ? "no widgets yet" : plural(record.dashboard.widgets.length, "widget")}
-      {p.updatedAt && (
+      {p.updatedAt && record.dashboard.widgets.length > 0 && (
         <>
           {" · Updated "}
           <time dateTime={p.updatedAt} title={fullTime(p.updatedAt)}>

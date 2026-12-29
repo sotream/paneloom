@@ -237,7 +237,7 @@ describe("Replace file: step 2", () => {
     expect(within(alert).getByText("1,200 rows (now 10) · 8 columns")).toBeTruthy();
     expect(within(alert).queryByRole("list")).toBeNull();
     const desc = document.getElementById(alert.getAttribute("aria-describedby")!)!;
-    expect(desc.lastElementChild!.textContent).toBe("The current data will be deleted. This can't be undone.");
+    expect(desc.lastElementChild!.textContent).toBe("The current data will be deleted. This can’t be undone.");
     // Close, then the footer: "Choose another file" at the left, Cancel, the primary main button
     expect(
       within(alert)
@@ -285,7 +285,7 @@ describe("Replace file: step 2", () => {
     expect(list.querySelectorAll("svg")).toHaveLength(3);
     const desc = document.getElementById(alert.getAttribute("aria-describedby")!)!;
     expect(desc.contains(list)).toBe(true);
-    expect(desc.lastElementChild!.textContent).toBe("The current data will be deleted. This can't be undone.");
+    expect(desc.lastElementChild!.textContent).toBe("The current data will be deleted. This can’t be undone.");
     const danger = within(alert).getByRole("button", { name: "Replace file anyway" });
     expect(danger.className).toContain("danger");
     expect(document.activeElement).toBe(within(alert).getByRole("button", { name: "Cancel" }));

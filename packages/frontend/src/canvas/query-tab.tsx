@@ -241,7 +241,7 @@ export function QueryTab({
 
       {widget.component !== "Filter" && <ExportSection key={widget.id} dashboardId={dashboardId} widgetId={widget.id} limit={widget.query.limit} filters={filters} />}
 
-      <p className="help">This query is read-only: it runs on a read-only connection.</p>
+      <p className="help">Read-only. Paneloom runs SELECT queries only, and query results are never sent to the model.</p>
     </div>
   );
 }

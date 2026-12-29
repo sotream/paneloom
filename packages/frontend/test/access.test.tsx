@@ -15,7 +15,7 @@ function stubAssign() {
 /** The tab bar's "Create token" (or the empty state's) opens the form in a dialog. */
 async function openCreate(user: { click: (e: Element) => Promise<void> }) {
   await user.click(await screen.findByRole("button", { name: "Create token" }));
-  return screen.findByRole("dialog", { name: "Create token" });
+  return screen.findByRole("dialog", { name: "Create access token" });
 }
 
 function api(role: string, extra?: (a: ReturnType<typeof fakeApi>) => void) {
@@ -331,9 +331,9 @@ describe("Access tokens screen", () => {
     const form = await openCreate(user);
     expect(within(form).getByText("So you can tell tokens apart later, e.g. \"Nightly export\".")).toBeTruthy();
     expect(within(form).getAllByRole("radio").map((r) => (r as HTMLInputElement).value)).toEqual(["viewer", "editor", "admin"]);
-    expect(within(form).getByText("Opens dashboards and runs their widgets, exports included. Changes nothing.")).toBeTruthy();
-    expect(within(form).getByText("Also creates, changes and shares dashboards, and manages alerts and reports.")).toBeTruthy();
-    expect(within(form).getByText("Everything, including sources, settings, Activity and access tokens.")).toBeTruthy();
+    expect(within(form).getByText("Reads dashboards and their data.")).toBeTruthy();
+    expect(within(form).getByText("Also builds and edits dashboards, alerts and reports.")).toBeTruthy();
+    expect(within(form).getByText("Everything, including settings, tokens and webhooks.")).toBeTruthy();
     expect((within(form).getByRole("radio", { name: /^Viewer/ }) as HTMLInputElement).checked).toBe(true);
     expect(expires(form).textContent).toContain("90 days");
     expect(within(form).getByText(/^Expires on \d{1,2} [A-Z][a-z]{2} \d{4}\.$/)).toBeTruthy();
@@ -473,7 +473,7 @@ describe("Access tokens screen", () => {
     expect(action.closest(".screen-toolbar")).not.toBeNull();
     expect(action.closest(".pl-tabs__bar")).toBeNull();
     await user.click(action);
-    const form = await screen.findByRole("dialog", { name: "Create token" });
+    const form = await screen.findByRole("dialog", { name: "Create access token" });
     expect(within(form).getByLabelText("Token name")).toBeTruthy();
     expect(within(form).getByRole("button", { name: /^Expires/ }).textContent).toContain("90 days");
     await user.click(within(form).getByRole("button", { name: "Cancel" }));

@@ -27,9 +27,9 @@ export function RadioOption({ name, value, checked, onChange, label, description
     <label className={["pl-radio-option", disabled && "pl-radio-option--disabled", description && "pl-radio-option--described"].filter(Boolean).join(" ")}>
       <Radio {...rest} name={name} value={value} checked={checked} disabled={disabled} aria-describedby={description ? id : undefined} onChange={() => !disabled && onChange(value)} />
       <span className="pl-radio-option__text">
-        <span className="pl-radio-option__label pl-t-body">{label}</span>
+        <span className="pl-radio-option__label pl-t-body-strong">{label}</span>
         {description && (
-          <span id={id} className="pl-radio-option__description pl-t-label">
+          <span id={id} className="pl-radio-option__description pl-t-body">
             {description}
           </span>
         )}

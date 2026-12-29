@@ -63,7 +63,7 @@
 .pl-filter-trigger--quiet .pl-icon { color: var(--color-icon-subtle); }
 .pl-filter-trigger--quiet:hover:not(:disabled), .pl-filter-trigger--quiet.pl-filter-trigger--open, .pl-filter-trigger--quiet.pl-filter-trigger--open:hover { background: var(--color-surface-hover); border-color: transparent; box-shadow: none; }
 .pl-filter-trigger--quiet.pl-filter-trigger--open:focus-visible { box-shadow: var(--pl-ring); }
-.pl-filter--quiet .pl-filter-menu { width: max-content; min-width: 100%; max-width: 280px; }
+.pl-filter--quiet .pl-filter-menu { width: max-content; min-width: max(100%, 240px); max-width: 280px; }
 .pl-filter--end .pl-filter-menu { left: auto; right: 0; }
 
 /* SearchField: the icon at the left, the clear button at the right, inside the 32 px input; the width is the container's. */

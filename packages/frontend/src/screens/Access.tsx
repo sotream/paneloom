@@ -173,9 +173,9 @@ function TokenCreated({ token, role, expiresAt, onDone }: { token: string; role:
 const TOKEN_RULES = { name: { empty: TOKEN_NAME_EMPTY } };
 
 const ROLES: { value: Role; label: string; description: string }[] = [
-  { value: "viewer", label: "Viewer", description: "Opens dashboards and runs their widgets, exports included. Changes nothing." },
-  { value: "editor", label: "Editor", description: "Also creates, changes and shares dashboards, and manages alerts and reports." },
-  { value: "admin", label: "Admin", description: "Everything, including sources, settings, Activity and access tokens." },
+  { value: "viewer", label: "Viewer", description: "Reads dashboards and their data." },
+  { value: "editor", label: "Editor", description: "Also builds and edits dashboards, alerts and reports." },
+  { value: "admin", label: "Admin", description: "Everything, including settings, tokens and webhooks." },
 ];
 
 const EXPIRIES: { value: string; label: string; days: number | null }[] = [
@@ -222,7 +222,7 @@ function NewToken({ onCreated, onClose }: { onCreated: (t: { token: string; role
   }
 
   return (
-    <Dialog type="connect" title="Create token" dirty={f.values.name !== ""} onClose={onClose}>
+    <Dialog type="connect" title="Create access token" dirty={f.values.name !== ""} onClose={onClose}>
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
         <DialogBody>
           {error && <Notice tone="error">{error}</Notice>}

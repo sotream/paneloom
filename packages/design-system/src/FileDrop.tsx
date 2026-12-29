@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Button } from "./Button.js";
 import { fieldLabelId, useAlertLine, type FieldControlProps } from "./FormField.js";
-import { FileTextIcon, UploadIcon } from "./icons.js";
+import { FileTextIcon, UploadIcon, CloseIcon } from "./icons.js";
 import { ProgressBar } from "./WidgetShell.js";
 
 /** "512 B", "2 KB", "1.5 MB": binary units (1 KB is 1024 bytes), one decimal below 10. */
@@ -96,6 +96,7 @@ export function FileDrop({ id, accept, file, uploading = false, disabled = false
       data-state={state === "error" ? "error" : undefined}
       data-dragover={over ? "true" : undefined}
       data-disabled={disabled ? "true" : undefined}
+      data-uploading={uploading ? "true" : undefined}
       onDragEnter={enter}
       onDragOver={(e) => {
         if (!inert && carriesFiles(e)) e.preventDefault();
@@ -127,6 +128,8 @@ export function FileDrop({ id, accept, file, uploading = false, disabled = false
             {uploading ? (
               <Button
                 size="s"
+                variant="ghost"
+                icon={<CloseIcon />}
                 onClick={() => {
                   setStatus("Upload cancelled.");
                   onCancel?.();

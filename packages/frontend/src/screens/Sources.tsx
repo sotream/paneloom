@@ -226,7 +226,7 @@ export function Sources() {
         <time dateTime={s.createdAt} title={fullTime(s.createdAt)}>
           {relativeTime(new Date(s.createdAt).getTime(), now())}
         </time>
-        {n !== undefined && ` · ${n === 0 ? "Not used yet" : `Used in ${n} ${n === 1 ? "dashboard" : "dashboards"}`}`}
+        {n !== undefined && !(n === 0 && s.id === focusId) && ` · ${n === 0 ? "Not used yet" : `Used in ${n} ${n === 1 ? "dashboard" : "dashboards"}`}`}
       </>
     );
   };
@@ -239,13 +239,13 @@ export function Sources() {
       toolbar={
         (result || (load.state === "ok" && sources.length > 0)) && (
           <>
+            {result && <ReplaceNotice result={result} />}
             {load.state === "ok" && sources.length > 0 && (
               <>
                 {admin && <AddSourceMenu onChoose={setDialog} align="start" />}
                 <Count>{sourcesCount(sources.length)}</Count>
               </>
             )}
-            {result && <ReplaceNotice result={result} />}
           </>
         )
       }

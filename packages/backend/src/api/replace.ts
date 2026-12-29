@@ -41,6 +41,19 @@ function fieldAt(widget: Widget, path: string): string | undefined {
   return (widget.query[m[1] as (typeof PARTS)[number]][Number(m[2])] as { field?: string } | undefined)?.field;
 }
 
+/** The columns a widget's issues are about, once each, in the order of the query. */
+function columnsOf(widget: Widget, errors: readonly { code: string; path: string }[]): AffectedColumn[] {
+  const columns: AffectedColumn[] = [];
+  for (const i of [...errors].sort((a, b) => order(a.path) - order(b.path))) {
+    if (i.code !== "unknown_column" && i.code !== "type_mismatch") continue;
+    const name = fieldAt(widget, i.path);
+    if (name === undefined) continue;
+    const problem = i.code === "unknown_column" ? "missing" : "type_changed";
+    if (!columns.some((c) => c.name === name && c.problem === problem)) columns.push({ name, problem });
+  }
+  return columns;
+}
+
 /**
  * Per dashboard, the widgets that would break on the new columns: the existing validator, one call per widget (a call on the
  * whole dashboard stops at 50 issues), counting only `unknown_column` (missing) and `type_mismatch` (type changed). The schema is
@@ -51,8 +64,11 @@ export function affectedWidgets(
   key: string,
   table: string,
   newColumns: readonly Col[],
+  /** The columns the source has now: what a widget already fails on against them is not the new file's doing. */
+  oldColumns?: readonly Col[],
 ): { dashboards: DashboardAffected[]; affected: number } {
   const schema = csvSchema(key, table, newColumns);
+  const before = oldColumns && csvSchema(key, table, oldColumns);
   let affected = 0;
   const out = dashboards.map((d): DashboardAffected => {
     const row: DashboardAffected = { id: d.id, title: d.title, widgets: [] };
@@ -65,14 +81,9 @@ export function affectedWidgets(
     for (const w of doc.widgets) {
       const result = validateWidget(w, { schema, others: doc.widgets });
       if (result.ok) continue;
-      const columns: AffectedColumn[] = [];
-      for (const i of [...result.errors].sort((a, b) => order(a.path) - order(b.path))) {
-        if (i.code !== "unknown_column" && i.code !== "type_mismatch") continue;
-        const name = fieldAt(w, i.path);
-        if (name === undefined) continue;
-        const problem = i.code === "unknown_column" ? "missing" : "type_changed";
-        if (!columns.some((c) => c.name === name && c.problem === problem)) columns.push({ name, problem });
-      }
+      const now = before ? validateWidget(w, { schema: before, others: doc.widgets }) : undefined;
+      const had = now && !now.ok ? columnsOf(w, now.errors) : [];
+      const columns = columnsOf(w, result.errors).filter((c) => !had.some((h) => h.name === c.name && h.problem === c.problem));
       if (columns.length > 0) row.widgets.push({ id: w.id, title: widgetTitle(w), type: w.component, columns });
     }
     affected += row.widgets.length;

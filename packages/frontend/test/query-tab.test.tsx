@@ -48,7 +48,7 @@ describe("the Query tab", () => {
     expect(within(panel).getByText("1 row")).toBeTruthy();
     expect(within(panel).getByText("SELECT count(*) AS lead_count FROM crm.leads")).toBeTruthy();
     expect(within(panel).getAllByRole("listitem").map((l) => l.textContent)).toContain("$12026-01-01");
-    expect(within(panel).getByText("This query is read-only: it runs on a read-only connection.")).toBeTruthy();
+    expect(within(panel).getByText("Read-only. Paneloom runs SELECT queries only, and query results are never sent to the model.")).toBeTruthy();
     expect(panel.textContent).not.toContain("30 rows");
   });
 

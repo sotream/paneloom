@@ -28,9 +28,10 @@ export function FindingRowsDialog({ dashboardId, message, csv, actions, onClose 
   const total = load.state === "ok" ? load.data.total : d.count;
   // ponytail: told by the values (a database sends big integers and decimals as text), not by the column's type; a text column of plain digits is right-aligned too
   const numeric = load.state === "ok" ? load.data.columns.map((_, k) => { const v = load.data.rows.map((r) => r[k]).filter((x) => x !== null); return v.length > 0 && v.every((x) => typeof x === "number" || (typeof x === "string" && NUMBER.test(x))); }) : [];
+  const yesNo = csv && load.state === "ok" && load.data.rows.some((r) => r.some((v) => typeof v === "boolean"));
   const note = load.state === "ok" && (
     <span className="finding-rows__note pl-t-label">
-      {total > load.data.rows.length ? `First ${load.data.rows.length} of ${count(total)} rows.` : total === 1 ? "1 row." : `All ${count(total)} rows.`} Values as in the {csv ? "file" : "database"}.
+      {total > load.data.rows.length ? `First ${load.data.rows.length} of ${count(total)} rows.` : total === 1 ? "1 row." : `All ${count(total)} rows.`} Values as in the {csv ? "file" : "database"}{yesNo ? "; yes/no values are shown as true/false" : ""}.
     </span>
   );
   // on the body: the chat panel makes a stacking context of its own, and the widgets would paint over the dialog
