@@ -399,3 +399,31 @@ The glyph of an `IdeaCard` and the icon of a `SourceChoiceCard` SHALL play their
 
 - **WHEN** each of the four idea cards is hovered
 - **THEN** `KpiCard` draws `hash`, `LineChart` draws `chart-line`, `BarChart` draws `chart-bar` and `DataTable` redraws `table-2`
+
+### Requirement: The canvas while the AI waits for an answer
+
+While the latest stored message of the AI is a question (`clarify`), the canvas of "Start from an idea" SHALL show `paneloom-07` at 432 × 192, `space-7` above one line, `body`, `text-muted`: "Answer in Ask AI, and your first widget will appear here.", with no heading and no idea cards. This overrides "When the start screen shows" and "Idea cards". The message box has no Ideas button; "/" keeps its ideas.
+
+#### Scenario: A question on a new dashboard
+
+- **GIVEN** an editor's first request was answered with a question
+- **THEN** the canvas shows the illustration and the line, with no "Start from an idea" and no idea card
+
+#### Scenario: Ideas elsewhere
+
+- **WHEN** the person types "/"
+- **THEN** the ideas are offered as before
+
+### Requirement: When the waiting line goes
+
+The waiting state SHALL stay while the person's answer is being worked on and after it fails or is stopped. It SHALL end when a newer answer of the AI is not a question. A source change in the chat removes the question's options and keeps the waiting state. A viewer's empty canvas is unchanged.
+
+#### Scenario: Answered with a text
+
+- **WHEN** the next answer is a text
+- **THEN** the heading, its line and the idea cards are back
+
+#### Scenario: No flash
+
+- **WHEN** the person answers the question
+- **THEN** no idea card appears while the turn runs

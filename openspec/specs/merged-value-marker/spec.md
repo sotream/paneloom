@@ -7,7 +7,7 @@ TBD - created by archiving change value-merge-rules. Update Purpose after archiv
 
 ### Requirement: A merged value carries an info marker
 
-Where a widget shows a value that a rule of its source made (the label that is a rule's name, for a column that the widget's query reads as a dimension, and the column has an active rule), the widget SHALL show a small marker after the value: `InfoIcon`, 16 px, `text-muted`, in a button (`MergedMarker`, design system) with the accessible name “Merged from <n> spellings” (n the rule's value count). The marker replaces the caption “4 spellings of Kyiv merged” of 16 Nov, which SHALL NOT be shown. The marker SHALL be a focusable `button` (no hover-only), opening on hover, focus and click or tap, closing on `Escape`, blur or a second press, and SHALL carry `aria-expanded`. Where it can sit today, from the code of the renderers: `BarChart` (after the category label, outside the truncated text, so that a long name cuts and the marker stays), `LineChart` (after a series name in the legend, `labels: "legend"`; the end labels are SVG text and carry none, so a chart with `labels: "end"` shows the marker in a legend line instead, or none when it has one series), `DataTable` (after the text of a `text` cell, the cell keeps its tooltip), `FilterOption` and the filter's chosen-value text (after the label), and `KpiCard` and any widget with no per-value label (a number only): next to the widget title in `WidgetShell` (the title gets a `marker` slot), for a KPI whose query filters on a merged column, with the same popover. A widget whose labels are not a rule's name has no marker, and a value equal to a rule's name by chance (not produced by the rule) is not distinguished by the code and carries the marker as well, which the popover's list makes plain.
+Where a widget shows a value that is an active rule's name, in a column it reads, it SHALL show `MergedMarker` after the value: `InfoIcon`, 16 px, `text-muted`, in a focusable button that opens on hover, focus and click or tap, closes on `Escape`, blur or a second press, and carries `aria-expanded`. Its accessible name is the popover's title. A value equal to a rule's name by chance carries it too. The marker replaces the caption “4 spellings of Kyiv merged”.
 
 #### Scenario: A bar chart
 
@@ -31,7 +31,7 @@ Where a widget shows a value that a rule of its source made (the label that is a
 
 ### Requirement: The popover is not clipped by its widget
 
-The marker's popover (`Popover`, design system, a small floating panel) SHALL be placed in the browser's top layer with the placement of `Menu` (`useTopLayer`, `popover="manual"`), so that it is not clipped by the widget's `overflow`, floats over neighbouring widgets, and opens above the marker when there is no room below (and below by default), with `space-1` between them and `space-2` to the window's edge. It SHALL hold, in this order: the title “Merged from <n> spellings” (`label`), up to 5 spellings, each in the monospace style with its row count at the right (“"Kyiv " 1”), the largest first (the quotes of “What a finding card shows” for a spelling with an invisible difference), “and <k> more” when more, and the line “Your decision. Up to 5 shown; full list in Choices.” in `text-muted`. The spellings and counts come from `GET /api/v1/sources/:id/value-rules` (read once per dashboard view and per source, and again after a rule changes). It is not a tooltip: it takes focus-within without trapping it. In a test DOM with no Popover API it stays in the page, placed by its stylesheet, as `Menu` does.
+The marker's popover (`Popover`, design system) SHALL be in the browser's top layer with the placement of `Menu` (`useTopLayer`, `popover="manual"`): not clipped by the widget, above the marker when there is no room below, `space-1` from it and `space-2` from the window's edge. It takes focus-within without trapping. With no Popover API it stays in the page, as `Menu` does. The rules are read from `GET .../value-rules` once per dashboard view and source, and again after a change.
 
 #### Scenario: Not clipped
 
@@ -42,9 +42,57 @@ The marker's popover (`Popover`, design system, a small floating panel) SHALL be
 #### Scenario: Seven spellings
 
 - **GIVEN** a rule of seven spellings
-- **THEN** the popover lists the five largest and “and 2 more”, and the title reads “Merged from 7 spellings”
+- **THEN** the popover lists the five largest and “and 2 more”, the title reads “Merged from 7 spellings”, and the last line ends with “Full list in Value rules”, a link
 
 #### Scenario: Reduced motion
 
 - **WHEN** the person prefers reduced motion
 - **THEN** the popover appears with no movement, as other floating panels do
+
+### Requirement: Where the marker sits
+
+The marker SHALL sit: `BarChart` after the category label, outside the cut text; `LineChart` after the series name in the legend (with end labels, in a legend line, none for one series); `DataTable` after a `text` cell's text; filter options and the chosen value after the label; a `KpiCard` or a widget with no per-value label, next to the title (`WidgetShell` `marker` slot) when its query filters on the merged value.
+
+#### Scenario: A long name
+
+- **WHEN** a bar's category is cut
+- **THEN** the marker stays visible after it
+
+### Requirement: What the popover holds
+
+The popover SHALL hold, in order: its title (`label`); up to 5 spellings, monospace, each with its rows at the right, largest first (quoted for an invisible difference); “and <k> more” when there are more; and one `text-muted` line. The title is “Merged from <n> spellings”, or for a renamed rule “Renamed from <spelling>”, the spelling with the most rows.
+
+#### Scenario: A renamed value
+
+- **GIVEN** a rule of `in_app` (900 rows) and `In_App` (3) renamed to `in app`
+- **THEN** the title reads “Renamed from in_app” and both spellings and counts follow
+
+### Requirement: The popover says who decided
+
+The last line SHALL be “Merged by you” for the maker of the rule, “Merged by <name>” for everybody else, and “Merged manually” with no known author. For a renamed rule it is “Renamed by you”, “Renamed by <name>” or “Renamed manually”, from `renamedBy`. Only with “and <k> more”, and only for a person who can open the Value rules list, it SHALL continue “. Full list in Value rules”. “Your decision” and “Up to 5 shown” are not shown.
+
+#### Scenario: A colleague
+
+- **GIVEN** a rule of two spellings made by Ana
+- **WHEN** another person opens the popover
+- **THEN** the last line is “Merged by Ana”
+
+#### Scenario: No author
+
+- **GIVEN** a rule with no actor
+- **THEN** the last line is “Merged manually”
+
+### Requirement: Value rules in the popover is a link
+
+In “Full list in Value rules”, “Value rules” SHALL be a link to the source's Value rules list, scrolled to the rule's column, reachable by pointer and keyboard without the popover closing. A person who cannot open that list SHALL see “and <k> more” alone, with no such sentence.
+
+#### Scenario: Follow the link
+
+- **GIVEN** a rule of seven spellings
+- **WHEN** the person presses “Value rules” in the popover
+- **THEN** the source page opens at the column's rules
+
+#### Scenario: No access to the list
+
+- **WHEN** the person cannot open the Value rules list
+- **THEN** the popover shows “and 2 more” and no “Full list in Value rules”

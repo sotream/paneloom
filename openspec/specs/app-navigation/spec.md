@@ -1104,7 +1104,7 @@ The look of "One table look" SHALL apply to each of the six tables by the same d
 
 ### Requirement: Table width
 
-A page table SHALL keep its natural width (`page-table-widths`), at least 560 px and at most 960 px, from the inset line. A table narrower than 560 px SHALL give the spare width to the column before ⋯ (or the last action column): Secret in Webhooks. View data keeps its fill column and its page's 1200 px. The Activity table is always 960 px where the window has room.
+A page table SHALL keep its natural width (`page-table-widths`), at least 560 px and at most 960 px, from the inset line. A table narrower than 560 px SHALL give the spare width to the column before ⋯ (or the last column): Secret in Webhooks. View data follows the same rule with at most its page's 1200 px. The Activity table is always 960 px where the window has room.
 
 #### Scenario: A narrow table
 

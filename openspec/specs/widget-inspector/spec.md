@@ -364,7 +364,7 @@ The "History" section SHALL list this widget's versions, newest first, the lates
 
 ### Requirement: The Query tab lists Choices
 
-The Query tab SHALL show a "Choices" section (it was "Assumptions") with the subtitle "What AI decided and what you set. Check these first.", listing in this order the value-rule rows of the widget (below), the widget's stored assumptions, its generated direction lines and one row "<field label>: <value>" for every pinned field that the Settings section can set (Title, Sort) and that is not a direction; a pinned direction SHALL be the direction line, not a second row. The rows SHALL be one list on `surface-sunken` with `radius-control`, a 1 px `border-default` and a divider between rows, the look of the History list of the Edit tab. Each row SHALL have a `ChoiceSource` badge before its "Change" button. The source SHALL be taken from the pinned list: a path in `pinned` is the person's (`you`), including a pin pressed on an unchanged AI value, otherwise the AI's; the AI's assumptions are always the AI's; a direction line follows the pin of `/props/polarity` or of its column's `/props/columns/<field>/polarity`. For a person's choice the badge SHALL read "You" when the person is the caller, otherwise "Set by <label>", and "Set by a person" when the server knows no actor. "Change" SHALL be on every row for editors only: on an assumption it opens the Edit tab with the AI field prefilled, on any other row it opens the Edit tab with the matching Settings field focused. A value-rule row SHALL exist for every column that the widget's query reads as a dimension or a filter field and that has an active rule of its source (`value-rules`): one row per column, source "You" (or "Set by <label>" as for any person's choice, by the actor of the newest rule of the column), with the text "“<column>”: <n> spellings merged as “<name>”." for one rule (the count is of the spellings it holds) and "“<column>”: <g> groups merged, <n> spellings in all." for two or more. The row has `Undo` for an editor (it removes the column's rules, as Remove in Value rules does, with no confirmation), and for two or more groups also `Show` (opens the Value rules list of the source, scrolled to the column) and `Change` (the same, with the first rule's `Edit name` open). A stored assumption SHALL be hidden (not struck out) from the list when the widget has a `spellings` entry (`widget-assumptions`) for its index whose column is a column of the widget's tables with an active rule of the source: the rule row says it. An assumption with no `spellings` entry, such as every assumption stored before this change, SHALL NOT be hidden or struck out, because the code does not know which column a model's sentence is about; the old line stays below the rule row as it is. Hiding is for the list only: the assumption stays stored, returns when the rule is removed, and is in Copy for AI as before. With no row the section SHALL say "Nothing to check here.".
+The Query tab SHALL show a "Choices" section with the subtitle "What AI decided and what you set. Check these first.", listing the widget's value-rule rows, stored assumptions, direction lines, and one row "<field label>: <value>" per pinned Settings field (Title, Sort) that is not a direction. A pinned direction SHALL be the direction line only. Rows SHALL be one list on `surface-sunken`, `radius-control`, 1 px `border-default`, dividers between. With no row: "Nothing to check here.".
 
 #### Scenario: A mixed widget
 
@@ -403,14 +403,14 @@ The Query tab SHALL show a "Choices" section (it was "Assumptions") with the sub
 
 #### Scenario: A merged column
 
-- **GIVEN** a bar chart by `city` and a rule that merges four spellings as `Kyiv`, and the assumption "City names are used as stored" (AI)
+- **GIVEN** a bar chart by `city`, a rule that merges four spellings as `Kyiv`, and the assumption "City names are used as stored" (AI)
 - **WHEN** an editor opens the Query tab
-- **THEN** the first row is "“city”: 4 spellings merged as “Kyiv”." with the source "You" and `Undo`, and "City names are used as stored" follows it, unchanged and not struck out
+- **THEN** the first row is "“city”: 4 spellings merged as “Kyiv”." with the source "You", `Change` and `Undo`, and "City names are used as stored" follows it, unchanged
 
 #### Scenario: Several groups
 
-- **GIVEN** three rules on `status` that hold 8 spellings in all
-- **THEN** the row reads "“status”: 3 groups merged, 8 spellings in all." with `Show`, `Change` and `Undo`
+- **GIVEN** three rules on `status` that hold 8 spellings in all, none renamed
+- **THEN** an editor sees "“status”: 3 groups merged, 8 spellings in all." with `Change` and `Undo` on a second row, and no `Show`
 
 #### Scenario: A column the widget does not read
 
@@ -420,7 +420,7 @@ The Query tab SHALL show a "Choices" section (it was "Assumptions") with the sub
 #### Scenario: A viewer
 
 - **WHEN** a viewer opens the Query tab of the merged bar chart
-- **THEN** the row is shown with no `Undo`, `Show` or `Change`
+- **THEN** the row has `Show` and no `Change` or `Undo`
 
 #### Scenario: A spelling assumption is hidden while a rule is active
 
@@ -765,3 +765,64 @@ Pressing "Remove widget" SHALL save the dashboard through the removal of the cha
 
 - **WHEN** a person who cannot edit selects a widget
 - **THEN** there is no Edit tab and no "Remove widget"
+
+### Requirement: Who made a Choices row
+
+Each Choices row SHALL have a `ChoiceSource` badge. The source SHALL come from the pinned list: a path in `pinned` is the person's, including a pin on an unchanged AI value, otherwise the AI's; assumptions are always the AI's; a direction line follows the pin of `/props/polarity` or `/props/columns/<field>/polarity`. A person's badge SHALL read "You" for the caller, otherwise "Set by <label>", and "Set by a person" with no known actor.
+
+#### Scenario: A pin of another person
+
+- **WHEN** a row was pinned by Ana and another person opens the tab
+- **THEN** its badge reads "Set by Ana"
+
+### Requirement: Change on a Choices row
+
+On a row that is not a value-rule row, "Change" SHALL be shown to editors only: on an assumption it opens the Edit tab with the AI field prefilled, on any other it opens the Edit tab with the matching Settings field focused.
+
+#### Scenario: A viewer has no Change
+
+- **WHEN** a viewer opens the tab of a widget with one assumption
+- **THEN** the row has no button
+
+### Requirement: A value-rule row of Choices
+
+There SHALL be one value-rule row per column that the widget reads as a dimension or filter field and that has an active rule, sourced from the newest rule's actor ("You" or "Set by <label>"). Text: one rule, "“<column>”: <n> spellings merged as “<name>”."; more, "“<column>”: <g> groups merged, <n> spellings in all."; more with r renamed rules (`renamed` of the rules list), "“<column>”: <g> groups merged, <r> renamed".
+
+#### Scenario: A renamed group
+
+- **GIVEN** six rules on `channel`, one of them renamed
+- **THEN** the row reads "“channel”: 6 groups merged, 1 renamed"
+
+#### Scenario: One renamed rule
+
+- **GIVEN** one rule on `channel` renamed to `in app`
+- **THEN** the row reads "“channel”: 2 spellings merged as “in app”."
+
+### Requirement: The actions of a value-rule row
+
+A value-rule row's buttons SHALL be on a second row under its text and badge. An editor sees `Change` and `Undo`; a viewer sees only `Show`. `Show` opens the source's Value rules list scrolled to the column. `Change` does the same and, with exactly one rule, opens its name field focused; with more, no field is open. `Undo` opens the confirm dialog of "Removing rules asks first".
+
+#### Scenario: Change with one group
+
+- **WHEN** an editor presses `Change` on a row of one rule
+- **THEN** the Value rules list opens with that rule's name field open and focused
+
+#### Scenario: Change with five groups
+
+- **WHEN** an editor presses `Change` on a row of five rules
+- **THEN** the list opens at the column with no field open
+
+#### Scenario: A narrow panel
+
+- **WHEN** the panel is at its narrowest
+- **THEN** the text wraps by words over the full row width and no button is cut
+
+### Requirement: A spelling assumption is hidden while a rule is active
+
+A stored assumption SHALL be left out of the list (not struck out) when the widget has a `spellings` entry (`widget-assumptions`) for its index whose column, in one of the widget's tables, has an active rule. An assumption with no entry SHALL NOT be hidden. Hiding is for the list only: the assumption stays stored, returns when the rule is removed, and stays in Copy for AI.
+
+#### Scenario: Hidden and back
+
+- **GIVEN** an assumption with a `spellings` entry for `city` and a rule on `city`
+- **WHEN** the rule is removed
+- **THEN** the assumption, hidden until then, is listed again

@@ -7,7 +7,7 @@ TBD - created by archiving change add-design-system-foundations. Update Purpose 
 
 ### Requirement: Button
 
-`Button` SHALL render a native `button` with `variant` (`primary`, `secondary`, `ghost`, default `secondary`), `size` (`m` 32 px high, `s` 28 px high, default `m`), a leading `icon` and its label as children. A `ghost` Button SHALL always have a leading `icon` (the type requires it), because its quiet look without a frame leaves the icon as the only mark of an action; `primary`, `secondary` and `danger` take an icon only when their own rule asks for one. It SHALL take every colour, size, radius, space and text style from the exported variables, apply hover and focus with `:hover` and `:focus-visible`, and show the disabled look with colour only, never with opacity. Disabled SHALL be the native `disabled` attribute and SHALL NOT react to hover. `primary` is the one main action of a group, `ghost` is neutral and never accent. The focus ring SHALL be a 2 px gap in `var(--ring-offset, var(--color-surface-canvas))` followed by a 4 px `accent-fill` ring; a `ghost` Button in focus also SHALL have the hover background.
+`Button` SHALL be a native `button`: `variant` `primary`, `secondary` (default), `ghost` or `danger`; `size` `m` 32 px (default) or `s` 28 px; a leading `icon`; its label. A `ghost` one has an icon unless the designer’s mockup draws none. All looks come from token variables; hover and focus are CSS; disabled is the native attribute, colour only. `primary` is the one main action of a group. Focus: a 2 px gap in `--ring-offset` (canvas by default) then a ring.
 
 #### Scenario: Variants and sizes
 
