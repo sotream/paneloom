@@ -6,7 +6,7 @@
 
 .pl-chat {
   --ring-offset: var(--color-surface-default); --pl-ring: 0 0 0 2px var(--ring-offset), 0 0 0 4px var(--color-text-default);
-  position: relative; flex: none; display: flex; flex-direction: column; box-sizing: border-box; width: 340px; height: 100%; overflow: hidden;
+  position: relative; flex: none; display: flex; flex-direction: column; box-sizing: border-box; width: 340px; height: 100%; overflow: clip;
   background: var(--color-surface-default); border-right: 1px solid var(--color-border-default); color: var(--color-text-default);
   transition: width var(--motion-duration-slow) var(--motion-ease-standard);
 }

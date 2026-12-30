@@ -405,6 +405,8 @@ export function AskAi(p: AskAiProps) {
 
   async function undo(m: ChatMessageView) {
     if (!id || m.version === undefined || working) return;
+    // the pressed button goes away with the answer: the box takes focus at once, before the button is disabled
+    box.current?.focus();
     setWorking(true);
     setNote(undefined);
     try {
@@ -419,7 +421,6 @@ export function AskAi(p: AskAiProps) {
       setNote(CHAT_UNDO_FAILED);
     }
     setWorking(false);
-    keepFocus();
   }
 
   /** A button of a finding: `Edit name` and the reviews only change what is shown; the others are a pick, applied by the server's code. */

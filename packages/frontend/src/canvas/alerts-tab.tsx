@@ -422,7 +422,7 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
             </SelectInput>
             <div>
               <SegmentedControl label="Point" options={[{ value: "last", label: "Last point" }, { value: "previous", label: "Previous point" }]} value={point} onChange={(v) => setPoint(v as "last" | "previous")} />
-              <p className="pl-field__line pl-t-caption">{POINT_HINT}</p>
+              <p className="pl-field__line pl-t-label">{POINT_HINT}</p>
             </div>
           </>
         )}
@@ -485,7 +485,7 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
           {select(withStored(RENOTIFY, renotify), renotify, setRenotify, "Remind while triggered", undefined, "renotifyMinutes", (v) => v > 0 && v < cooldown)}
           <div>
             <SegmentedControl label="When there is no data" options={[{ value: "error", label: "Count as error" }, { value: "ignore", label: "Ignore" }]} value={onNoData} onChange={(v) => setOnNoData(v as "error" | "ignore")} />
-            <p className={err("onNoData") ? "pl-field__line pl-field__line--error pl-t-caption" : "pl-field__line pl-t-caption"}>{err("onNoData") ?? NO_DATA_HINT}</p>
+            <p className={err("onNoData") ? "pl-field__line pl-field__line--error pl-t-label" : "pl-field__line pl-t-label"}>{err("onNoData") ?? NO_DATA_HINT}</p>
           </div>
         </Disclosure>
       </div>

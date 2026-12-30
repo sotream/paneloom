@@ -60,6 +60,8 @@ a { color: var(--color-accent-text); }
    The DOM order is the focus order (search, Source, Sort, count); `order` puts the count before Sort on a wide row. Nothing is aligned right. */
 .screen-toolbar--dashboards { gap: var(--space-2); }
 /* no results: the state starts space-8 under the toolbar (its 24 and these) */
+/* flow-root: the margin does not collapse into the toolbar's */
+.screen-toolbar--dashboards + div { display: flow-root; }
 .screen-toolbar--dashboards + div > .pl-empty { margin-top: var(--space-6); }
 .screen-toolbar--dashboards .dashboards-search { order: 0; flex: 0 1 320px; width: 320px; min-width: 0; }
 .screen-toolbar--dashboards .dashboards-source { order: 1; }
@@ -152,6 +154,7 @@ table.page-table { table-layout: fixed; }
 .replace-file__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
 .replace-file__meta { color: var(--color-text-subtle); }
 .replace-confirm.dialog-text { gap: var(--space-4); }
+.pl-dialog .replace-confirm > .pl-notice { margin: 0; }
 .replace-rows { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-4); }
 .replace-rows ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .replace-rows ul li { display: flex; align-items: flex-start; gap: var(--space-2); overflow-wrap: anywhere; }
@@ -325,13 +328,14 @@ code { font-family: var(--typography-code-font-family); }
 .value-rules td { vertical-align: top; overflow-wrap: anywhere; padding-block: calc(var(--space-2) + 2px); }
 .value-rules td:last-child, .value-rules td:first-child:has(input) { padding-block: calc(var(--space-2) - 2px); }
 .value-rules td:first-child:has(input) { padding-right: 0; }
+/* the row being edited: spellings and buttons on the centre line of the 32 px field */
+.value-rules tr:has(input) td:nth-child(2) { padding-top: calc(var(--space-2) + 4px); }
+.value-rules tr:has(input) td:last-child { padding-top: var(--space-2); }
 .value-rules td:first-child { overflow-wrap: break-word; }
 .value-rule[data-inactive] td { color: var(--color-text-muted); }
 .value-rule__error { margin: var(--space-1) 0 0; color: var(--color-status-error); }
-/* the line of a refused name is a row of its own, the whole width of the table */
-/* the refusal of a name is one line across the whole row, under its cells */
+/* the refusal of a name is one line across the whole row, under its cells: 6 under the field, 8 over the line; Refusal pads the cells by its measured height */
 .value-rule[data-message] { position: relative; }
-.value-rule[data-message] td { padding-bottom: calc(var(--space-7) - 2px); }
 .value-rule__message { position: absolute; inset: auto var(--space-3) var(--space-2); margin: 0; color: var(--color-status-error); }
 .value-rule__count { color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
 .value-rule__merged { margin-top: var(--space-1); color: var(--color-text-subtle); }
@@ -341,7 +345,7 @@ code { font-family: var(--typography-code-font-family); }
 .value-rule__menu .pl-menu__popover { min-width: 0; width: 190px; }
 .value-rule__menu .pl-menu-item { font-weight: var(--typography-body-font-weight); font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); }
 .value-rule__link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; border-radius: var(--radius-control); }
-.value-rule__link:focus-visible, .title-input:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-surface); }
+.value-rule__link:focus-visible, .title-input:focus-visible, .title-input--card:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-surface); }
 /* the merge dialog stands 200 px from the top, so it does not move between its steps */
 .pl-dialog__scrim:has(.merge-values) { align-items: flex-start; padding-top: min(200px, 20vh); }
 .merge-values__options { padding: var(--space-1); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); }
@@ -352,12 +356,11 @@ code { font-family: var(--typography-code-font-family); }
 .value-rule__actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: var(--space-1); }
 @media (max-width: 719px) {
   .value-rules .pl-table-frame, .value-rules .pl-table-frame > table.page-table { width: 100% !important; }
-  .value-rules table.page-table { table-layout: auto; }
+  /* fixed shares, so every group of rules has the same columns whatever its buttons; the buttons wrap */
   .value-rules col { width: auto !important; }
-  /* the same first column in every group of rules */
   .value-rules col:first-child { width: 30% !important; }
-  .value-rule[data-message] td { padding-bottom: calc(var(--space-7) + var(--typography-label-line-height)); }
-  .value-rules td:first-child > * { min-width: 7rem; }
+  .value-rules col:last-child { width: 38% !important; }
+  .value-rule__actions { flex-wrap: wrap; }
 }
 /* View data: as wide as its table, at most its page (1200 px) and not 960 */
 .pl-table-frame--wide { max-width: 100%; }

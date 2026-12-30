@@ -274,7 +274,7 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
                     <span>{titleOf(w)}</span>
                   </label>
                 ))}
-              <p className={err("widgetIds") ? "pl-field__line pl-field__line--error pl-t-caption" : "pl-field__line pl-t-caption"}>{err("widgetIds") ?? CARDS_HINT}</p>
+              <p className={err("widgetIds") ? "pl-field__line pl-field__line--error pl-t-label" : "pl-field__line pl-t-label"}>{err("widgetIds") ?? CARDS_HINT}</p>
             </div>
             )}
             <SegmentedControl label="Repeat" options={[{ value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" }]} value={frequency} onChange={(v) => touch(setFrequency)(v as ReportSchedule["frequency"])} />
