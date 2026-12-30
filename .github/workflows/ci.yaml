@@ -139,7 +139,7 @@ jobs:
           --health-interval 3s --health-timeout 5s --health-retries 20
       # The MySQL and MariaDB servers of the API tests (the same images as packages/data/test/images/compose.yaml, a test compares them).
       mysql:
-        image: mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+        image: mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
         env:
           MYSQL_ROOT_PASSWORD: ci-test-password
         options: >-
@@ -388,7 +388,7 @@ jobs:
     if: needs.scope.outputs.a11y == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    container: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+    container: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
     steps:
       - name: Checkout
         env:
