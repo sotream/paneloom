@@ -269,3 +269,12 @@ A replacement SHALL write only to the sandbox database (a new schema through the
 
 - **WHEN** a replacement of a file with the cell `CANARY-CELL` and the header `canary_col` finishes
 - **THEN** no log line contains `CANARY-CELL`, `canary_col` or the file name
+
+### Requirement: Only new breakage counts
+
+A widget SHALL be affected only for an issue (the same column and problem) it has against the new columns and does not have against the source's current columns. The preview, the 409 check and the replacement SHALL count alike.
+
+#### Scenario: Already broken
+
+- **WHEN** a widget already misses a column and the new file has the same columns
+- **THEN** it is not counted and nothing asks to confirm

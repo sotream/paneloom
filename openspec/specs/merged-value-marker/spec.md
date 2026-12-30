@@ -96,3 +96,12 @@ In “Full list in Value rules”, “Value rules” SHALL be a link to the sour
 
 - **WHEN** the person cannot open the Value rules list
 - **THEN** the popover shows “and 2 more” and no “Full list in Value rules”
+
+### Requirement: The popover title weight
+
+The title of the merged-value popover SHALL be in `label` at weight 500 (the `control` text style).
+
+#### Scenario: Title
+
+- **WHEN** the popover is open
+- **THEN** its title is at weight 500

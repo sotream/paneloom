@@ -826,3 +826,12 @@ A stored assumption SHALL be left out of the list (not struck out) when the widg
 - **GIVEN** an assumption with a `spellings` entry for `city` and a rule on `city`
 - **WHEN** the rule is removed
 - **THEN** the assumption, hidden until then, is listed again
+
+### Requirement: The Query tab's read-only note
+
+The note that ends the Query tab SHALL read "Read-only. Paneloom runs SELECT queries only, and query results are never sent to the model.".
+
+#### Scenario: The note
+
+- **WHEN** the Query tab is open
+- **THEN** it ends with that note

@@ -339,3 +339,12 @@ When `model.target` is absent (a viewer or editor), the intro line of "What goes
 - **GIVEN** `location` `remote`, `provider` `anthropic`, `model` `claude-sonnet-5-5` and no `target`
 - **WHEN** the Data & privacy tab opens
 - **THEN** the intro reads "Claude Sonnet 5.5 by Anthropic, a remote service. Everything marked Sent goes there."
+
+### Requirement: The webhooks line while off
+
+With webhooks off, the line of the Webhooks tab SHALL start "Alerts and reports can post to webhook addresses.", in place of "these addresses".
+
+#### Scenario: Off
+
+- **WHEN** `jobs.webhooks.available` is false
+- **THEN** the line says "webhook addresses"

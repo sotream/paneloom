@@ -13,7 +13,8 @@
 .pl-chat[data-collapsed="true"] { width: 48px; }
 .pl-chat__panel { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 340px; }
 .pl-chat[data-collapsed="false"] .pl-chat__panel { animation: pl-in-fade var(--motion-duration-base) var(--motion-ease-standard) backwards; }
-.pl-chat[data-collapsed="true"] .pl-chat__panel { visibility: hidden; position: absolute; }
+/* the hidden panel keeps its height: without it the log grows to its content and loses its scroll place */
+.pl-chat[data-collapsed="true"] .pl-chat__panel { visibility: hidden; position: absolute; height: 100%; }
 /* the strip's button sits where the header's button does: (48 - 28) / 2 from the top and the side; the unread dot is centred on the button's top right corner (the designer's drawing) */
 .pl-chat { --pl-chat-inset: calc((48px - var(--size-control-s)) / 2); }
 .pl-chat__strip { position: relative; display: flex; justify-content: center; padding: var(--pl-chat-inset) 0 0; }

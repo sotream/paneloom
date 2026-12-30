@@ -93,6 +93,7 @@
 .query-tab__flip { transform: rotate(180deg); }
 .query-tab .query-params { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-1); font-family: var(--typography-code-font-family); font-size: var(--typography-label-font-size); line-height: 20px; }
 .query-params li { display: grid; grid-template-columns: 96px 1fr; gap: var(--space-3); overflow-wrap: anywhere; }
+.query-params li > :first-child { color: var(--color-text-subtle); }
 .query-details { margin: 0; display: grid; gap: var(--space-1); }
 .query-details__row { display: grid; grid-template-columns: 7rem 1fr; gap: var(--space-2); }
 .query-details dt { color: var(--color-text-muted); }

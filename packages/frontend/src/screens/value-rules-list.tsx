@@ -119,6 +119,8 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
       setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== r.id)));
     } catch (e) {
       const taken = nameTakenMessage(e);
+      // the disabled Save dropped focus: it goes to the field, which stays open
+      section.current?.querySelector<HTMLInputElement>(`tr[data-rule="${r.id}"] input`)?.focus();
       // the field stays open with the server's line until the text changes
       if (taken) setEditing((x) => (x?.id === r.id && x.value.trim() === name ? { ...x, taken } : x));
       setErrors((all) => (taken ? Object.fromEntries(Object.entries(all).filter(([k]) => k !== r.id)) : { ...all, [r.id]: NOT_SAVED }));
