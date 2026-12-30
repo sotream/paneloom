@@ -98,7 +98,7 @@
   .pl-dcard__menu .pl-menu__button { background: transparent; border-color: transparent; }
   .pl-dcard:hover .pl-dcard__menu .pl-menu__button, .pl-dcard:focus-within .pl-dcard__menu .pl-menu__button { background: var(--color-surface-default); border-color: var(--color-border-default); }
   .pl-dcard:hover .pl-dcard__menu .pl-menu__button, .pl-dcard:focus-within .pl-dcard__menu .pl-menu__button, .pl-scard:hover .pl-scard__menu .pl-menu__button, .pl-scard:focus-within .pl-scard__menu .pl-menu__button, .pl-scard--renaming .pl-scard__menu .pl-menu__button { color: var(--color-icon-muted); }
-  .pl-dcard:hover .pl-dcard__menu .pl-menu__button, .pl-scard:hover .pl-scard__menu .pl-menu__button:hover { color: var(--color-icon-default); }
+  .pl-dcard:hover .pl-dcard__menu .pl-menu__button, .pl-dcard:has(:focus-visible) .pl-dcard__menu .pl-menu__button, .pl-scard:hover .pl-scard__menu .pl-menu__button:hover { color: var(--color-icon-default); }
   .pl-dcard:hover .pl-dcard__menu .pl-menu__button:hover { background: var(--color-surface-hover); }
 }
 

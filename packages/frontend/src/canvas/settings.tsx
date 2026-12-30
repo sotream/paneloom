@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
-import { IconButton, PinFilledIcon, PinIcon, SegmentedControl, SortAscIcon, SortDescIcon } from "@paneloom/design-system";
+import { focusByScript, IconButton, PinFilledIcon, PinIcon, SegmentedControl, SortAscIcon, SortDescIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import {
@@ -84,7 +84,19 @@ export function Settings({ dashboardId, version, layoutRevision, dashboard, widg
     target.focus();
   }, [focus?.n]);
 
+  // every control is disabled while a save runs, which drops focus to the page: it goes back to the control that started the save
+  const held = useRef<HTMLElement | undefined>(undefined);
+  useEffect(() => {
+    const el = held.current;
+    if (busy || !el) return;
+    held.current = undefined;
+    const a = document.activeElement;
+    if (a === el || a === document.body) focusByScript(el);
+  }, [busy]);
+
   async function save(next: Widget, change: VersionChange): Promise<boolean> {
+    const active = document.activeElement as HTMLElement | null;
+    held.current = active && root.current?.contains(active) ? active : undefined;
     setBusy(true);
     setNote(undefined);
     const doc: Dashboard = { ...dashboard, widgets: dashboard.widgets.map((w) => (w.id === widget.id ? next : w)) };

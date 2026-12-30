@@ -60,6 +60,7 @@
 /* Quiet (the Dashboards toolbar's Source and Sort): no fill and no border at rest (the border is transparent so the size stays), surface-hover on hover and while open. */
 .pl-filter-trigger--quiet { min-width: 0; max-width: 280px; gap: 6px; padding-right: var(--space-2); background: transparent; border-color: transparent; }
 .pl-filter-trigger--quiet .pl-filter-trigger__value { flex: 0 1 auto; }
+.pl-filter-trigger--quiet.pl-filter-trigger--applied .pl-filter-trigger__value { font-weight: var(--typography-body-strong-font-weight); }
 .pl-filter-trigger--quiet .pl-icon { color: var(--color-icon-subtle); }
 .pl-filter-trigger--quiet:hover:not(:disabled), .pl-filter-trigger--quiet.pl-filter-trigger--open, .pl-filter-trigger--quiet.pl-filter-trigger--open:hover { background: var(--color-surface-hover); border-color: transparent; box-shadow: none; }
 .pl-filter-trigger--quiet.pl-filter-trigger--open:focus-visible { box-shadow: var(--pl-ring); }

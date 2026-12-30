@@ -37,8 +37,9 @@ export function SegmentedControl({ label, options, value, onChange, disabled = f
     const next = options[to];
     if (!next) return;
     e.preventDefault();
-    if (next.value !== value) onChange(next.value);
+    // focus first: a caller that disables the control while it saves then finds focus on the new segment
     refs.current[next.value]?.focus();
+    if (next.value !== value) onChange(next.value);
   }
 
   return (
