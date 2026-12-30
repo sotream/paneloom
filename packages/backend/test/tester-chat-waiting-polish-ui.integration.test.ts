@@ -166,8 +166,8 @@ describe("dashboard-start-screen: the canvas while the AI waits for an answer", 
     await expectIdeas(page);
     await page.getByText("Pick one to put it in the Ask AI field, then change it as you like.").waitFor();
     const after = await art(page);
-    // waiting: 432 x 192; idle: 324 x 144 (dashboard-start-screen); both centred in the same column
-    expect([Math.round(before.w), Math.round(before.h), Math.round(after.w), Math.round(after.h)]).toEqual([432, 192, 324, 144]);
+    // waiting and idle ideas canvas are both 432 x 192 (figma-alignment "The idle ideas canvas illustration")
+    expect([Math.round(before.w), Math.round(before.h), Math.round(after.w), Math.round(after.h)]).toEqual([432, 192, 432, 192]);
     expect(Math.abs(after.x + after.w / 2 - (before.x + before.w / 2)), "the illustration, same place across").toBeLessThanOrEqual(1);
     await context.close();
   }, 60_000);

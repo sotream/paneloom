@@ -8,4 +8,4 @@
 ## 2. Check
 
 - [x] 2.1 `pnpm -r typecheck` and `pnpm lint`.
-- [ ] 2.2 Full test run.
+- [x] 2.2 Full test run.
