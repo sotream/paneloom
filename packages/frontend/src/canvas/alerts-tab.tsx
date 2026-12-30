@@ -468,7 +468,7 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
                   disabled={!hooks.includes(w.id) && hooks.length >= 3}
                   onChange={(e) => setHooks(e.target.checked ? [...hooks, w.id] : hooks.filter((h) => h !== w.id))}
                 />
-                <span>{w.name}</span>
+                <span className="pl-t-body">{w.name}</span>
                 <span className="pl-check-row__meta">{hostText(w)}</span>
               </label>
             ))}

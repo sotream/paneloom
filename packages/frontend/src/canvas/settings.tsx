@@ -86,6 +86,8 @@ export function Settings({ dashboardId, version, layoutRevision, dashboard, widg
 
   // every control is disabled while a save runs, which drops focus to the page: it goes back to the control that started the save
   const held = useRef<HTMLElement | undefined>(undefined);
+  // a save started by Tab or Shift+Tab out of a field runs in its blur, where the page has focus: the control it was leaving for is the one to hold
+  const leftFor = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const el = held.current;
     if (busy || !el) return;
@@ -95,7 +97,7 @@ export function Settings({ dashboardId, version, layoutRevision, dashboard, widg
   }, [busy]);
 
   async function save(next: Widget, change: VersionChange): Promise<boolean> {
-    const active = document.activeElement as HTMLElement | null;
+    const active = document.activeElement === document.body ? leftFor.current : (document.activeElement as HTMLElement | null);
     held.current = active && root.current?.contains(active) ? active : undefined;
     setBusy(true);
     setNote(undefined);
@@ -152,7 +154,7 @@ export function Settings({ dashboardId, version, layoutRevision, dashboard, widg
   );
 
   return (
-    <section ref={root} className="settings" aria-labelledby={headingId}>
+    <section ref={root} className="settings" aria-labelledby={headingId} onBlurCapture={(e) => (leftFor.current = e.relatedTarget as HTMLElement | null)}>
       <h3 id={headingId}>{SETTINGS_HEADING}</h3>
       <p className="help">{SETTINGS_SUBTITLE}</p>
       {fields.map((f) => (

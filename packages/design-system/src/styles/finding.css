@@ -40,6 +40,12 @@
 .pl-finding__chip { display: inline-flex; align-items: baseline; gap: var(--space-2); box-sizing: border-box; max-width: 100%; padding: 0 var(--space-2); background: var(--color-surface-sunken); border-radius: var(--radius-control); }
 .pl-finding__value { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .pl-finding__count { flex: none; color: var(--color-text-muted); }
+/* the card of a merge (Figma 940:20025): 8 px radius, 10 px above, 18 px lines, bordered 24 px chips */
+.pl-finding[data-variant="full"] { border-radius: calc(var(--radius-control) * 2); padding-top: calc(var(--space-2) + 2px); }
+.pl-finding[data-variant="full"] .pl-finding__rows, .pl-finding[data-variant="full"] .pl-finding__chip, .pl-finding[data-variant="full"] .pl-finding__left, .pl-finding[data-variant="full"] .pl-finding__note { line-height: 18px; }
+.pl-finding[data-variant="full"] .pl-finding__note { font-size: var(--typography-label-font-size); color: var(--color-text-subtle); }
+.pl-finding[data-variant="full"] .pl-finding__chips { gap: calc(var(--space-1) + 2px); }
+.pl-finding[data-variant="full"] .pl-finding__chip { gap: calc(var(--space-1) + 2px); padding: 2px var(--space-2); border: 1px solid var(--color-border-default); }
 /* a value of a merge (ValueCard): no fill, bordered chips */
 .pl-finding[data-variant="value"] { background: transparent; }
 .pl-finding[data-variant="value"] .pl-finding__title { flex: 1 1 auto; }

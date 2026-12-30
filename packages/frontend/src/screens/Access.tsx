@@ -28,11 +28,13 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
   const [error, setError] = useState<string>();
   // the revoked token's button is gone once the list is read again: focus then goes to the toolbar row's action
   const revoked = useRef(false);
+  // keyed on the list, not on `load`: the parent builds a new `load` on every render, also before the list is read again
+  const list = load.state === "ok" ? load.data : undefined;
   useEffect(() => {
-    if (load.state !== "ok" || !revoked.current) return;
+    if (!list || !revoked.current) return;
     revoked.current = false;
     focusToolbarAction();
-  }, [load]);
+  }, [list]);
 
   return (
     <div className="tokens-tab">

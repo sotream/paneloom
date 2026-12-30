@@ -155,8 +155,8 @@ export function Screen({
   );
 }
 
-/** After a dialog that the toolbar row's action opened is done: focus goes back to that action (the button that opened it may be gone, as the empty state's is once the list has a token). */
-export const focusToolbarAction = () => setTimeout(() => document.querySelector<HTMLElement>(".screen-toolbar .pl-button")?.focus());
+/** After a dialog that the toolbar row's action opened is done: focus goes back to that action (the button that opened it may be gone, as the empty state's is once the list has a token). A list that is empty now has no toolbar row: the action is the empty state's. */
+export const focusToolbarAction = () => setTimeout(() => document.querySelector<HTMLElement>(".screen-toolbar .pl-button, .pl-empty__actions .pl-button")?.focus());
 
 /** A count of the toolbar row ("3 reports"): `label`, `text-muted`. */
 export function Count({ children }: { children: ReactNode }) {

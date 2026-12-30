@@ -31,9 +31,10 @@ export function InspectorPanel({ title, meta, mode, onClose, closeLabel, id = IN
     if (!sheet) return;
     const first = () => ref.current?.querySelector<HTMLElement>(FOCUSABLE);
     first()?.focus();
-    // a modal keeps focus: when it lands outside (a click behind the sheet, a programmatic focus), pull it back
+    // a modal keeps focus: when it lands outside (a click behind the sheet, a programmatic focus), pull it back.
+    // A `Dialog` opened from the sheet is portalled outside it but is on top: it keeps its own focus.
     const pull = (e: FocusEvent) => {
-      if (ref.current && !ref.current.closest("[inert]") && e.target instanceof Node && !ref.current.contains(e.target)) first()?.focus();
+      if (ref.current && !ref.current.closest("[inert]") && e.target instanceof Element && !ref.current.contains(e.target) && !e.target.closest(".pl-dialog__scrim")) first()?.focus();
     };
     document.addEventListener("focusin", pull);
     return () => document.removeEventListener("focusin", pull);
