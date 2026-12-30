@@ -137,6 +137,32 @@ describe("the schema route", () => {
   });
 });
 
+// spec "A save is checked without the hidden columns": an unchanged save of a broken joined widget is stored; changing or adding one is refused
+async function saves(s: Service, dash: string, widgetId: string, code: string) {
+  const get = async () => (await s.api("GET", `/api/v1/dashboards/${dash}`)).body;
+  const put = (baseVersion: number, dashboard: unknown) => s.api("PUT", `/api/v1/dashboards/${dash}`, { baseVersion, dashboard });
+  const before = await get();
+  const same = await put(before.version, before.dashboard);
+  expect(same.status, JSON.stringify(same.body).slice(0, 500)).toBe(200);
+  const cur = await get();
+  expect(cur.version).toBeGreaterThan(before.version);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const widgets: any[] = cur.dashboard.widgets;
+  const broken = widgets.find((w) => w.id === widgetId);
+  const changed = widgets.map((w) => (w.id === widgetId ? { ...w, props: { ...w.props, title: "Renamed" } } : w));
+  const added = [...widgets, { ...broken, id: `${widgetId}-new`, layout: { ...broken.layout, col: 0, row: 100 } }];
+  const refused = [];
+  for (const next of [changed, added]) {
+    const r = await put(cur.version, { ...cur.dashboard, widgets: next });
+    expect(r.status, JSON.stringify(r.body).slice(0, 500)).toBe(422);
+    expect(r.body.error).toBe("invalid_dashboard");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(r.body.issues.map((i: any) => i.code)).toContain(code);
+    refused.push(r.body);
+  }
+  return JSON.stringify(refused);
+}
+
 describe("a hidden column of a joined table", () => {
   it("is refused at the run, the source gets no statement for it, and the body does not name it", async () => {
     expect((await settings(["jn_customers.tax_id"])).status).toBe(200);
@@ -158,16 +184,13 @@ describe("a hidden column of a joined table", () => {
 });
 
 describe("a key that is hidden since the widget was saved", () => {
-  it("the run is query_rejected and the save is invalid_dashboard with join_no_relation, and nothing names the key", async () => {
+  it("the run is query_rejected and an unchanged save is 200, a changed or new one is invalid_dashboard with join_no_relation, and nothing names the key", async () => {
     expect((await settings(["jn_orders.customer_id"])).status).toBe(200);
     const r = await run("revenue");
     expect(r.status).toBe(422);
     expect(JSON.stringify(r.body)).toContain("join_no_relation");
     expect(JSON.stringify(r.body)).not.toMatch(/customer_id|jn_orders_customer_fk/);
-    const save = await svc.api("PUT", `/api/v1/dashboards/${dashId}`, { baseVersion: 1, dashboard: DOC });
-    expect(save.status).toBe(422);
-    expect(JSON.stringify(save.body)).toContain("join_no_relation");
-    expect(JSON.stringify(save.body)).not.toMatch(/customer_id|jn_orders_customer_fk/);
+    expect(await saves(svc, dashId, "revenue", "join_no_relation")).not.toMatch(/customer_id|jn_orders_customer_fk/);
     // the other widgets of the dashboard still run
     expect((await run("orders-count")).status).toBe(200);
     await settings([]);
@@ -175,7 +198,7 @@ describe("a key that is hidden since the widget was saved", () => {
 });
 
 describe("a dropped foreign key", () => {
-  it("the widget is query_rejected with no mention of the constraint, the others run, and the save is invalid_dashboard", async () => {
+  it("the widget is query_rejected with no mention of the constraint, the others run, an unchanged save is 200 and a changed or new one is invalid_dashboard", async () => {
     await admin("ALTER TABLE crm.jn_orders DROP CONSTRAINT jn_orders_customer_fk", "pa_src");
     try {
       const r = await run("revenue");
@@ -183,9 +206,7 @@ describe("a dropped foreign key", () => {
       expect(JSON.stringify(r.body)).toContain("query_rejected");
       expect(JSON.stringify(r.body)).not.toMatch(/jn_orders_customer_fk|customer_id/);
       expect((await run("orders-count")).status).toBe(200);
-      const save = await svc.api("PUT", `/api/v1/dashboards/${dashId}`, { baseVersion: 1, dashboard: DOC });
-      expect(save.status).toBe(422);
-      expect(JSON.stringify(save.body)).toContain("join_no_relation");
+      expect(await saves(svc, dashId, "revenue", "join_no_relation")).not.toMatch(/customer_id|jn_orders_customer_fk/);
     } finally {
       await admin("ALTER TABLE crm.jn_orders ADD CONSTRAINT jn_orders_customer_fk FOREIGN KEY (customer_id) REFERENCES crm.jn_customers (id)", "pa_src");
     }
@@ -194,16 +215,14 @@ describe("a dropped foreign key", () => {
 });
 
 describe("QUERY_MAX_JOINS=0", () => {
-  it("reads no relation, refuses a stored joined widget at the run and a save with join_disabled", async () => {
+  it("reads no relation, refuses a stored joined widget at the run and a changed or new one at the save with join_disabled; an unchanged save is 200", async () => {
     off = await startService({ QUERY_MAX_JOINS: "0" }, { reset: false });
     proxy.reset();
     const r = await run("revenue", undefined, off);
     expect(r.status).toBe(422);
     expect(JSON.stringify(r.body)).toContain("join_disabled");
     expect((await run("orders-count", undefined, off)).status).toBe(200);
-    const save = await off.api("PUT", `/api/v1/dashboards/${dashId}`, { baseVersion: 1, dashboard: DOC });
-    expect(save.status).toBe(422);
-    expect(JSON.stringify(save.body)).toContain("join_disabled");
+    await saves(off, dashId, "revenue", "join_disabled");
     expect(statements()).not.toMatch(/pg_constraint|pg_index/);
   });
 });

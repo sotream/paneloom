@@ -58,6 +58,32 @@ afterAll(async () => {
   await s?.stop();
 });
 
+// spec "A save is checked without the hidden columns": an unchanged save of a broken joined widget is stored; changing or adding one is refused
+async function saves(s: Service, dash: string, widgetId: string, code: string) {
+  const get = async () => (await s.api("GET", `/api/v1/dashboards/${dash}`)).body;
+  const put = (baseVersion: number, dashboard: unknown) => s.api("PUT", `/api/v1/dashboards/${dash}`, { baseVersion, dashboard });
+  const before = await get();
+  const same = await put(before.version, before.dashboard);
+  expect(same.status, JSON.stringify(same.body).slice(0, 500)).toBe(200);
+  const cur = await get();
+  expect(cur.version).toBeGreaterThan(before.version);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const widgets: any[] = cur.dashboard.widgets;
+  const broken = widgets.find((w) => w.id === widgetId);
+  const changed = widgets.map((w) => (w.id === widgetId ? { ...w, props: { ...w.props, title: "Renamed" } } : w));
+  const added = [...widgets, { ...broken, id: `${widgetId}-new`, layout: { ...broken.layout, col: 0, row: 100 } }];
+  const refused = [];
+  for (const next of [changed, added]) {
+    const r = await put(cur.version, { ...cur.dashboard, widgets: next });
+    expect(r.status, JSON.stringify(r.body).slice(0, 500)).toBe(422);
+    expect(r.body.error).toBe("invalid_dashboard");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(r.body.issues.map((i: any) => i.code)).toContain(code);
+    refused.push(r.body);
+  }
+  return JSON.stringify(refused);
+}
+
 describe("runs with joins", () => {
   it("POST /dashboards stores widgets with valid joins", async () => {
     const r = await svc().api("POST", "/api/v1/dashboards", { sourceId, dashboard: { version: 2, title: "Joins 2", widgets: WIDGETS } });
@@ -118,20 +144,16 @@ describe("hidden columns, a dropped key, joins off", () => {
     }
   });
 
-  it("a key hidden since the save: the run is 422, a save is 422 join_no_relation, and nothing names the key", async () => {
+  it("a key hidden since the save: the run is 422, an unchanged save is 200, a changed or new one 422 join_no_relation, and nothing names the key", async () => {
     const start0 = svc().proc.stdout().length;
     await setRedact(["orders.customer_id"]);
     try {
       const r = await run("rev");
       expect(r.status).toBe(422);
       expect(r.body.error).toBe("query_rejected");
-      const cur = (await svc().api("GET", `/api/v1/dashboards/${dashId}`)).body;
-      const save = await svc().api("PUT", `/api/v1/dashboards/${dashId}`, { baseVersion: cur.version, dashboard: cur.dashboard });
-      expect(save.status).toBe(422);
-      expect(save.body.error).toBe("invalid_dashboard");
-      expect(save.body.issues.map((i: Any) => i.code)).toContain("join_no_relation");
+      const refused = await saves(svc(), dashId, "rev", "join_no_relation");
       const runs = JSON.stringify((await svc().api("GET", "/api/v1/runs?kind=run")).body);
-      for (const text of [JSON.stringify(r.body), JSON.stringify(save.body), svc().proc.stdout().slice(start0)]) expect(text).not.toContain("customer_id");
+      for (const text of [JSON.stringify(r.body), refused, svc().proc.stdout().slice(start0)]) expect(text).not.toContain("customer_id");
       expect(runs.includes("orders_customer_fk")).toBe(false);
       expect((await run("plain")).status).toBe(200);
     } finally {
@@ -165,16 +187,13 @@ describe("hidden columns, a dropped key, joins off", () => {
     }
   });
 
-  it("QUERY_MAX_JOINS=0: a joined run is 422 and a save is 422 join_disabled; an unjoined widget runs", async () => {
+  it("QUERY_MAX_JOINS=0: a joined run is 422, an unchanged save is 200, a changed or new one 422 join_disabled; an unjoined widget runs", async () => {
     await s?.stop();
     s = await startService({ QUERY_MAX_JOINS: "0" }, { reset: false });
     try {
       expect((await run("rev")).status).toBe(422);
       expect((await run("plain")).status).toBe(200);
-      const cur = (await svc().api("GET", `/api/v1/dashboards/${dashId}`)).body;
-      const save = await svc().api("PUT", `/api/v1/dashboards/${dashId}`, { baseVersion: cur.version, dashboard: cur.dashboard });
-      expect(save.status).toBe(422);
-      expect(save.body.issues.map((i: Any) => i.code)).toContain("join_disabled");
+      await saves(svc(), dashId, "rev", "join_disabled");
     } finally {
       await s?.stop();
       s = await startService({}, { reset: false });
