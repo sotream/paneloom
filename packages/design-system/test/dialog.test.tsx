@@ -629,3 +629,25 @@ describe("Dialog type currency", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("Dialog, a button disabled while its request runs", () => {
+  it("keeps focus inside the dialog and gives it back to the button", async () => {
+    function Refused() {
+      const [busy, setBusy] = useState(false);
+      return (
+        <Dialog type="confirm" title="Remove?" onClose={() => {}}>
+          <DialogFooter>
+            <Button disabled={busy} onClick={() => setBusy(true)}>Remove</Button>
+          </DialogFooter>
+          <button onClick={() => setBusy(false)}>refuse</button>
+        </Dialog>
+      );
+    }
+    render(<Refused />);
+    const remove = screen.getByRole("button", { name: "Remove" });
+    await userEvent.click(remove);
+    expect(document.activeElement).toBe(screen.getByRole("alertdialog"));
+    fireEvent.click(screen.getByRole("button", { name: "refuse" }));
+    expect(document.activeElement).toBe(remove);
+  });
+});

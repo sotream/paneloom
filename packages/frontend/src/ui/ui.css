@@ -251,8 +251,12 @@ code { font-family: var(--typography-code-font-family); }
 .alert-condition { display: flex; gap: var(--space-2); min-width: 0; }
 .alert-condition > .pl-searchable { flex: 1 1 0; min-width: 0; }
 .alert-condition__value { flex: none; width: calc(var(--layout-row-unit) * 1.556); }
-.alert-hooks { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.alert-hooks { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; border: 0; min-width: 0; }
 .alert-hooks > legend { padding: 0; margin-bottom: var(--space-2); }
+/* a webhook is a 32 px row */
+.alert-hooks .pl-check-row { min-height: var(--size-control-m); }
+/* the hint under a segmented control of the alert form stands off the switch */
+.pl-segmented + .pl-field__line { margin-top: var(--space-1); }
 .alerts-tab { display: flex; flex-direction: column; gap: var(--space-4); }
 .report-no-cards { margin: 0; color: var(--color-text-muted); }
 .report-cards, .report-days { display: flex; flex-direction: column; gap: var(--space-2); }

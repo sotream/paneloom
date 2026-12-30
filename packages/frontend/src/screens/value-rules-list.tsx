@@ -288,6 +288,12 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
           onFailed={() => setErrors((e) => ({ ...e, [removing.id]: NOT_SAVED }))}
           onClose={(changed) => {
             if (changed) {
+              // the row goes, so focus goes to the next rule (else the one before; with no rule left, to the page header)
+              const all = [...columns.values()].flatMap((c) => c.rules);
+              const i = all.findIndex((r) => r.id === removing.id);
+              const near = all[i + 1] ?? all[i - 1];
+              if (near) setRefocus(near.id);
+              else setTimeout(() => document.querySelector<HTMLElement>("main .pl-page-header :is(a, button)")?.focus());
               setGone((s) => new Set(s).add(removing.id));
               setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== removing.id)));
             }

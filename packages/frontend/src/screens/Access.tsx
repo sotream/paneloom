@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { EmptyState, PlusIcon, TokenRow, pageColumnWidths } from "@paneloom/design-system";
 import { useEnv } from "../env.js";
 import type { Load } from "../hooks.js";
@@ -26,6 +26,13 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
   const [created, setCreated] = useState<{ token: string; role: Role; expiresAt: string | null }>();
   const [revoking, setRevoking] = useState<TokenView>();
   const [error, setError] = useState<string>();
+  // the revoked token's button is gone once the list is read again: focus then goes to the toolbar row's action
+  const revoked = useRef(false);
+  useEffect(() => {
+    if (load.state !== "ok" || !revoked.current) return;
+    revoked.current = false;
+    focusToolbarAction();
+  }, [load]);
 
   return (
     <div className="tokens-tab">
@@ -79,7 +86,13 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
             const id = revoking.id;
             setRevoking(undefined);
             setError(undefined);
-            api.revokeToken(id).then(reload, (e) => setError(errorText(e)));
+            api.revokeToken(id).then(
+              () => {
+                revoked.current = true;
+                reload();
+              },
+              (e) => setError(errorText(e)),
+            );
           }}
           onCancel={() => setRevoking(undefined)}
         />
