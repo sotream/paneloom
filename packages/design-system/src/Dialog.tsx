@@ -131,6 +131,21 @@ export function Dialog({ type, title, describedBy, onClose, dirty = false, role,
     document.addEventListener("keydown", onEscape);
     return () => document.removeEventListener("keydown", onEscape);
   }, [closable]);
+  // A button that is disabled while its request runs would drop focus to the page, where Escape reaches what is behind the dialog:
+  // the box holds focus meanwhile and gives it back (a refused request leaves the dialog open).
+  const held = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    const a = document.activeElement as HTMLElement | null;
+    if (!el) return;
+    if (a && a !== el && el.contains(a) && a.matches(":disabled")) {
+      held.current = a;
+      el.focus();
+    } else if (held.current && !held.current.matches(":disabled")) {
+      if (a === el) focusByScript(held.current);
+      held.current = null;
+    }
+  });
   const onKey = (e: ReactKeyboardEvent) => {
     if (e.key === "Tab" && box.current) {
       const items = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)];

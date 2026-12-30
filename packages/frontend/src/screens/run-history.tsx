@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { aliasName } from "@paneloom/catalog/reading";
 import { Button as GhostButton, ChevronRightIcon, JobState, MailIcon, RunDetail, RunDetails, RunGroup, RunHistoryPanel, RunRow } from "@paneloom/design-system";
 import type { AlertView, ReportView, RunView } from "../api.js";
@@ -9,6 +9,8 @@ import {
   runStatus, runValue, runsCaption, clock, formatValue,
 } from "../job-texts.js";
 import { Button, Notice, Skeleton } from "../ui/index.js";
+
+const TOGGLES = ".pl-run-panel__body button[aria-expanded]";
 
 export type RunJob = { kind: "alert"; job: AlertView } | { kind: "report"; job: ReportView };
 
@@ -34,10 +36,24 @@ export function RunHistory({ target, names, hosts, onClose, onPreview }: { targe
     ? `Run history · ${alert.dashboardTitle ?? "Dashboard"} · ${alert.widget === null ? errorClassText("widget_gone") : (alert.widget?.title ?? "Untitled widget")}`
     : `Run history · ${report!.dashboardTitle ?? "Dashboard"}${report!.cards === undefined ? "" : ` · ${report!.cards} ${report!.cards === 1 ? "card" : "cards"}`}`;
 
+  // the button is disabled while it reads (and gone after the last page): focus goes to the first of the rows it brought
+  // (to the last one when they all folded into a closed group), and back to the button after a failed read
+  const firstNew = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (firstNew.current === undefined) return;
+    const rows = document.querySelectorAll<HTMLElement>(TOGGLES);
+    (rows[firstNew.current] ?? rows[rows.length - 1])?.focus();
+    firstNew.current = undefined;
+  }, [older]);
+  useEffect(() => {
+    if (more === "error") document.querySelector<HTMLElement>(".pl-run-panel__more button")?.focus();
+  }, [more]);
+
   async function loadOlder(from: number) {
     setMore("loading");
     try {
       const page = await api.listRuns(kind, job.id, from);
+      firstNew.current = document.querySelectorAll(TOGGLES).length;
       setOlder((o) => ({ runs: mergeRuns(o?.runs ?? [], page.runs), next: page.next }));
       setMore("idle");
     } catch {

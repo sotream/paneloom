@@ -9,8 +9,8 @@
   .pl-settings-row[data-control="switch"]:hover { background: var(--color-surface-hover); }
 }
 /* the column is as high as the first line of the label, so the control is centred on it */
-.pl-settings-row__control { display: flex; flex: none; align-items: center; justify-content: flex-start; box-sizing: border-box; width: var(--pl-settings-control); min-height: var(--typography-body-strong-line-height); }
-.pl-settings-row__value { color: var(--color-text-muted); white-space: nowrap; }
+.pl-settings-row__control { display: flex; flex: none; align-items: center; justify-content: flex-start; box-sizing: border-box; width: var(--pl-settings-control); min-height: calc(var(--typography-body-strong-font-size) * var(--typography-body-strong-line-height)); }
+.pl-settings-row__value { color: var(--color-text-default); white-space: nowrap; }
 .pl-settings-row__text { display: flex; flex-direction: column; flex: 1 1 0; gap: var(--space-1); min-width: 0; }
 .pl-settings-row__label { color: var(--color-text-default); }
 .pl-settings-row__line { display: flex; align-items: flex-start; gap: var(--space-1); margin: 0; color: var(--color-text-subtle); }
@@ -28,7 +28,9 @@
 .pl-colrow__samples { color: var(--color-text-default); font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); }
 .pl-colrow__tip { display: inline-flex; border-radius: var(--radius-control); }
 .pl-colrow__tip:focus-visible { outline: none; box-shadow: var(--pl-ring, 0 0 0 2px var(--color-text-default)); }
-.pl-colrow--error > .pl-jobs__cell { height: auto; padding-top: 0; }
+/* with an error: 10 px above the text, 4 px between it and the line, 10 px below the line */
+.pl-colrow[data-error] > .pl-jobs__cell { height: auto; padding-top: calc(var(--space-2) + 2px); }
+.pl-colrow--error > .pl-jobs__cell { height: auto; padding-top: 0; padding-bottom: calc(var(--space-2) + 2px); }
 /* the error row belongs to the row above it: no rule between them */
 .pl-colrow[data-error] > .pl-jobs__cell { border-bottom: 0; }
 .pl-colrow__reason { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
