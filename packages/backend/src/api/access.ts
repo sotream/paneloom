@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { createHash, randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { validateDashboard, type ValidationIssue } from "@paneloom/catalog";
@@ -154,13 +155,24 @@ function readSchema(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts & { v
 /** Whether a path that validates or compiles a query reads the foreign keys: `QUERY_MAX_JOINS` is above 0 (at 0 no relation is read, offered or accepted). */
 export const wantsRelations = (deps: ApiDeps): boolean => deps.config.queryJoins.maxJoins > 0;
 
-/** Validates a document against the live schema of its source; throws 422 invalid_dashboard. */
-export async function checkDocument(deps: ApiDeps, source: SourceRow, doc: unknown): Promise<import("@paneloom/catalog").Dashboard> {
+/** Validates a document against the live schema of its source; throws 422 invalid_dashboard.
+ *  A widget equal (layout aside) to the one with its id in `previous` is not refused for what the schema no longer has: else one broken widget stops every save. */
+export async function checkDocument(deps: ApiDeps, source: SourceRow, doc: unknown, previous?: import("@paneloom/catalog").Dashboard): Promise<import("@paneloom/catalog").Dashboard> {
   // the Settings list of hidden columns applies here too: a hidden column is not in the schema the document is checked against
   const schema = await introspect(deps, source, { redactColumns: (await getSettings(deps.pool)).redactColumns, relations: wantsRelations(deps) });
   const r = validateDashboard(doc, { schema: toSourceSchema(source.key, schema), maxJoins: deps.config.queryJoins.maxJoins });
-  if (!r.ok) throw new ApiError(422, "invalid_dashboard", "The dashboard is not valid.", { issues: r.errors as ValidationIssue[] });
-  return r.value;
+  if (r.ok) return r.value;
+  if (previous) {
+    // without a schema only the document's own rules run, so what passes here failed on the schema alone
+    const own = validateDashboard(doc);
+    if (own.ok) {
+      const bare = (w: object): object => ({ ...w, layout: undefined });
+      const before = new Map(previous.widgets.map((w) => [w.id, bare(w)]));
+      const kept = own.value.widgets.flatMap((w, i) => (isDeepStrictEqual(bare(w), before.get(w.id)) ? [`/widgets/${i}/`] : []));
+      if (r.errors.every((e) => kept.some((at) => e.path.startsWith(at)))) return own.value;
+    }
+  }
+  throw new ApiError(422, "invalid_dashboard", "The dashboard is not valid.", { issues: r.errors as ValidationIssue[] });
 }
 
 export type AuditEntry = {
