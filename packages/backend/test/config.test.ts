@@ -331,3 +331,13 @@ describe("SECRET_KEY_PREVIOUS", () => {
     }
   });
 });
+
+describe("SMTP_FROM", () => {
+  const env = { DATABASE_URL: URL_OK, ...SECRETS, SMTP_HOST: "smtp.example.test" };
+
+  it("is refused at start when a send would refuse it", () => {
+    for (const from of [".a@x.test", "a..b@x.test", "a.@x.test", "a@x.123"])
+      expect(problems({ ...env, SMTP_FROM: from }).message).toContain("SMTP_FROM: must be one address");
+    expect(loadConfig({ ...env, SMTP_FROM: "a.b@x.test" }, "serve")).toBeTruthy();
+  });
+});

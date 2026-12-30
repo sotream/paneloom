@@ -5,6 +5,7 @@ import { loadModelConfig, type ModelConfig } from "@paneloom/model";
 import { parseTrustProxy } from "./limits/address.js";
 import { parseNetworks, parseSourceNetworks, type Networks } from "./notify/address.js";
 import { isRole, ROLES, type Role } from "./auth/roles.js";
+import { checkAddress } from "./notify/email.js";
 
 export type Command = "serve" | "migrate" | "healthcheck" | "rekey";
 export const LOG_LEVELS = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
@@ -363,7 +364,6 @@ function sessionTtlOf(env: Env, problems: string[]): number {
 }
 
 const HOST_NAME = /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
-const ADDR_SPEC = /^(?=.{3,254}$)[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
 const csv = (raw: string): string[] => raw.split(",").map((e) => e.trim()).filter((e) => e !== "");
 
 /** The variables of jobs, mail, webhooks and the send limits (`serve` only). Every problem names its variable and never shows a secret. */
@@ -403,11 +403,11 @@ function jobsConfig(env: Env, problems: string[]): JobsConfig {
     if (user !== undefined && /[\u0000-\u001f\u007f]/.test(user)) problems.push("SMTP_USER: must not contain control characters");
     const from = get(env, "SMTP_FROM");
     if (from === undefined) problems.push("SMTP_FROM: required with SMTP_HOST");
-    else if (!ADDR_SPEC.test(from)) problems.push("SMTP_FROM: must be one address, with no display name");
+    else if (checkAddress(from) === undefined) problems.push("SMTP_FROM: must be one address, with no display name");
     const domains = csv(get(env, "SMTP_ALLOWED_DOMAINS") ?? "").map((d) => d.toLowerCase());
     if (domains.some((d) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d))) problems.push("SMTP_ALLOWED_DOMAINS: must be a comma list of domains such as example.test (no @, space or wildcard)");
     const timeout = int("SMTP_TIMEOUT", 1, 120, 20);
-    if (from !== undefined && ADDR_SPEC.test(from) && (tls === "starttls" || tls === "tls" || tls === "none"))
+    if (from !== undefined && checkAddress(from) !== undefined && (tls === "starttls" || tls === "tls" || tls === "none"))
       smtp = { host: host.toLowerCase(), port, tls, ...(user !== undefined ? { user } : {}), ...(password !== undefined ? { password } : {}), from, allowedDomains: domains, timeoutMs: timeout * 1000 };
   }
 
