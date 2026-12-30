@@ -42,7 +42,7 @@ export function Tabs({ label, items, value: chosen, onChange, page, children }: 
     const el = refs.current[value];
     // a tab that is not drawn (hidden, zero width) gives no line: the indicator stays hidden until it can be measured
     // fractional (the tab's text width is fractional; offsetLeft and offsetWidth round)
-    const next = el && el.offsetWidth > 0 && list.current ? { left: el.getBoundingClientRect().left - list.current.getBoundingClientRect().left, width: el.getBoundingClientRect().width } : undefined;
+    const next = el && el.offsetWidth > 0 && list.current ? { left: el.getBoundingClientRect().left - list.current.getBoundingClientRect().left + list.current.scrollLeft, width: el.getBoundingClientRect().width } : undefined;
     // the first measure is a mount, not a move: nothing slides in from the edge
     if (!lineRef.current && next) setMoving(false);
     lineRef.current = next;

@@ -254,26 +254,29 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
             <div className="report-cards">
               <SegmentedControl label="Cards" options={[{ value: "all", label: "All KPI cards" }, { value: "choose", label: "Choose cards" }]} value={choose ? "choose" : "all"} onChange={(v) => touch(setChoose)(v === "choose")} />
               {/* until the dashboard is read the rows are invisible placeholders (one per KPI card in the loaded layout), so the list takes its space at once and nothing shifts */}
-              {choose && doc.state === "loading" &&
-                Array.from({ length: listed?.layout.filter((i) => i.type === "KpiCard").length ?? 0 }, (_, i) => (
-                  <label key={i} className="pl-check-row pl-t-label" aria-hidden="true" style={{ visibility: "hidden" }}>
-                    <input type="checkbox" className="pl-check" disabled tabIndex={-1} />
-                    <span>&nbsp;</span>
-                  </label>
-                ))}
-              {choose &&
-                kpis.map((w) => (
-                  <label key={w.id} className="pl-check-row pl-t-label">
-                    <input
-                      type="checkbox"
-                      className="pl-check"
-                      checked={picked.includes(w.id)}
-                      disabled={!picked.includes(w.id) && picked.length >= 12}
-                      onChange={(e) => touch(setCards)(e.target.checked ? [...picked, w.id] : picked.filter((c) => c !== w.id))}
-                    />
-                    <span>{titleOf(w)}</span>
-                  </label>
-                ))}
+              {choose && (
+                <div className="report-cards__list">
+                  {doc.state === "loading" &&
+                    Array.from({ length: listed?.layout.filter((i) => i.type === "KpiCard").length ?? 0 }, (_, i) => (
+                      <label key={i} className="pl-check-row pl-t-label" aria-hidden="true" style={{ visibility: "hidden" }}>
+                        <input type="checkbox" className="pl-check" disabled tabIndex={-1} />
+                        <span className="pl-t-body">&nbsp;</span>
+                      </label>
+                    ))}
+                  {kpis.map((w) => (
+                    <label key={w.id} className="pl-check-row pl-t-label">
+                      <input
+                        type="checkbox"
+                        className="pl-check"
+                        checked={picked.includes(w.id)}
+                        disabled={!picked.includes(w.id) && picked.length >= 12}
+                        onChange={(e) => touch(setCards)(e.target.checked ? [...picked, w.id] : picked.filter((c) => c !== w.id))}
+                      />
+                      <span className="pl-t-body">{titleOf(w)}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
               <p className={err("widgetIds") ? "pl-field__line pl-field__line--error pl-t-label" : "pl-field__line pl-t-label"}>{err("widgetIds") ?? CARDS_HINT}</p>
             </div>
             )}
@@ -331,7 +334,7 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
                 {webhooks.map((w) => (
                   <label key={w.id} className="pl-check-row pl-t-label">
                     <input type="checkbox" className="pl-check" checked={hooks.includes(w.id)} disabled={!hooks.includes(w.id) && hooks.length >= 3} onChange={(e) => touch(setHooks)(e.target.checked ? [...hooks, w.id] : hooks.filter((h) => h !== w.id))} />
-                    <span>{w.name}</span>
+                    <span className="pl-t-body">{w.name}</span>
                     <span className="pl-check-row__meta">{hostText(w)}</span>
                   </label>
                 ))}

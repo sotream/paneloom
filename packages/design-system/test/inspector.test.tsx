@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { CopyButton, InspectorPanel, Tabs } from "../src/index.js";
+import { CopyButton, Dialog, InspectorPanel, Tabs } from "../src/index.js";
 
 const items = [{ id: "a", label: "Query" }, { id: "b", label: "Edit" }, { id: "c", label: "Other" }];
 function Harness() {
@@ -120,6 +120,12 @@ describe("InspectorPanel", () => {
     const d = screen.getByRole("dialog", { name: "Leads" });
     act(() => screen.getByRole("button", { name: "Outside" }).focus());
     expect(d.contains(document.activeElement)).toBe(true);
+  });
+
+  it("sheet leaves focus in a Dialog open over it", () => {
+    render(<><InspectorPanel title="Leads" mode="sheet" onClose={() => {}}><button>Inner</button></InspectorPanel><Dialog type="confirm" title="Remove?" onClose={() => {}}><button>Keep</button></Dialog></>);
+    act(() => screen.getByRole("button", { name: "Keep" }).focus());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Keep" }));
   });
 
   it.each(["push", "overlay"] as const)("%s is a complementary landmark, not modal, no trap", async (mode) => {

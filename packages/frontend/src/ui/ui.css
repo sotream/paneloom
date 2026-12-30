@@ -260,6 +260,9 @@ code { font-family: var(--typography-code-font-family); }
 .alerts-tab { display: flex; flex-direction: column; gap: var(--space-4); }
 .report-no-cards { margin: 0; color: var(--color-text-muted); }
 .report-cards, .report-days { display: flex; flex-direction: column; gap: var(--space-2); }
+/* the report's hint stands at the field's own gap (471:10002); its card and webhook rows are 28 px with no gap (609:23783) */
+.report-cards > .pl-field__line { margin-top: 0; }
+.report-cards__list .pl-check-row, .pl-dialog[data-type="report"] .alert-hooks .pl-check-row { min-height: var(--size-control-s); }
 .report-when { display: flex; gap: var(--space-3); }
 .report-when__time { flex: none; width: calc(var(--layout-row-unit) * 1.556); }
 .report-when__zone { flex: 1 1 0; min-width: 0; }
