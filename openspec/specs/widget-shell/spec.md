@@ -284,3 +284,12 @@ This extends "Header" and "Selection". With `canMove` (the canvas sets it for a 
 - **THEN** it is one line in the style `title`, cut with "…" at 240 px, on `surface-popover` with a `border-strong` border, and has no accessible text
 - **WHEN** the moved widget is a bar chart, and then a table
 - **THEN** the chip shows `ChartBarIcon`, and then `Table2Icon`, and never `GripVerticalIcon`
+
+### Requirement: The peek border is quiet
+
+Peek SHALL be a 2 px `border-default` border (1 px plus a 1 px inset shadow), in place of `border-strong`, and SHALL still win over hover. `selected` still wins over it.
+
+#### Scenario: Peek under the pointer
+
+- **WHEN** a peeked widget is hovered
+- **THEN** its border stays `border-default`

@@ -353,3 +353,12 @@ In a window narrower than the table needs, Event SHALL shrink first, down to 240
 
 - **WHEN** the tab is shown in a 700 px window and the table is scrolled to its start
 - **THEN** the chevron of every row is visible at the right edge and opens the row
+
+### Requirement: Copy SQL in the details
+
+"Copy SQL" in the Activity details SHALL be a ghost `CopyButton` with no icon, `space-2` from the top and the right of the code block.
+
+#### Scenario: Open details
+
+- **WHEN** a row is open
+- **THEN** "Copy SQL" has no icon
