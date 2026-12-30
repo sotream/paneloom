@@ -99,13 +99,17 @@ function ActivityList({ kind, where, titles, sources, filtered, onClear }: { kin
   const base = load.state === "ok" ? load.data : prev.current;
   const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  // the last page takes the button away: focus goes to the first of the rows it brought, once they are drawn
+  // the button is disabled while it reads (and gone after the last page): focus goes to the first of the rows it brought, once they are drawn
   const firstNew = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (firstNew.current === undefined) return;
     document.querySelectorAll<HTMLElement>(TOGGLES)[firstNew.current]?.focus();
     firstNew.current = undefined;
   }, [older]);
+  // a failed read: back to the button, which lost focus while disabled
+  useEffect(() => {
+    if (more === "error") document.querySelector<HTMLElement>(".activity-more button")?.focus();
+  }, [more]);
   const flip = (id: string) => setOpen((s) => new Set(s.has(id) ? [...s].filter((x) => x !== id) : [...s, id]));
 
   if (load.state === "error") return <Failed onRetry={reload} />;
@@ -126,7 +130,7 @@ function ActivityList({ kind, where, titles, sources, filtered, onClear }: { kin
     setMore("loading");
     try {
       const page = await api.listActivity({ ...filter, before });
-      if (page.next === null) firstNew.current = document.querySelectorAll(TOGGLES).length;
+      firstNew.current = document.querySelectorAll(TOGGLES).length;
       setOlder((o) => ({ key: fkey, runs: [...(o?.key === fkey ? o.runs : []), ...page.runs], next: page.next }));
       setMore("idle");
     } catch {
