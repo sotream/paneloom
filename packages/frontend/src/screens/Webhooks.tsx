@@ -73,7 +73,7 @@ export function Webhooks({ jobs, adding, onAdd, onAddClose }: { jobs: JobsSettin
   const rows = load.state === "ok" ? [...load.data.webhooks].sort((a, b) => a.name.localeCompare(b.name)) : [];
   const empty = load.state === "ok" && rows.length === 0 && !off;
   return (
-    <section aria-labelledby="webhooks-heading" className="webhooks-tab">
+    <section aria-labelledby="webhooks-heading" className={off ? "webhooks-tab webhooks-tab--off" : "webhooks-tab"}>
       <div className="webhooks-tab__head">
         <h2 id="webhooks-heading" tabIndex={-1} className="pl-sr">Webhooks</h2>
         <p className="tab-intro">{`Alerts and reports can post to ${off ? "webhook" : "these"} addresses. Each request is signed with the destination's secret.${off ? "" : ` Only these hosts are allowed on this server: ${hosts}.`}`}</p>

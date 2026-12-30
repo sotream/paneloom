@@ -114,7 +114,7 @@ a { color: var(--color-accent-text); }
 
 
 /* A Notice has no margin of its own (the container's gap spaces it: a dialog's box, form and body do). In the page flow it keeps the 12 px above and below the old notice had. */
-:not(.pl-dialog, .pl-dialog > form, .pl-dialog__body) > .pl-notice { margin: var(--space-3) 0; }
+:not(.pl-dialog, .pl-dialog > form, .pl-dialog__body, .pl-alerts-panel__form, .pl-alerts-panel__form > div) > .pl-notice { margin: var(--space-3) 0; }
 
 .badge { display: inline-block; padding: 0 var(--space-2); border: 1px solid var(--color-border-strong); border-radius: 999px; font-size: 0.8rem; color: var(--color-text-muted); background: var(--color-surface-default); }
 .skeleton { min-height: 3rem; border-radius: var(--radius-widget); background: var(--color-surface-skeleton); animation: pulse 1.4s ease-in-out infinite; }
@@ -264,6 +264,10 @@ code { font-family: var(--typography-code-font-family); }
 .webhooks-tab__head { margin: 0 0 var(--space-6); }
 .webhooks-tab__head h2:focus { outline: none; }
 .webhooks-tab__head p { margin: 0; }
+/* Webhooks off: the message is space-4 under the intro (the Notice's own 12 px margin goes) and as wide as the intro's text */
+.screen--tabbed .webhooks-tab--off { width: fit-content; max-width: min(720px, 100%); }
+.webhooks-tab--off .webhooks-tab__head { margin-bottom: var(--space-4); }
+.screen--tabbed .webhooks-tab--off > .pl-notice { margin: 0; }
 .jobs-table { margin-top: var(--space-4); }
 /* in the tab bar layout the panel's own space-7 is the gap above the table (a toolbar row brings its own --pl-toolbar-gap below it) */
 .screen--tabbed .jobs-table { margin-top: 0; }
