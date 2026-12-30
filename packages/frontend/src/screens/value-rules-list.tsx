@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button, TextField, TrashIcon, groupedCount, hasInvisibleDifference, spellingText } from "@paneloom/design-system";
 import { nameError } from "../chat/findings.js";
 import { nameTakenMessage } from "../api.js";
@@ -17,11 +17,35 @@ export function Spellings({ values }: { values: ValueRuleView["values"] }) {
     <>
       {values.map((v, i) => (
         <span key={v.value}>
-          {i > 0 && " · "}
+          {i > 0 && <span className="value-rule__count pl-t-label"> · </span>}
           <span className={hasInvisibleDifference(v.value) ? "pl-t-code" : undefined}>{spellingText(v.value)}</span> <span className="value-rule__count pl-t-label">{groupedCount(v.rows)}</span>
         </span>
       ))}
     </>
+  );
+}
+
+/** The line of a refused name, across the whole row under its cells; the row keeps room for it however it wraps. */
+function Refusal({ id, children }: { id: string; children: ReactNode }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const p = ref.current!;
+    const row = p.closest("tr")!;
+    // 6 under the field, the line, 8 to the border
+    const pad = (value: string) => Array.from(row.cells, (td) => (td.style.paddingBottom = value));
+    const set = () => pad(`calc(${p.offsetHeight}px + var(--space-2) + 6px)`);
+    set();
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(set);
+    observer?.observe(p);
+    return () => {
+      observer?.disconnect();
+      pad("");
+    };
+  });
+  return (
+    <p ref={ref} id={id} className="value-rule__message pl-t-label" role="alert">
+      {children}
+    </p>
   );
 }
 
@@ -91,6 +115,7 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
       const next = await api.renameValueRule(sourceId, r.id, name);
       if (load.state === "ok") set({ rules: load.data.rules.map((x) => (x.id === r.id ? { ...x, name: next.name } : x)) });
       setEditing(undefined);
+      setRefocus(r.id);
       setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== r.id)));
     } catch (e) {
       const taken = nameTakenMessage(e);
@@ -156,7 +181,7 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
             <span className="value-rule__name pl-t-body-strong">{r.name}</span>
           )}
           {message && (
-            <p id={messageId} className="value-rule__message pl-t-label" role="alert">
+            <Refusal id={messageId}>
               {invalid ? (
                 invalid
               ) : (
@@ -168,7 +193,7 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
                   .
                 </>
               )}
-            </p>
+            </Refusal>
           )}
           {shared && <p className="help">{SAME_NAME}</p>}
           {error && <p className="value-rule__error pl-t-label" role="alert">{error}</p>}

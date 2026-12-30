@@ -132,7 +132,7 @@ describe("designer-review-5 group 4", () => {
       expect(await row.evaluate((e: HTMLElement) => getComputedStyle(e).backgroundColor)).toBe(await tokBg(page, "--color-surface-hover"));
       const on = await edge(w);
       expect(on.width).toBe(2);
-      expect(on.color).toBe(await tok(page, "--color-border-strong"));
+      expect(on.color).toBe(await tok(page, "--color-border-default"));
       expect([on.w, on.h]).toEqual([before.w, before.h]);
       expect(await w.locator(".pl-shell__wash").count()).toBe(0);
       expect(await w.getAttribute("data-selected")).toBe("false");
@@ -153,7 +153,7 @@ describe("designer-review-5 group 4", () => {
       await row.getByRole("button").focus(); // ask-ai-panel-answers: an active row holds a button
       await settle(page);
       const on = await edge(w);
-      expect([on.width, on.color]).toEqual([2, await tok(page, "--color-border-strong")]);
+      expect([on.width, on.color]).toEqual([2, await tok(page, "--color-border-default")]);
       expect(await row.getByRole("button").evaluate((e: HTMLElement) => e === document.activeElement)).toBe(true);
       expect(await w.locator(".pl-shell__wash").count()).toBe(0);
       await box(page).focus();

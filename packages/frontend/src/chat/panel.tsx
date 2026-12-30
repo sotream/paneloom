@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Button, ChatActions, ChatRemoveRow, ChevronRightIcon, CloseIcon, FindingActions, FindingCard, RowFindingCard, FindingLine, FindingSummary, PencilIcon, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Button, ChatActions, ChatRemoveRow, FindingActions, FindingCard, RowFindingCard, FindingLine, FindingSummary, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 import { ApiError, nameTakenMessage, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -397,8 +397,16 @@ export function AskAi(p: AskAiProps) {
     window.setTimeout(() => box.current?.focus(), 0);
   }
 
+  /** The pressed button is gone or disabled: focus goes on to the message box, not to the page. A focus the person moved stays. */
+  const keepFocus = () => window.setTimeout(() => {
+    const a = document.activeElement;
+    if (!a || a === document.body) box.current?.focus();
+  }, 0);
+
   async function undo(m: ChatMessageView) {
     if (!id || m.version === undefined || working) return;
+    // the pressed button goes away with the answer: the box takes focus at once, before the button is disabled
+    box.current?.focus();
     setWorking(true);
     setNote(undefined);
     try {
@@ -420,7 +428,10 @@ export function AskAi(p: AskAiProps) {
     if (!id || picking) return;
     const d = m.detail as unknown as FindingDetailView;
     if (b.act === "edit") return setEditing({ id: m.id, index: b.groups[0]!, value: d.groups[b.groups[0]!]!.name });
-    if (b.act === "review" || b.act === "reviewTop") return setReviewing((s) => new Set(s).add(m.id));
+    if (b.act === "review" || b.act === "reviewTop") {
+      setReviewing((s) => new Set(s).add(m.id));
+      return void keepFocus();
+    }
     const action = b.act === "keep" ? "keep" : b.act === "add" ? "add" : "merge";
     setPicking(true);
     setNote(undefined);
@@ -450,6 +461,7 @@ export function AskAi(p: AskAiProps) {
       }
     }
     setPicking(false);
+    keepFocus();
   }
 
   /** `Keep` or `Exclude` of a row finding, from the card or from the dialog. */
@@ -467,8 +479,7 @@ export function AskAi(p: AskAiProps) {
         p.onRecord({ id, version: r.version, layoutRevision: 0, dashboard: latest.current.record!.dashboard });
         rules.changed(table, "*");
       }
-      // the card's buttons are gone: focus goes on to the message box, not to the page
-      window.setTimeout(() => box.current?.focus(), 0);
+      keepFocus();
     } catch (e) {
       if (!live.current) return;
       if (e instanceof ApiError && e.code === "finding_decided") {
@@ -494,6 +505,7 @@ export function AskAi(p: AskAiProps) {
       setNote(e instanceof ApiError && e.status === 409 ? `${CHAT_CHANGED}. ${CHAT_REMOVE_FAILED}` : CHAT_REMOVE_FAILED);
     }
     setWorking(false);
+    keepFocus();
   }
 
   const last = messages[messages.length - 1];
@@ -570,11 +582,11 @@ export function AskAi(p: AskAiProps) {
   const buttonsOf = (m: ChatMessageView, list: FindingButton[]) =>
     list.map((b) =>
       b.act === "keep" ? (
-        <Button key={b.id} variant="ghost" size="s" icon={<CloseIcon />} disabled={picking} onClick={() => void pick(m, b)}>{b.label}</Button>
+        <Button key={b.id} variant="ghost" size="s" icon={null} disabled={picking} onClick={() => void pick(m, b)}>{b.label}</Button>
       ) : b.act === "edit" ? (
-        <Button key={b.id} variant="ghost" size="s" icon={<PencilIcon />} disabled={picking} onClick={() => void pick(m, b)}>{b.label}</Button>
+        <Button key={b.id} variant="ghost" size="s" icon={null} disabled={picking} onClick={() => void pick(m, b)}>{b.label}</Button>
       ) : b.act === "review" || b.act === "reviewTop" ? (
-        <Button key={b.id} variant="ghost" size="s" icon={<ChevronRightIcon />} disabled={picking} onClick={() => void pick(m, b)}>{b.label}</Button>
+        <Button key={b.id} variant="ghost" size="s" icon={null} disabled={picking} onClick={() => void pick(m, b)}>{b.label}</Button>
       ) : (
         <Button key={b.id} size="s" disabled={picking} onClick={() => void pick(m, b)}>{b.label}</Button>
       ),
@@ -600,15 +612,22 @@ export function AskAi(p: AskAiProps) {
       const edit = open && {
         value: open.value,
         onChange: (value: string) => setEditing({ id: open.id, index: open.index, value }),
-        onCancel: () => setEditing(undefined),
+        onCancel: () => {
+          const card = document.activeElement?.closest(".pl-finding");
+          setEditing(undefined);
+          window.setTimeout(() => [...(card?.querySelectorAll("button") ?? [])].find((x) => x.textContent === "Edit name")?.focus(), 0);
+        },
         onSubmit: () => void pick(m, { id: "merge", act: "merge", label: "Merge", groups: [b.index] }, open.value.trim()),
         disabled: picking,
         ...(error && { error }),
       };
       return (
-        <FindingCard key={b.key} lead={b.lead} name={b.name} rows={b.rows} spellings={b.spellings} variant={b.variant} note={b.note} {...(edit && { edit })}>
-          {b.buttons.length > 0 && <FindingActions>{buttonsOf(m, b.buttons)}</FindingActions>}
-        </FindingCard>
+        <Fragment key={b.key}>
+          {b.intro && <span>{b.intro}</span>}
+          <FindingCard lead={b.lead} name={b.name} rows={b.rows} spellings={b.spellings} variant={b.variant} note={b.note} {...(edit && { edit })}>
+            {b.buttons.length > 0 && <FindingActions>{buttonsOf(m, b.buttons)}</FindingActions>}
+          </FindingCard>
+        </Fragment>
       );
     });
   }
@@ -628,7 +647,7 @@ export function AskAi(p: AskAiProps) {
     const d = m.detail as { action?: string; table?: string; column?: string; rows?: number } | null;
     if (d?.action !== "leave_out" || d.rows === undefined || !d.table) return null;
     const noun = tableNoun(d.table);
-    return <ChatSummary rows={[{ id: m.id, title: `${d.column} · ${d.rows.toLocaleString("en-US")} ${d.rows === 1 ? singularNoun(noun) : noun}`, action: "excluded", type: "ValueRule", inert: true }]} />;
+    return <ChatSummary rows={[{ id: m.id, title: `${d.column} · ${d.rows.toLocaleString("en-US")} ${d.rows === 1 ? singularNoun(noun) : noun}`, action: "excluded", type: "BarChart", inert: true }]} />;
   }
 
   function answer({ key, m, fresh }: Item): ReactNode {

@@ -226,7 +226,7 @@ export function Sources() {
         <time dateTime={s.createdAt} title={fullTime(s.createdAt)}>
           {relativeTime(new Date(s.createdAt).getTime(), now())}
         </time>
-        {n !== undefined && ` · ${n === 0 ? "Not used yet" : `Used in ${n} ${n === 1 ? "dashboard" : "dashboards"}`}`}
+        {n !== undefined && !(n === 0 && s.id === focusId) && ` · ${n === 0 ? "Not used yet" : `Used in ${n} ${n === 1 ? "dashboard" : "dashboards"}`}`}
       </>
     );
   };
@@ -239,13 +239,13 @@ export function Sources() {
       toolbar={
         (result || (load.state === "ok" && sources.length > 0)) && (
           <>
+            {result && <ReplaceNotice result={result} />}
             {load.state === "ok" && sources.length > 0 && (
               <>
                 {admin && <AddSourceMenu onChoose={setDialog} align="start" />}
                 <Count>{sourcesCount(sources.length)}</Count>
               </>
             )}
-            {result && <ReplaceNotice result={result} />}
           </>
         )
       }
@@ -639,7 +639,17 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
   // a chosen file, a typed value or a chosen currency: a click on the scrim then does not close the dialog
   const dirty = !!file || currency !== "" || Object.values(f.values).some((v) => v !== "");
   const fileInput = () => f.form.current?.querySelector<HTMLInputElement>("input[type=file]");
+  // Escape, Close and Cancel end an upload that is still running
+  const cancel = () => {
+    busy?.abort();
+    onCancel();
+  };
 
+  // while it uploads the submit button is disabled: focus goes to Cancel, not to the page
+  useEffect(() => {
+    const a = document.activeElement;
+    if (busy && (!a || a === document.body || (a as HTMLButtonElement).disabled)) f.form.current?.querySelector<HTMLElement>(".pl-dialog__footer button:not([disabled])")?.focus();
+  }, [busy]);
   // after Cancel the Cancel button is gone: focus goes to the file control
   useEffect(() => {
     if (!busy && refocusFile.current) {
@@ -691,7 +701,7 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
   }
 
   return (
-    <Dialog type="upload" title="Upload CSV" dirty={dirty} onClose={onCancel}>
+    <Dialog type="upload" title="Upload CSV" dirty={dirty} onClose={cancel}>
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
         <DialogBody>
           {notice && <Notice tone="error">{notice}</Notice>}
@@ -700,7 +710,7 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
           <CurrencySelect value={currency} onChange={setCurrency} />
         </DialogBody>
         <DialogFooter>
-          <Button onClick={onCancel}>Cancel</Button>
+          <Button onClick={cancel}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={!!busy}>
             Upload
           </Button>

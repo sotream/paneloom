@@ -116,11 +116,14 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
   const columns = shown ? shown.data.tables.flatMap((t) => t.columns) : [];
   const shownSamples = shown?.samples ?? samples;
   const hideHead = admin ? "Hide from model" : "Hidden from model";
-  const head = shownSamples ? ["Column", hideHead, "Type", "Sample values"] : ["Column", hideHead, "Type"];
+  // the reason of a pattern-hidden column is read in the samples cell, so the column is there with samples off too
+  const reasons = columns.some((c) => c.redacted === true && c.hiddenBy === "pattern");
+  const samplesColumn = shownSamples || reasons;
+  const head = samplesColumn ? ["Column", hideHead, "Type", "Sample values"] : ["Column", hideHead, "Type"];
   const natural = pageColumnWidths(
     head.map((header, i) => ({
       header,
-      lines: i === 0 ? columns.map((c) => c.name) : i === 1 ? (admin ? [] : ["Always hidden"]) : i === 2 ? columns.map((c) => c.type) : columns.map((c) => sampleText(c.samples ?? [])),
+      lines: i === 0 ? columns.map((c) => c.name) : i === 1 ? (admin ? [] : ["Always hidden"]) : i === 2 ? columns.map((c) => c.type) : columns.map((c) => (c.redacted === true && c.hiddenBy === "pattern" ? PATTERN_REASON : sampleText(c.samples ?? []))),
       ...(i === 2 && { mono: true }),
       // a quoted spelling is set in the mono font
       ...(i === 3 && { cap: false, mono: columns.some((c) => c.samples?.some((v) => hasInvisibleDifference(String(v)))) }),
@@ -130,7 +133,7 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
   natural[1] = Math.max(HIDE_WIDTH, natural[1]!);
   // with samples the last column takes what the 560 px frame has to spare, and gives way (down to 120 px) when the table is wider than the page
   const total = natural.reduce((a, b) => a + b, 0);
-  const widths = shownSamples ? [...natural.slice(0, 3), natural[3]! + Math.max(0, MIN_TABLE_WIDTH - total)] : natural;
+  const widths = samplesColumn ? [...natural.slice(0, 3), natural[3]! + Math.max(0, MIN_TABLE_WIDTH - total)] : natural;
   const minWidth = Math.min(total, total - (natural[3] ?? 0) + MIN_SAMPLES_WIDTH);
 
   const row = (table: string, c: SchemaColumn) => {
@@ -145,9 +148,10 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
         admin={admin}
         hidden={hidden}
         {...(hidden && { hiddenBy })}
-        showSamples={shownSamples}
+        showSamples={samplesColumn}
         disabled={settings.state !== "ok"}
         samples={sampleCells(c.samples ?? [])}
+        samplesTitle={sampleText(c.samples ?? [])}
         hiddenReason={PATTERN_REASON}
         {...(failed?.key === key && { error: failed.text })}
         onToggle={(hide) => void toggle(table, c.name, hide)}
@@ -199,7 +203,7 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
                   {t.kind === "view" && <span className="view-mark">{" view"}</span>}
                 </h2>
               )}
-              <Table caption={csv ? t.name : undefined} head={head} widths={widths} wide {...(shownSamples ? { fill: 3, minWidth } : { fill: 2 })} body={t.columns.map((c) => row(t.name, c))} />
+              <Table caption={csv ? t.name : undefined} head={head} widths={widths} wide {...(samplesColumn ? { fill: 3, minWidth } : { fill: 2 })} body={t.columns.map((c) => row(t.name, c))} />
             </section>
           ))}
           <ValueRules sourceId={sid} csv={csv} focus={rules} />

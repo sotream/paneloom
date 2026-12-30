@@ -228,7 +228,7 @@ export type MenuItemProps = ItemBase &
 /** One action of a `Menu`: a button, or a link when `href` is given. Focus is moved by the menu with the arrow keys, so it is out of the tab order. */
 export function MenuItem({ icon, leadingIcon, tone = "default", keepOpen, onSelect, children, className, ...rest }: MenuItemProps) {
   const close = useContext(Close);
-  const cls = ["pl-menu-item", "pl-t-control", tone === "danger" && "pl-menu-item--danger", className].filter(Boolean).join(" ");
+  const cls = ["pl-menu-item", "pl-t-body", tone === "danger" && "pl-menu-item--danger", className].filter(Boolean).join(" ");
   const pick = () => {
     onSelect?.();
     if (!keepOpen) close();

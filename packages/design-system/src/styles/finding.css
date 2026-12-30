@@ -18,6 +18,8 @@
 /* In the top layer (popover="manual") the browser's [popover] styles are reset; useTopLayer sets the place with position: fixed. */
 .pl-popover[popover] { margin: 0; overflow: visible; color: var(--color-text-default); }
 .pl-popover__title, .pl-popover__more, .pl-popover__note { margin: 0; }
+/* the popover of a merged value (Figma 942:20053) */
+.pl-merged .pl-popover { gap: 6px; padding: calc(var(--space-2) + 2px) var(--space-3); border-color: var(--color-border-default); border-radius: calc(var(--radius-control) * 2); }
 .pl-popover__more { color: var(--color-text-muted); }
 .pl-popover__note { color: var(--color-text-muted); }
 .pl-popover__note a { color: var(--color-text-default); }
@@ -65,5 +67,5 @@
 .pl-filter:has(> .pl-merged) { display: inline-flex; align-items: center; }
 .pl-finding__text { margin: 0; color: var(--color-text-muted); }
 /* the card about unusual rows: an 8 px radius, 10 px above and below, 18 px lines */
-.pl-finding[data-variant="rows"] { border-radius: calc(var(--radius-control) * 2); padding-block: calc(var(--space-2) + 2px); }
+.pl-finding[data-variant="rows"] { border-radius: calc(var(--radius-control) * 2); padding-block: calc(var(--space-2) + 2px) var(--space-3); }
 .pl-finding[data-variant="rows"] .pl-finding__text, .pl-finding[data-variant="rows"] .pl-finding__rows { line-height: 18px; }

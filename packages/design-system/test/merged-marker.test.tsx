@@ -52,7 +52,7 @@ describe("MergedMarker", () => {
     const pop = screen.getByRole("group", { name: "Merged from 4 spellings" });
     expect(pop.querySelector(".pl-popover__note")?.textContent).toBe("Merged manually");
     const items = [...pop.querySelectorAll("li")].map((li) => li.textContent);
-    expect(items).toEqual(["Kyiv5", "kyiv3", "KYIV2", '"Kyiv "1']);
+    expect(items).toEqual(["Kyiv5 rows", "kyiv3 rows", "KYIV2 rows", '"Kyiv "1 row']);
     await user.keyboard("{Escape}");
     expect(b.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(b);

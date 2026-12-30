@@ -46,7 +46,9 @@ export function InspectorPanel({ title, meta, mode, onClose, closeLabel, id = IN
     const onEsc = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || ref.current?.closest("[inert]")) return;
       const a = document.activeElement;
-      if (a && !ref.current?.contains(a) && a.closest('[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]')) return;
+      // the sheet is a dialog itself; one opened inside the panel is another
+      const own = a?.closest('[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]');
+      if (own && own !== ref.current) return;
       close.current();
     };
     document.addEventListener("keydown", onEsc);
@@ -75,7 +77,7 @@ export function InspectorPanel({ title, meta, mode, onClose, closeLabel, id = IN
       <header className="pl-inspector__header">
         <div className="pl-inspector__heading">
           <h2 id={titleId} className="pl-inspector__title pl-t-title">{title}</h2>
-          {meta ? <p className="pl-inspector__meta pl-t-caption">{meta}</p> : null}
+          {meta ? <p className="pl-inspector__meta pl-t-label">{meta}</p> : null}
         </div>
         <IconButton icon={<CloseIcon />} aria-label={closeLabel ?? `Close ${title}`} onClick={onClose} />
       </header>

@@ -8,4 +8,4 @@
 /* the empty variant: five dashed outlines (border-strong at 70%, a mix: the stylesheets use no opacity) behind a centred label */
 .pl-thumb__ghost { fill: none; stroke: color-mix(in srgb, var(--color-border-strong) 70%, transparent); stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; rx: var(--radius-control); }
 .pl-thumb__label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 6px; padding: var(--space-1) 10px; white-space: nowrap; background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-control); color: var(--color-text-subtle); }
-.pl-thumb__label .pl-icon { color: var(--color-icon-muted); }
+.pl-thumb__label .pl-icon { color: var(--color-icon-subtle); }

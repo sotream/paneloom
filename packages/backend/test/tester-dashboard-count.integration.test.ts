@@ -95,7 +95,7 @@ describe("the Sources page", () => {
     await browser?.close();
   });
 
-  it("201 dashboards, 1 dashboard, Not used yet, and a just-uploaded source at Not used yet; no dashboards-list request", async (ctx) => {
+  it("201 dashboards, 1 dashboard, Not used yet, and a just-uploaded source without it; no dashboards-list request", async (ctx) => {
     if (!browser) return ctx.skip();
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -119,7 +119,8 @@ describe("the Sources page", () => {
     await d.locator("input[type=file]").setInputFiles({ name: "counted_now.csv", mimeType: "text/csv", buffer: Buffer.from("id,a\n1,2\n") });
     await d.getByRole("button", { name: "Upload" }).click();
     await card("Counted now").waitFor();
-    expect(await line("Counted now")).toMatch(/Uploaded just now · Not used yet/);
+    expect(await line("Counted now")).toMatch(/Uploaded just now/);
+    expect(await line("Counted now")).not.toContain("Not used yet"); // figma-alignment: a just-added card leaves it out
     await page.waitForTimeout(500);
     expect(listCalls).toEqual([]);
     await context.close();

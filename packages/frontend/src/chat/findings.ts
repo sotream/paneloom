@@ -16,7 +16,7 @@ export type FindingButton = { id: string; act: FindingAction; label: string; gro
 
 export type FindingBlock =
   | { kind: "line"; key: string; text: string }
-  | { kind: "card"; key: string; index: number; variant: "full" | "compact"; lead: string; name: string; rows: string; spellings: { value: string; rows: number }[]; more: number; note: string | undefined; buttons: FindingButton[] }
+  | { kind: "card"; key: string; index: number; variant: "full" | "compact"; lead: string; name: string; rows: string; spellings: { value: string; rows: number }[]; more: number; note: string | undefined; buttons: FindingButton[]; /** The line above the card of a group under review. */ intro?: string }
   | { kind: "summary"; key: string; headline: string; top: { title: string; meta: string }[]; more: string | undefined; limit: string | undefined; buttons: FindingButton[] }
   | { kind: "actions"; key: string; buttons: FindingButton[] };
 
@@ -38,7 +38,7 @@ const KEEP = (groups: number[], label = "Keep separate"): FindingButton => ({ id
 
 /** A group's decision as a quiet line. */
 function lineOf(d: FindingDetailView, g: FindingGroupView, i: number): FindingBlock {
-  if (g.status === "kept") return { kind: "line", key: `l${i}`, text: `Kept “${d.column}” spellings separate.` };
+  if (g.status === "kept") return { kind: "line", key: `l${i}`, text: `“${g.name}” · ${spellingsOf(g)} · kept separate` };
   return { kind: "line", key: `l${i}`, text: d.kind === "add" ? `Added ${spellingsOf(g)} to “${g.name}”.` : `Merged ${spellingsOf(g)} as “${g.name}”.` };
 }
 
@@ -156,6 +156,7 @@ export function layoutOf(d: FindingDetailView, o: { canAct: boolean; reviewing: 
     act("rest", [KEEP(pending), { id: "rest", act: "merge", label: "Merge the rest", groups: pending, main: true }]);
     return done();
   }
-  blocks.push(cardOf(d, pending[0]!, "full", o.canAct));
+  const counted = total > 3 && total <= VALUE_FINDING_COMPACT_MAX;
+  blocks.push({ ...cardOf(d, pending[0]!, "full", o.canAct), ...(counted && { intro: `Group ${decided.length + 1} of ${total}. Largest first.` }) } as FindingBlock);
   return done();
 }

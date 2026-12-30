@@ -61,6 +61,7 @@ export function SourceTrigger({ sources, sourceId, onSource, onAdded, button }: 
       <SearchableSelect
         id={button ? CHAT_SOURCE_TRIGGER_ID : SOURCE_TRIGGER_ID}
         label="Data source"
+        className="pl-source-picker"
         searchLabel={SOURCE_SEARCH}
         {...(button
           ? { trigger: "button" as const, triggerName: SOURCE_CHANGE, valueText: () => SOURCE_CHANGE, disabled: button.disabled }

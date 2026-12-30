@@ -20,9 +20,11 @@ export type CopyButtonProps = {
   onCopied?: () => void;
   /** Draws no text for a failed copy: the caller shows the message. */
   quietFailure?: boolean;
+  /** Draws no icon (the SQL block of Activity). */
+  noIcon?: boolean;
 };
 
-export function CopyButton({ label, getText, size = "md", variant = "secondary", loadFailed, onFailed, onCopied, quietFailure }: CopyButtonProps) {
+export function CopyButton({ label, getText, size = "md", variant = "secondary", loadFailed, onFailed, onCopied, quietFailure, noIcon }: CopyButtonProps) {
   const [state, setState] = useState<"idle" | "copied" | "failed" | "load_failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // the newest click wins: an older one that settles later is ignored, and nothing runs after unmount
@@ -71,7 +73,7 @@ export function CopyButton({ label, getText, size = "md", variant = "secondary",
 
   return (
     <span className="pl-copy">
-      <Button variant={variant} size={size === "sm" ? "s" : "m"} icon={state === "copied" ? <CheckIcon gesture /> : <CopyIcon />} onClick={() => void copy()}>{label}</Button>
+      <Button variant={variant} size={size === "sm" ? "s" : "m"} icon={noIcon ? null : state === "copied" ? <CheckIcon gesture /> : <CopyIcon />} onClick={() => void copy()}>{label}</Button>
       <span role="status" className="pl-copy__status pl-t-caption" data-failed={failed || undefined}>{state === "copied" ? "Copied" : state === "failed" ? (quietFailure ? "" : COPY_FAILED) : state === "load_failed" ? loadFailed : ""}</span>
     </span>
   );

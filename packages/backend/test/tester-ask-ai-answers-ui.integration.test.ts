@@ -322,7 +322,7 @@ describe("ask-ai-panel-answers: the answer with changes", () => {
     await context.close();
   });
 
-  it("hover or focus on a row peeks its widget (2 px border-strong, no selection), a low-confidence widget too; leaving removes it", async () => {
+  it("hover or focus on a row peeks its widget (2 px border-default, no selection), a low-confidence widget too; leaving removes it", async () => {
     const d = await newDash();
     const { page, context } = await open(`#/dashboards/${d.id}`);
     await turn(page, await changeReply(d.id), "change things", "Done.");
@@ -334,7 +334,7 @@ describe("ask-ai-panel-answers: the answer with changes", () => {
       await row(page, rt!).hover();
       await settle(page);
       const on = await edge(w);
-      expect([on.width, on.color], wt).toEqual([2, await resolveVar(page, "--color-border-strong")]);
+      expect([on.width, on.color], wt).toEqual([2, await resolveVar(page, "--color-border-default")]);
       expect(await w.getAttribute("data-selected")).toBe("false");
       if (wt === "Shaky bars") expect(await cs(w, "borderTopStyle")).toBe("dashed");
       await page.mouse.move(700, 5);

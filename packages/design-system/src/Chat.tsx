@@ -1,3 +1,4 @@
+import { focusByScript } from "./scriptFocus.js";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject, type TextareaHTMLAttributes } from "react";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
@@ -37,9 +38,20 @@ export function ChatPanel({ collapsed, onCollapsedChange, unread, working, scope
     setSeen(collapsed);
     setMorph(true);
   }
+  // the pressed button is gone after a collapse or an open: its counterpart takes the focus
+  const root = useRef<HTMLElement>(null);
+  const was = useRef(collapsed);
+  useEffect(() => {
+    if (was.current === collapsed) return;
+    was.current = collapsed;
+    const a = document.activeElement;
+    if (sheet || (a && a !== document.body && !root.current?.contains(a))) return;
+    focusByScript(root.current?.querySelector<HTMLElement>(collapsed ? ".pl-chat__strip button" : ".pl-chat__header button"));
+  }, [collapsed, sheet]);
   if (sheet && collapsed) return null;
   return (
     <aside
+      ref={root}
       aria-labelledby={titleId}
       className="pl-chat"
       data-collapsed={collapsed ? "true" : "false"}
@@ -416,6 +428,8 @@ export function MessageBox({ value, onChange, onSend, label, labelledBy, placeho
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
+    // an empty box is as high as its CSS says: a measurement taken while the panel is still narrow would stick
+    if (!el.value) return;
     el.style.height = `${Math.min(el.scrollHeight, MAX_LINES * LINE_PX)}px`;
   }, [value, ref]);
   const keyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {

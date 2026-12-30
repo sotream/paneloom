@@ -35,7 +35,7 @@ async function sourceDashboards(db: Db, sourceId: string) {
 async function previewOf(db: Db, source: SourceRow, loaded: { rowCount: number; columns: { name: string; logicalType: string }[] }): Promise<ReplacePreview> {
   const dataset = source.dataset!;
   const next = loaded.columns.map((c) => ({ name: c.name, type: c.logicalType }));
-  const found = affectedWidgets(await sourceDashboards(db, source.id), source.key, dataset.table, next);
+  const found = affectedWidgets(await sourceDashboards(db, source.id), source.key, dataset.table, next, dataset.columns);
   return { rows: loaded.rowCount, previousRows: dataset.rowCount, columns: compareColumns(dataset.columns, next), ...found };
 }
 

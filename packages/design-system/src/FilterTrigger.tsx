@@ -10,7 +10,7 @@ export type FilterTriggerProps = Omit<ComponentProps<"button">, "value" | "child
   open?: boolean;
   /** A chat change row about this filter has the pointer or focus: the trigger shows a 2 px border in its own `border-control`. */
   peek?: boolean;
-  /** The borderless look (the Dashboards toolbar): no fill and no border at rest, `surface-hover` on hover and while open; the value is always in the default text colour. */
+  /** The borderless look (the Dashboards toolbar): body text, a subtle chevron, no fill and no border at rest, `surface-hover` on hover and while open. */
   quiet?: boolean;
 };
 
@@ -19,7 +19,7 @@ export type FilterTriggerProps = Omit<ComponentProps<"button">, "value" | "child
  * aria-activedescendant) come from `FilterSelect` or `FilterMultiSelect`; a disabled one has no chevron.
  */
 export function FilterTrigger({ label, value, applied = false, open = false, peek = false, quiet = false, disabled, className, type = "button", ...rest }: FilterTriggerProps) {
-  const cls = ["pl-filter-trigger", "pl-t-control", open && "pl-filter-trigger--open", applied && "pl-filter-trigger--applied", peek && "pl-filter-trigger--peek", quiet && "pl-filter-trigger--quiet", className].filter(Boolean).join(" ");
+  const cls = ["pl-filter-trigger", quiet ? "pl-t-body" : "pl-t-control", open && "pl-filter-trigger--open", applied && "pl-filter-trigger--applied", peek && "pl-filter-trigger--peek", quiet && "pl-filter-trigger--quiet", className].filter(Boolean).join(" ");
   return (
     <button {...rest} type={type} disabled={disabled} className={cls} aria-expanded={open} title={`${label} ${value}`}>
       <span className="pl-filter-trigger__label">{label}</span>{" "}

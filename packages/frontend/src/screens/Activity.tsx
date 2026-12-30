@@ -8,6 +8,8 @@ import { dayText } from "../messages.js";
 import { clock, dayHeading } from "../job-texts.js";
 import { Button, CopyButton, Notice, PlainSelect, Skeleton } from "../ui/index.js";
 
+const TOGGLES = '[aria-label="Activity"] [aria-expanded]';
+
 /** Monitoring · Activity (activity-log): the audit log for an admin, read only. It sends only `GET` requests and shows a fixed set of fields, never `actor.id`. */
 export function Activity({ source }: { source?: string | undefined }) {
   const { api, replace } = useEnv();
@@ -97,6 +99,13 @@ function ActivityList({ kind, where, titles, sources, filtered, onClear }: { kin
   const base = load.state === "ok" ? load.data : prev.current;
   const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  // the last page takes the button away: focus goes to the first of the rows it brought, once they are drawn
+  const firstNew = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (firstNew.current === undefined) return;
+    document.querySelectorAll<HTMLElement>(TOGGLES)[firstNew.current]?.focus();
+    firstNew.current = undefined;
+  }, [older]);
   const flip = (id: string) => setOpen((s) => new Set(s.has(id) ? [...s].filter((x) => x !== id) : [...s, id]));
 
   if (load.state === "error") return <Failed onRetry={reload} />;
@@ -107,7 +116,7 @@ function ActivityList({ kind, where, titles, sources, filtered, onClear }: { kin
     return filtered ? (
       <div className="activity-empty">
         <p>{ACTIVITY_NO_MATCH}</p>
-        <DsButton variant="ghost" icon={null} onClick={onClear}>Clear filters</DsButton>
+        <DsButton variant="ghost" icon={null} onClick={() => { onClear(); document.querySelector<HTMLElement>(".activity-filters button")?.focus(); }}>Clear filters</DsButton>
       </div>
     ) : (
       <p className="activity-empty">{ACTIVITY_NONE}</p>
@@ -117,6 +126,7 @@ function ActivityList({ kind, where, titles, sources, filtered, onClear }: { kin
     setMore("loading");
     try {
       const page = await api.listActivity({ ...filter, before });
+      if (page.next === null) firstNew.current = document.querySelectorAll(TOGGLES).length;
       setOlder((o) => ({ key: fkey, runs: [...(o?.key === fkey ? o.runs : []), ...page.runs], next: page.next }));
       setMore("idle");
     } catch {
@@ -171,7 +181,7 @@ function Details({ e }: { e: ActivityEntry }) {
   const fields = (params && params.length > 0) || widget || e.model || (e.promptIds && e.promptIds.length > 0) || e.traceId;
   return (
     <>
-      {sql && <ActivityCode action={<CopyButton label="Copy SQL" variant="ghost" size="sm" getText={() => e.copySql ?? sql} />}>{sql}</ActivityCode>}
+      {sql && <ActivityCode action={<CopyButton label="Copy SQL" variant="ghost" size="sm" noIcon getText={() => e.copySql ?? sql} />}>{sql}</ActivityCode>}
       {fields && (
         <RunDetails>
           {params && params.length > 0 && (

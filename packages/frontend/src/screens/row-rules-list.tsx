@@ -65,7 +65,7 @@ export function RowRules({ sourceId, csv }: { sourceId: string; csv: boolean }) 
             <td className="row-rule__rows pl-t-label">{r.rows?.toLocaleString("en-US")}</td>
             <td className="row-rule__by">{[r.actor && serverTokenName(r.actor.label), dateLabel(Date.parse(r.createdAt), Date.now())].filter(Boolean).join(" · ")}</td>
             {canEdit && (
-              <td>
+              <td className="row-rule__action">
                 <DsButton variant="ghost" size="s" onClick={() => setAsking(r)}>Include again</DsButton>
               </td>
             )}

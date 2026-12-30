@@ -40,7 +40,7 @@ describe("one primary button per layer", () => {
     expect(pagePrimaries()).toHaveLength(1);
     expect(pagePrimaries()[0]!.textContent).toBe("Create token");
     await user.click(screen.getByRole("button", { name: "Create token" }));
-    const form = await screen.findByRole("dialog", { name: "Create token" });
+    const form = await screen.findByRole("dialog", { name: "Create access token" });
     expect(primaries(form)).toHaveLength(1);
     await user.type(within(form).getByLabelText("Token name"), "ci");
     await user.click(within(form).getByRole("button", { name: "Create token" }));

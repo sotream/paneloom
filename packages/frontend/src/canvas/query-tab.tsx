@@ -129,7 +129,7 @@ export function QueryTab({
   return (
     <div className="query-tab" ref={root}>
       <div className="actions">
-        <CopyButton label="Copy for AI" getText={copy("forAi")} loadFailed={COPY_LOAD_FAILED} />
+        <CopyButton label="Copy for AI" size="sm" getText={copy("forAi")} loadFailed={COPY_LOAD_FAILED} />
       </div>
 
       <section aria-labelledby="qt-choices">
@@ -224,9 +224,12 @@ export function QueryTab({
         {!result ? (
           <p>{NOT_RUN}</p>
         ) : result.params.length ? (
-          <ul>
+          <ul className="query-params">
             {result.params.map((p, i) => (
-              <li key={i}>{`$${i + 1}: ${typeof p === "object" ? JSON.stringify(p) : String(p)}`}</li>
+              <li key={i}>
+                <span>{`$${i + 1}`}</span>
+                <span>{typeof p === "object" ? JSON.stringify(p) : String(p)}</span>
+              </li>
             ))}
           </ul>
         ) : (
@@ -238,7 +241,7 @@ export function QueryTab({
 
       {widget.component !== "Filter" && <ExportSection key={widget.id} dashboardId={dashboardId} widgetId={widget.id} limit={widget.query.limit} filters={filters} />}
 
-      <p className="help">This query is read-only: it runs on a read-only connection.</p>
+      <p className="help">Read-only. Paneloom runs SELECT queries only, and query results are never sent to the model.</p>
     </div>
   );
 }

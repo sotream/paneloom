@@ -81,7 +81,8 @@ function leave(el: HTMLElement) {
 function initialFocus(box: HTMLElement, type: DialogType): HTMLElement {
   const first = (selector: string) => box.querySelector<HTMLElement>(selector);
   const header = first(".pl-dialog__header");
-  const field = () => [...box.querySelectorAll<HTMLElement>(FOCUSABLE)].find((el) => !header?.contains(el));
+  // the first field: not a link in a Notice, not an unchosen option of a radiogroup (`tabindex="-1"`)
+  const field = () => [...box.querySelectorAll<HTMLElement>(FOCUSABLE)].find((el) => !header?.contains(el) && !el.closest(".pl-notice") && el.getAttribute("tabindex") !== "-1");
   const byType =
     type === "confirm" || type === "danger"
       ? (first(".pl-dialog__footer button") ?? first(".pl-dialog__close"))
@@ -147,7 +148,7 @@ export function Dialog({ type, title, describedBy, onClose, dirty = false, role,
   };
   // a confirmation and a danger dialog close on the scrim; a form only while nothing was typed or chosen; a token or a secret never
   const form = type === "connect" || type === "upload" || type === "report" || type === "webhook" || type === "currency";
-  const closesOnScrim = () => type === "confirm" || type === "danger" || type === "list" || type === "share" || (form && !latest.current.dirty);
+  const closesOnScrim = () => type === "confirm" || type === "danger" || type === "list" || type === "share" || type === "rows" || (form && !latest.current.dirty);
   return (
     <div
       ref={scrim}

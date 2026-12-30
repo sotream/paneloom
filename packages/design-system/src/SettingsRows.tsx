@@ -69,7 +69,7 @@ export function SettingsRow(p: SettingsRowProps) {
             onChange={(e) => p.onChange(e.target.checked)}
           />
         )}
-        {(p.control === "status" || p.control === "value") && <span className="pl-settings-row__value pl-t-label">{p.value}</span>}
+        {(p.control === "status" || p.control === "value") && <span className="pl-settings-row__value pl-t-body">{p.value}</span>}
       </div>
       )}
       <div className="pl-settings-row__text">
@@ -99,6 +99,8 @@ export type ColumnRowProps = {
   showSamples?: boolean;
   /** The content of the samples cell while the column is not hidden. */
   samples?: ReactNode;
+  /** The whole text of the samples cell, its tooltip: the cell is one line, cut with an ellipsis. */
+  samplesTitle?: string;
   /** The reason of a pattern-hidden column: in the samples cell, or in a tooltip when there is none. */
   hiddenReason?: string;
   /** The error line of a failed save, in a second row under this one. */
@@ -110,7 +112,7 @@ export type ColumnRowProps = {
 };
 
 /** A row of the View data table (Figma 773:8905): the name, "Hide from model", the type and, with `showSamples`, the samples; and with `error` a second row under it. No hover, and a click on the row toggles nothing. */
-export function ColumnRow({ name, type, admin = false, hidden = false, hiddenBy = "setting", showSamples = false, samples, hiddenReason, error, onToggle, disabled = false }: ColumnRowProps) {
+export function ColumnRow({ name, type, admin = false, hidden = false, hiddenBy = "setting", showSamples = false, samples, samplesTitle, hiddenReason, error, onToggle, disabled = false }: ColumnRowProps) {
   const reasonId = useId();
   const pattern = hidden && hiddenBy === "pattern";
   const reason = !showSamples && pattern && hiddenReason ? hiddenReason : "";
@@ -132,7 +134,7 @@ export function ColumnRow({ name, type, admin = false, hidden = false, hiddenBy 
         <td className="pl-jobs__cell pl-colrow__name pl-t-body-strong"><Identifier>{name}</Identifier></td>
         <td className="pl-jobs__cell">{hide}{admin && reason && <span id={reasonId} className="pl-colrow__reason">{reason}</span>}</td>
         <td className="pl-jobs__cell pl-colrow__type pl-t-code">{type}</td>
-        {showSamples && <td className="pl-jobs__cell pl-colrow__samples">{hidden ? (pattern ? hiddenReason : "Hidden") : samples}</td>}
+        {showSamples && <td className="pl-jobs__cell pl-colrow__samples" title={hidden ? (pattern ? hiddenReason : undefined) : samplesTitle}>{hidden ? (pattern ? hiddenReason : "Hidden") : samples}</td>}
       </tr>
       {error !== undefined && error !== "" && (
         <tr className="pl-colrow pl-colrow--error">
@@ -160,10 +162,10 @@ export type TokenRowProps = {
 /** A row of the access tokens table (Figma 773:8505): Name over "Created …", Role, Expires, Last used and the ghost "Revoke" button with the `ban` icon. */
 export function TokenRow({ name, created, role, expires, lastUsed, ended = false, onRevoke, revokeLabel }: TokenRowProps) {
   return (
-    <tr className="pl-tokenrow pl-t-label" data-ended={ended || undefined}>
+    <tr className="pl-tokenrow pl-t-body" data-ended={ended || undefined}>
       <td className="pl-jobs__cell">
         <div className="pl-tokenrow__name">
-          <span className="pl-tokenrow__primary">{name}</span>
+          <span className="pl-tokenrow__primary pl-t-body-strong">{name}</span>
           <span className="pl-tokenrow__secondary">{created}</span>
         </div>
       </td>

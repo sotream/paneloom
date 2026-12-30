@@ -47,8 +47,8 @@ describe("the Query tab", () => {
     expect(within(panel).getByText("None")).toBeTruthy();
     expect(within(panel).getByText("1 row")).toBeTruthy();
     expect(within(panel).getByText("SELECT count(*) AS lead_count FROM crm.leads")).toBeTruthy();
-    expect(within(panel).getAllByRole("listitem").map((l) => l.textContent)).toContain("$1: 2026-01-01");
-    expect(within(panel).getByText("This query is read-only: it runs on a read-only connection.")).toBeTruthy();
+    expect(within(panel).getAllByRole("listitem").map((l) => l.textContent)).toContain("$12026-01-01");
+    expect(within(panel).getByText("Read-only. Paneloom runs SELECT queries only, and query results are never sent to the model.")).toBeTruthy();
     expect(panel.textContent).not.toContain("30 rows");
   });
 
@@ -222,7 +222,7 @@ describe("the Query tab, more", () => {
     });
     const panel = await open(user);
     expect(within(panel).queryByRole("button", { name: /Show full query/ })).toBeNull();
-    expect(within(panel).getByText('$1: {"a":1}')).toBeTruthy();
+    expect(within(panel).getByText('{"a":1}')).toBeTruthy();
     expect(within(panel).getByText("5 rows · first 5 rows only")).toBeTruthy();
   });
 });

@@ -47,7 +47,7 @@ function NameCell({ name, context, href, onOpen }: { name: string; context?: Rea
   ) : (
     name
   );
-  return <Td col="name"><Lines lines={{ primary: link, secondary: context }} /></Td>;
+  return <Td col="name"><Lines lines={{ primary: <span className="pl-t-body-strong">{link}</span>, secondary: context }} /></Td>;
 }
 
 function SendsToCell({ sendsTo }: { sendsTo: SendsTo }) {
@@ -89,7 +89,7 @@ function HeaderRow({ cols }: { cols: [string, Col][] }) {
 }
 
 function Row({ paused, selected, children }: { paused?: boolean; selected?: boolean | undefined; children: ReactNode }) {
-  return <tr className="pl-jobs__row pl-t-label" data-paused={paused || undefined} data-selected={selected || undefined}>{children}</tr>;
+  return <tr className="pl-jobs__row pl-t-body" data-paused={paused || undefined} data-selected={selected || undefined}>{children}</tr>;
 }
 
 export type JobTableProps = {

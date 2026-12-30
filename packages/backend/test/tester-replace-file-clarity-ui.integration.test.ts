@@ -221,7 +221,7 @@ describe("replace-file-clarity in the browser", () => {
       expect(m.sw).toBeLessThanOrEqual(m.iw);
       const nb = await notice.boundingBox();
       const add = await page.getByRole("button", { name: /Add source/ }).first().boundingBox();
-      expect(nb.y).toBeGreaterThanOrEqual(add.y + add.height - 1); // under the button on a narrow window
+      expect(nb.y + nb.height).toBeLessThanOrEqual(add.y + 1); // below 640 px: on its own line above the toolbar row
       expect(nb.x + nb.width).toBeLessThanOrEqual(360);
       await context.close();
     });

@@ -41,6 +41,13 @@ const dash = (id: string, title: string, widgets: object[]): { id: string; title
 const run = (dashboards: ReturnType<typeof dash>[], cols: ReturnType<typeof col>[]) => affectedWidgets(dashboards, "s", "t", cols);
 
 describe("affectedWidgets", () => {
+  it("does not count what a widget already fails on against the current columns", () => {
+    const d = [dash("d1", "D", [kpi("w1", "A", [sum], 0)])];
+    const cols = [col("id", "number")];
+    expect(affectedWidgets(d, "s", "t", cols, OLD).affected).toBe(1);
+    expect(affectedWidgets(d, "s", "t", cols, cols).affected).toBe(0);
+  });
+
   const sales = dash("d1", "Sales", [bar("rev", "Revenue by region", "region", 0), kpi("orders", "Orders", [count], 4)]);
   const counting = dash("d9", "Counting", [kpi("rows", "Rows", [{ agg: "count", field: "amount", alias: "n" }], 0)]);
 

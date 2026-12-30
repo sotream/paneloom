@@ -120,7 +120,8 @@ function TokenTable({ tokens, onRevoke }: { tokens: TokenView[]; onRevoke: (t: T
   const cells = sorted.map((t) => ({ t, created: `Created ${day(t.createdAt)}`, expires: expiresText(t, nowMs), lastUsed: t.lastUsedAt === null ? "Not used yet" : relativeTime(Date.parse(t.lastUsedAt), nowMs) }));
   const head = ["Name", "Role", "Expires", "Last used", <span key="a" className="sr-only">Actions</span>];
   const widths = pageColumnWidths([
-    { header: "Name", lines: cells.flatMap((c) => [c.t.name, c.created]) },
+    // 13 px body text: the mono estimate (7.5 px a character) is the closer one
+    { header: "Name", lines: cells.flatMap((c) => [c.t.name, c.created]), mono: true },
     { header: "Role", lines: cells.map((c) => c.t.role) },
     { header: "Expires", lines: cells.map((c) => c.expires) },
     { header: "Last used", lines: cells.map((c) => c.lastUsed) },
@@ -172,9 +173,9 @@ function TokenCreated({ token, role, expiresAt, onDone }: { token: string; role:
 const TOKEN_RULES = { name: { empty: TOKEN_NAME_EMPTY } };
 
 const ROLES: { value: Role; label: string; description: string }[] = [
-  { value: "viewer", label: "Viewer", description: "Opens dashboards and runs their widgets, exports included. Changes nothing." },
-  { value: "editor", label: "Editor", description: "Also creates, changes and shares dashboards, and manages alerts and reports." },
-  { value: "admin", label: "Admin", description: "Everything, including sources, settings, Activity and access tokens." },
+  { value: "viewer", label: "Viewer", description: "Reads dashboards and their data." },
+  { value: "editor", label: "Editor", description: "Also builds and edits dashboards, alerts and reports." },
+  { value: "admin", label: "Admin", description: "Everything, including settings, tokens and webhooks." },
 ];
 
 const EXPIRIES: { value: string; label: string; days: number | null }[] = [
@@ -221,7 +222,7 @@ function NewToken({ onCreated, onClose }: { onCreated: (t: { token: string; role
   }
 
   return (
-    <Dialog type="connect" title="Create token" dirty={f.values.name !== ""} onClose={onClose}>
+    <Dialog type="connect" title="Create access token" dirty={f.values.name !== ""} onClose={onClose}>
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
         <DialogBody>
           {error && <Notice tone="error">{error}</Notice>}
