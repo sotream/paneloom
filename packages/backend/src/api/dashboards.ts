@@ -143,7 +143,8 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         const sentWidgets = isRecord(sent) && Array.isArray(sent["widgets"]) ? sent["widgets"].length : 0;
         if (sentWidgets > 0 || (await hasHeldWidget(pool, id))) throw new ApiError(409, "source_locked", "The source of a dashboard that has had a widget cannot change.");
       }
-      const doc = await checkDocument(deps, source, body["dashboard"]);
+      // a move checks everything: its document holds no widget anyway
+      const doc = await checkDocument(deps, source, body["dashboard"], moves ? undefined : current.document);
       const change = readChange(body["change"], doc);
       if (!(await addVersion(pool, id, { version: base, layoutRevision: revision as number | undefined }, doc, "save", doc.title, undefined, change, actorOf(req), moves || applies !== undefined
           ? async (c) => {
