@@ -163,12 +163,23 @@ TBD - created by archiving change add-app-backend. Update Purpose after archive.
 
 ### Requirement: A save is checked without the hidden columns
 
-`POST /api/v1/dashboards` and `PUT /api/v1/dashboards/:id` SHALL check the document against the live schema with the Settings list of hidden columns and the default redaction pattern applied, so that a hidden column is an `unknown_column` in `422` `invalid_dashboard`, as it is for the model. A dashboard that already holds such a widget cannot be saved again until the widget is changed or the column is shown; it can still be read, and its run is refused (see `widget-run`).
+`POST /api/v1/dashboards` and `PUT /api/v1/dashboards/:id` SHALL check the document against the live schema without the columns hidden by Settings or the default redaction pattern, so a hidden column is `unknown_column` in `422` `invalid_dashboard`. On `PUT`, a widget equal, `layout` aside, to the one with its id in the current version SHALL NOT be refused for a schema issue. All else SHALL be checked. A run of a broken widget stays refused (`widget-run`).
 
 #### Scenario: A hand save over a hidden column
 
 - **WHEN** a client posts a dashboard with a DataTable over a column that Settings hide
 - **THEN** the status is `422` `invalid_dashboard` and `issues` contains `unknown_column` for that field
+
+#### Scenario: Removing one of two broken widgets
+
+- **GIVEN** a stored dashboard with two widgets whose column is gone and one healthy widget
+- **WHEN** a `PUT` removes one broken widget, or the healthy one, and leaves the others as they are
+- **THEN** the status is `200` and a new version is stored
+
+#### Scenario: A changed broken widget
+
+- **WHEN** a `PUT` changes the title of a broken widget and leaves its query
+- **THEN** the status is `422` `invalid_dashboard` and `issues` points at that widget
 
 ### Requirement: A widget run has a hard maximum
 
@@ -331,7 +342,7 @@ A refused extra aggregate SHALL be skipped like any other failed extra: the run 
 
 ### Requirement: Runs, copies and document checks use the relations of the source
 
-This requirement extends "Run a widget", "Create and read" and "Save a new version" of the living `dashboards-api`. When `QUERY_MAX_JOINS` is above 0, every path that introspects a source in order to validate or compile a query (the run route and the export route, the copy route, a dashboard create and save through `checkDocument`, generation, edit and chat) SHALL ask for `relations: true`, and SHALL pass `schema.relations` to the validator (through `toSourceSchema`) and to `compile` (through the schema) so that the two see the same relations of one introspection. When `QUERY_MAX_JOINS` is 0 they SHALL ask for none, and a spec with `joins` SHALL be `join_disabled`. A stored widget whose relation no longer exists (the constraint was dropped, a key column was hidden since) SHALL fail to run as `422 query_rejected` with the existing fixed message, whose only variable part is the fixed word of the code (`The query was rejected (join_no_relation).`), and no key, constraint or table name; no other word about a relation appears; a dashboard save with such a widget SHALL be `422 invalid_dashboard` with the issues of `dashboard-validation`. The schema of one run SHALL be read once, so that the compile, the extras and the hints of that run use one snapshot.
+This requirement extends "Run a widget", "Create and read" and "Save a new version" of the living `dashboards-api`. When `QUERY_MAX_JOINS` is above 0, every path that introspects a source in order to validate or compile a query (the run route and the export route, the copy route, a dashboard create and save through `checkDocument`, generation, edit and chat) SHALL ask for `relations: true`, and SHALL pass `schema.relations` to the validator (through `toSourceSchema`) and to `compile` (through the schema) so that the two see the same relations of one introspection. When `QUERY_MAX_JOINS` is 0 they SHALL ask for none, and a spec with `joins` SHALL be `join_disabled`. A stored widget whose relation no longer exists (the constraint was dropped, a key column was hidden since) SHALL fail to run as `422 query_rejected` with the existing fixed message, whose only variable part is the fixed word of the code (`The query was rejected (join_no_relation).`), and no key, constraint or table name; no other word about a relation appears; a save that adds or changes such a widget SHALL be `422 invalid_dashboard` with the issues of `dashboard-validation`; an unchanged one does not refuse a save ("A save is checked without the hidden columns"), and the same holds for `join_disabled`. The schema of one run SHALL be read once, so that the compile, the extras and the hints of that run use one snapshot.
 
 The hidden-column checks of a run SHALL use the real table of each reference (`query-joins`): a hidden column of a joined table is `column_hidden` (surfaced as `422 query_rejected`), the date-range Filter's and the comparison's columns are tested against the base table, and the extras copy the joins (`query-joins`, "Every place that matches a field by name knows its table"). The dashboard filters match by the widget's base table only. The Copy for AI schema lines SHALL NOT list a relation.
 
@@ -350,13 +361,13 @@ The hidden-column checks of a run SHALL use the real table of each reference (`q
 #### Scenario: A hidden key since the widget was saved
 
 - **GIVEN** `orders.customer_id` is added to Settings `redactColumns` after the save
-- **WHEN** the widget is run, and when the dashboard is saved again
+- **WHEN** the widget is run, and when the dashboard is saved again with that widget changed
 - **THEN** the run is `422 query_rejected` and the save is `422 invalid_dashboard` with `join_no_relation`, and neither answer, log nor audit row names `customer_id`
 
 #### Scenario: Joins off
 
 - **GIVEN** `QUERY_MAX_JOINS=0`
-- **WHEN** a widget with a join is run or saved
+- **WHEN** a widget with a join is run, or saved new or changed
 - **THEN** the run is `422 query_rejected` and the save is `422 invalid_dashboard` with `join_disabled`, and the introspection asked for no relations
 
 #### Scenario: A hidden column of a joined table
