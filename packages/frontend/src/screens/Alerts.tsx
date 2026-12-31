@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { aliasName } from "@paneloom/catalog/reading";
-import { AlertRow, CloseIcon, EmptyState, IconButton, JobTable, PauseIcon, PlayIcon, PlusIcon, ReportRow, RotateCcwIcon, SendIcon, TrashIcon } from "@paneloom/design-system";
+import { AlertRow, CloseIcon, EmptyState, IconButton, JobTable, MailIcon, PauseIcon, PlayIcon, PlusIcon, ReportRow, RotateCcwIcon, SendIcon, TrashIcon } from "@paneloom/design-system";
 import type { AlertView, ReportView } from "../api.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -119,7 +119,7 @@ function AlertsPage({ tab, source }: { tab: Tab; source?: string | undefined }) 
   }
   // Pause, or Resume where the role may resume (alerts-screens "Who may resume a paused job")
   const toggle = (j: AlertView | ReportView, kind: "alert" | "report") =>
-    (j.enabled || canResume(j, admin)) && <MenuItem {...(kind === "alert" && { leadingIcon: j.enabled ? <PauseIcon /> : <PlayIcon /> })} onSelect={() => void act(j, kind, "toggle")}>{j.enabled ? "Pause" : "Resume"}</MenuItem>;
+    (j.enabled || canResume(j, admin)) && <MenuItem leadingIcon={j.enabled ? <PauseIcon /> : <PlayIcon />} onSelect={() => void act(j, kind, "toggle")}>{j.enabled ? "Pause" : "Resume"}</MenuItem>;
 
   // the toolbar row, only while the open tab has an item: the Alerts tab its count (alerts start from a widget, so no action), the Reports tab "New report" and its count
   const toolbar =
@@ -217,9 +217,9 @@ function AlertsPage({ tab, source }: { tab: Tab; source?: string | undefined }) 
                     selected={history?.id === r.id}
                     menu={
                       <Menu label={`Actions for ${r.name}`}>
-                        <MenuItem onSelect={() => setDialog({ report: r, preview: true })}>Preview email</MenuItem>
-                        <MenuItem onSelect={() => void act(r, "report", "test")}>Send test</MenuItem>
-                        <MenuItem onSelect={() => openHistory("report", r.id, r.name)}>Run history</MenuItem>
+                        <MenuItem leadingIcon={<MailIcon />} onSelect={() => setDialog({ report: r, preview: true })}>Preview email</MenuItem>
+                        <MenuItem leadingIcon={<SendIcon />} onSelect={() => void act(r, "report", "test")}>Send test</MenuItem>
+                        <MenuItem leadingIcon={<RotateCcwIcon />} onSelect={() => openHistory("report", r.id, r.name)}>Run history</MenuItem>
                         {toggle(r, "report")}
                         <MenuDivider />
                         <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDeleting({ kind: "report", id: r.id, name: r.name })}>

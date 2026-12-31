@@ -51,9 +51,9 @@ export function KpiCard({
   const comparison = kpiComparisonLabel(widget, result);
   const { value, exact } = kpiValue(widget, result);
   const short = kpiShort(widget, result);
-  // what was excluded is said whole, on its own line; the other notes share the line beside the change
-  const excluded = unusualNotes(widget, { ...result, unusual: (result.unusual ?? []).filter((u) => u.leftOut) });
-  const beside = (notes ?? (note !== undefined ? [note] : [])).filter((n) => !excluded.includes(n));
+  // the unusual rows are said whole, on their own line; the other notes share the line beside the change
+  const unusual = unusualNotes(widget, result);
+  const beside = (notes ?? (note !== undefined ? [note] : [])).filter((n) => !unusual.includes(n));
   return (
     <DsKpiCard
       value={value}
@@ -67,7 +67,7 @@ export function KpiCard({
       {...(values.length >= 2 && { series: values })}
       {...(values.length >= 2 && { seriesPartialEnd: kpiPartialTail(widget, result) })}
       {...(beside.length > 0 && { notes: beside })}
-      {...(excluded.length > 0 && { footnote: excluded.join(" · ") })}
+      {...(unusual.length > 0 && { footnote: unusual.join(" · ") })}
       {...(lowConfidence && { lowConfidence, lowConfidenceHint: LOW_CONFIDENCE_HINT })}
     />
   );
