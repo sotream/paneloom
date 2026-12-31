@@ -3,7 +3,7 @@ import type { ReplaceDashboard } from "../types.js";
 import { Notice } from "../ui/index.js";
 
 /** What a finished replacement leaves on the Sources page: `ok` (nothing broke) or the widgets that stopped working, by dashboard. The warning is kept above the screen, the success one by the screen. */
-export type ReplaceResult = { kind: "ok"; text: string } | { kind: "broken"; widgets: number; dashboards: ReplaceDashboard[] };
+export type ReplaceResult = { sourceId?: string } & ({ kind: "ok"; text: string } | { kind: "broken"; widgets: number; dashboards: ReplaceDashboard[] });
 
 export const replacedText = (name: string, rows: number, columns: number) => `Replaced the file of ${name}. ${count(rows, "row")}, ${count(columns, "column")}.`;
 

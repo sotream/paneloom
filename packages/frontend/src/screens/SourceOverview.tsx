@@ -1,24 +1,37 @@
-import { useRef, useState } from "react";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
 import { ColumnRow, Identifier, pageColumnWidths, hasInvisibleDifference, spellingText } from "@paneloom/design-system";
 import { RowRules } from "./row-rules-list.js";
 import { ValueRules } from "./value-rules-list.js";
 import { ApiError } from "../api.js";
-import { useEnv } from "../env.js";
+import { useEnv, ReplaceWarningContext } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { dateLabel, errorText, readFailures, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
-import { sourceMeta } from "../source-meta.js";
+import { errorText, fullTime, readFailures, relativeTime, RENAME_FAILED, SETTING_NOT_SAVED, SETTINGS_INVALID, SOURCE_NAME_LABEL } from "../messages.js";
+import { sourceMeta, sourceTime } from "../source-meta.js";
 import type { SchemaColumn, SchemaView, SettingsView, SourceView } from "../types.js";
 import { Button, Notice, Screen, Skeleton, Switch, Table } from "../ui/index.js";
+import { CardRename } from "./card-rename.js";
 import { NotFound } from "./NotFound.js";
+import { ReplaceNotice } from "./replace-result.js";
+import { useSourceActions } from "./source-actions.js";
 
 const cut = (v: unknown) => {
   const s = String(v);
   return s.length > 40 ? `${s.slice(0, 40)}…` : s;
 };
 
-/** The meta line of the source page: a CSV says it is a file and when it was uploaded. */
-const pageMeta = (s: SourceView): string =>
-  s.type === "csv" ? `${sourceMeta(s).replace(/^CSV/, "CSV file")} · Uploaded ${dateLabel(Date.parse(s.createdAt), Date.now())}` : sourceMeta(s);
+/** The meta line of the source page: a CSV says it is a file and when it was uploaded, or updated. */
+function pageMeta(s: SourceView, now: number) {
+  if (s.type !== "csv") return sourceMeta(s);
+  const { word, at } = sourceTime(s);
+  return (
+    <>
+      {`${sourceMeta(s).replace(/^CSV/, "CSV file")} · ${word} `}
+      <time dateTime={at} title={fullTime(at)}>
+        {relativeTime(new Date(at).getTime(), now)}
+      </time>
+    </>
+  );
+}
 
 /** The sample values of a column: `, ` between them; a value with an invisible difference is in quotes and the monospace style, so `"Kyiv ", kyiv` does not read as a typo. */
 function sampleCells(values: readonly unknown[]) {
@@ -55,11 +68,13 @@ export function nextHidden(list: readonly string[], table: string, column: strin
 }
 
 export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column=`: the Value rules list is scrolled to that column (and `edit` opens its first rule). */ rules?: { table: string; column: string; edit?: true } | undefined }) {
-  const { api, me } = useEnv();
+  const { api, me, now, navigate } = useEnv();
   const sid = id ?? "";
   const admin = me?.role === "admin";
   const [showSamples, setShowSamples] = useState(false);
-  const [source] = useLoad((s) => api.getSource(sid, s), [sid]);
+  const [source, reloadSource, setSource] = useLoad((s) => api.getSource(sid, s), [sid]);
+  // the ⋯ menu takes its row from the list: only that has `dashboardCount`, which its dialogs say
+  const [list, reloadList, setList] = useLoad(async (s) => (admin ? (await api.listSources(s)).sources : []), [sid, admin]);
   const [settings, , setSettings] = useLoad((s) => api.getSettings(s), []);
   // sample values need the server setting too: with it off the switch is off and disabled, and no request asks for them
   const includeSamples = settings.state === "ok" ? settings.data.includeSamples : undefined;
@@ -79,6 +94,58 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
   const [pending, setPending] = useState<{ key: string; hide: boolean }>();
   const [failed, setFailed] = useState<{ key: string; text: string }>();
   const saving = useRef(false);
+  const [renaming, setRenaming] = useState(false);
+  const [renameError, setRenameError] = useState(false);
+  const [renameBusy, setRenameBusy] = useState(false);
+  const refocus = useRef(false);
+  // the ⋯ button takes focus back after Enter or Escape, once the input is gone
+  useLayoutEffect(() => {
+    if (renaming || !refocus.current) return;
+    document.querySelector<HTMLElement>("main .pl-page-header button")?.focus();
+    refocus.current = false;
+  }, [renaming]);
+  // a new file: the value rules and excluded rows are read again
+  const [version, setVersion] = useState(0);
+  const row = list.state === "ok" ? list.data.find((s) => s.id === sid) : undefined;
+  // as of the last render: an answer that comes later updates these, not the ones its call started with
+  const latest = useRef({ source, list, samples });
+  latest.current = { source, list, samples };
+  function changed(u: Partial<SourceView>) {
+    const { source, list } = latest.current;
+    if (source.state === "ok") setSource({ ...source.data, ...u });
+    if (list.state === "ok") setList(list.data.map((x) => (x.id === sid ? { ...x, ...u } : x)));
+  }
+  /** The schema in place: the tables stay until the new ones arrive. */
+  async function readSchema() {
+    try {
+      setSchema(await api.getSchema(sid, latest.current.samples));
+    } catch {
+      reload();
+    }
+  }
+  const actions = useSourceActions({
+    onRename: () => (setRenameError(false), setRenaming(true)),
+    onChanged: changed,
+    onRemoved: () => navigate("#/sources"),
+    onReload: () => (reloadSource(), reloadList()),
+    onReplaced: () => (setVersion((v) => v + 1), void readSchema()),
+  });
+  const { warning } = useContext(ReplaceWarningContext);
+  // the warning is kept above the screens: only this source's shows here
+  const result = actions.result?.sourceId === sid ? actions.result : warning?.sourceId === sid ? warning : undefined;
+
+  async function rename(name: string, byKey: boolean) {
+    setRenameError(false);
+    setRenameBusy(true);
+    try {
+      changed(await api.renameSource(sid, name));
+    } catch {
+      setRenameError(true);
+    }
+    setRenameBusy(false);
+    refocus.current = byKey;
+    setRenaming(false);
+  }
 
   if (gone) return <NotFound kind="source" />;
 
@@ -99,11 +166,7 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
       });
       setSettings(answer);
       // the row takes its state from the schema, which says what the server hides; the setting is saved, so a failed read is not "not saved"
-      try {
-        setSchema(await api.getSchema(sid, samples));
-      } catch {
-        reload();
-      }
+      await readSchema();
     } catch (err) {
       setFailed({ key, text: err instanceof ApiError && err.status === 400 ? SETTINGS_INVALID : SETTING_NOT_SAVED });
     }
@@ -136,7 +199,7 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
   const widths = samplesColumn ? [...natural.slice(0, 3), natural[3]! + Math.max(0, MIN_TABLE_WIDTH - total)] : natural;
   const minWidth = Math.min(total, total - (natural[3] ?? 0) + MIN_SAMPLES_WIDTH);
 
-  const row = (table: string, c: SchemaColumn) => {
+  const columnRow = (table: string, c: SchemaColumn) => {
     const key = `${table}.${c.name}`;
     const hidden = pending?.key === key ? pending.hide : c.redacted === true;
     const hiddenBy = c.hiddenBy ?? "setting";
@@ -164,8 +227,26 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
       width="page"
       title={source.state === "ok" ? source.data.name : "Source"}
       back={{ label: "Sources", href: "#/sources" }}
-      {...(source.state === "ok" && { meta: pageMeta(source.data) })}
+      {...(source.state === "ok" && { meta: pageMeta(source.data, now()) })}
+      {...(admin && row && { menu: actions.menu(row) })}
+      {...(renaming &&
+        row && {
+          titleEditor: (
+            <CardRename
+              className="title-input"
+              disabled={renameBusy}
+              label={SOURCE_NAME_LABEL}
+              maxLength={80}
+              title={row.name}
+              onSave={(t, byKey) => void rename(t, byKey)}
+              onCancel={(byKey) => ((refocus.current = byKey), setRenaming(false))}
+            />
+          ),
+        })}
     >
+      {result && <ReplaceNotice result={result} />}
+      {renameError && <Notice tone="error">{RENAME_FAILED}</Notice>}
+      {actions.dialogs}
       {/* sample values are raw rows: the server gives them to editors and admins only, and only while "Send sample values" is on */}
       {me?.role !== "viewer" && (
         <Switch
@@ -203,11 +284,12 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
                   {t.kind === "view" && <span className="view-mark">{" view"}</span>}
                 </h2>
               )}
-              <Table caption={csv ? t.name : undefined} head={head} widths={widths} wide {...(samplesColumn ? { fill: 3, minWidth } : { fill: 2 })} body={t.columns.map((c) => row(t.name, c))} />
+              <Table caption={csv ? t.name : undefined} head={head} widths={widths} wide {...(samplesColumn ? { fill: 3, minWidth } : { fill: 2 })} body={t.columns.map((c) => columnRow(t.name, c))} />
             </section>
           ))}
-          <ValueRules sourceId={sid} csv={csv} focus={rules} />
-          <RowRules sourceId={sid} csv={csv} />
+          {/* the column a link points at is scrolled to once, not again after a new file */}
+          <ValueRules key={`values-${version}`} sourceId={sid} csv={csv} focus={version === 0 ? rules : undefined} />
+          <RowRules key={`rows-${version}`} sourceId={sid} csv={csv} />
         </>
       )}
     </Screen>

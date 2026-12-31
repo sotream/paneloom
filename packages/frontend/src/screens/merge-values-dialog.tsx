@@ -75,7 +75,7 @@ export function MergeValuesDialog({ sourceId, csv, rule, taken, onClose, onMerge
             <span className="merge-values" hidden />
             {load.state === "loading" && <p role="status">Loading values…</p>}
             {load.state === "error" && <p role="alert">{load.error instanceof ApiError && typeof load.error.body?.["message"] === "string" ? load.error.body["message"] : "The values could not be read."}</p>}
-            {load.state === "ok" && shown.length === 0 && <p>No values found.</p>}
+            {load.state === "ok" && shown.length === 0 && <p>{query.trim() ? `No values match “${query.trim()}”.` : "No values found."}</p>}
             {shown.length > 0 && (
               <div role="group" aria-label="Values" className="merge-values__options">
                 {shown.map((o) => (

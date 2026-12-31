@@ -40,6 +40,9 @@ describe("merge on the Value rules page", () => {
     await user.click(await within(dialog).findByRole("checkbox", { name: /email/ }));
     await user.type(within(dialog).getByRole("searchbox"), "phone");
     expect(within(dialog).getByText("1 selected")).toBeTruthy();
+    await user.type(within(dialog).getByRole("searchbox"), "xyz");
+    expect(within(dialog).getByText("No values match “phonexyz”.")).toBeTruthy();
+    expect(within(dialog).getByText("1 selected")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Continue" }));
     expect(screen.getByRole("dialog", { name: "Merge “in_app” and “email”?" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Back" }));

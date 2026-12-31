@@ -13,3 +13,7 @@ export function sourceMeta(s: SourceView): string {
   if (s.currency) parts.push(s.currency);
   return parts.join(" · ");
 }
+
+/** What a source's time says: a CSV was uploaded, or updated by its last Replace file; a database was connected. */
+export const sourceTime = (s: SourceView): { word: "Uploaded" | "Updated" | "Connected"; at: string } =>
+  s.type !== "csv" ? { word: "Connected", at: s.createdAt } : s.replacedAt ? { word: "Updated", at: s.replacedAt } : { word: "Uploaded", at: s.createdAt };
