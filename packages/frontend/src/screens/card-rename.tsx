@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /** A card's title (a dashboard's, a source's) as an input: Enter or leaving the field saves (an empty or unchanged value cancels), Escape cancels; focus goes back to the title's link after Enter or Escape. */
-export function CardRename({ title, label, maxLength, disabled, onSave, onCancel }: { title: string; label: string; maxLength: number; disabled?: boolean; onSave: (title: string, byKey: boolean) => void; onCancel: (byKey: boolean) => void }) {
+export function CardRename({ title, label, maxLength, disabled, className = "title-input--card", onSave, onCancel }: { title: string; label: string; maxLength: number; disabled?: boolean; /** The source page edits in the page title's style. */ className?: string; onSave: (title: string, byKey: boolean) => void; onCancel: (byKey: boolean) => void }) {
   const [draft, setDraft] = useState(title);
   const input = useRef<HTMLInputElement>(null);
   const done = useRef(false);
@@ -20,7 +20,7 @@ export function CardRename({ title, label, maxLength, disabled, onSave, onCancel
   return (
     <input
       ref={input}
-      className="title-input--card"
+      className={className}
       aria-label={label}
       value={draft}
       disabled={disabled}
