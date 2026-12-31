@@ -49,7 +49,7 @@ A CSV source whose file was replaced SHALL read “Updated <time>” in place of
 
 ### Requirement: Pinned actions on the source page
 
-When the table of Value rules or Excluded rows is wider than its frame it SHALL scroll sideways inside it, columns keeping their widths, with the actions column, header cell included, pinned at the right edge. A pinned cell SHALL have an opaque fill, its row's own, and a 1 px `border-default` line at its left while the table scrolls. Every other column SHALL be readable in full at some scroll position.
+When the table of Value rules or Excluded rows is wider than its frame it SHALL scroll sideways inside it, columns keeping their widths, with the actions column, header cell included, pinned at the right edge. A pinned cell SHALL have an opaque fill, its row's own, and a 1 px `border-default` line at its left while the table scrolls. Every other column SHALL be reachable by scrolling.
 
 #### Scenario: Excluded rows at 400 px
 
