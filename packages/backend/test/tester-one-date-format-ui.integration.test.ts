@@ -345,7 +345,8 @@ describe("one date format in the browser", () => {
         const m = new RegExp(`Updated ${day}( \\d{4})?(?!\\d)`).exec(t.slice(t.indexOf("One date")));
         expect(m, t).not.toBeNull();
         expect(!!m![1], `+${days} d: ${m![0]}`).toBe(expectYear);
-        const tip = await page.locator(`[title*="${day} ${upd.getUTCFullYear()}"]`).first().getAttribute("title");
+        await card.hover(); // a Tooltip, not a title (designer-answers-1280)
+        const tip = (await page.getByRole("tooltip").filter({ hasText: `${day} ${upd.getUTCFullYear()}` }).innerText()).trim();
         expect(tip).toBe(`Updated ${day} ${upd.getUTCFullYear()}, ${hh}`); // a dashboard card puts "Updated " first (dashboard-card-frame)
         expect(tip).not.toMatch(/AM|PM|\//);
         await context.close();

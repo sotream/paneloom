@@ -88,7 +88,7 @@ describe("DashboardCard tilt (mouse)", () => {
     const card = container.querySelector(".pl-dcard")!;
     move(card, 500, 100, "mouse");
     await waitFor(() => expect(withProps(card).length).toBeGreaterThan(0));
-    for (const el of [screen.getByRole("link", { name: "Sales pipeline" }), screen.getByText("1 h ago"), screen.getByText("1 widget"), screen.getByTitle("Sales CRM")]) {
+    for (const el of [screen.getByRole("link", { name: "Sales pipeline" }), screen.getByText("1 h ago"), screen.getByText("1 widget"), screen.getByText("Sales CRM", { ignore: "[hidden]" })]) {
       for (let n: Element | null = el; n && n !== card; n = n.parentElement) {
         expect(n.getAttribute("style") ?? "", n.className).not.toMatch(/tilt|rim|transform/);
       }

@@ -131,7 +131,7 @@ async function sendWatching(page: Any, message: string) {
 const cards = (page: Any) => page.evaluate(() => (window as Any).__cards as number);
 
 describe("dashboard-start-screen: the canvas while the AI waits for an answer", () => {
-  it("a question: the illustration and one line in body text-muted, no heading, no card; no Ideas button, '/' keeps its ideas", async () => {
+  it("a question: the illustration and one line in body text-muted, no heading, no card; the Ideas button stays (designer-answers-1280), '/' keeps its ideas", async () => {
     const { page, context } = await open(`#/dashboards/${await seed(ask())}`);
     await expectWaiting(page);
     const st = await line(page).evaluate((e: Element) => {
@@ -145,7 +145,7 @@ describe("dashboard-start-screen: the canvas while the AI waits for an answer", 
     expect(st.color).toBe(st.want);
     expect(st.size).toBe("13px");
     expect((await art(page)).y, "the line is under the illustration").toBeLessThan((await line(page).boundingBox())!.y);
-    expect(await panel(page).getByRole("button", { name: "Ideas", exact: true }).count()).toBe(0);
+    expect(await panel(page).getByRole("button", { name: "Ideas", exact: true }).count()).toBe(1);
     const menu = page.getByRole("listbox", { name: "Ideas" });
     await box(page).focus();
     await page.keyboard.type("/"); // typed, not pasted
@@ -218,6 +218,23 @@ describe("dashboard-start-screen: the canvas while the AI waits for an answer", 
     expect(await line(v.page).count()).toBe(0);
     expect(await ideas(v.page).count()).toBe(0);
     await v.context.close();
+  }, 60_000);
+});
+
+describe("chat-panel: one focus ring in the message field (designer-answers-1280)", () => {
+  it("the field has its ring only while the text input has focus, not while Ideas or the source trigger has it", async () => {
+    const { page, context } = await open(`#/dashboards/${await seed(ask())}`);
+    await box(page).focus();
+    const ring = () => page.evaluate(() => getComputedStyle(document.querySelector(".pl-msgbox__field")!).boxShadow);
+    const focused = await ring();
+    expect(focused).not.toBe("none");
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("Tab");
+      const at = await page.evaluate(() => ({ inField: !!document.activeElement?.closest(".pl-msgbox__field"), button: document.activeElement?.tagName === "BUTTON" }));
+      if (!at.inField || !at.button) continue;
+      await expect.poll(ring).not.toBe(focused);
+    }
+    await context.close();
   }, 60_000);
 });
 

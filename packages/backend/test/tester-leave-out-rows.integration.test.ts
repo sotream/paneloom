@@ -180,12 +180,15 @@ describe("leave-out-chat: the finding", () => {
     expect((await finding(one.dash)).text).toBe(`1 ticket is dated 5 Mar ${Y}. Exclude it?`);
   });
 
-  it("a spelling finding comes first: no row finding in the same turn", async () => {
+  it("rows come before spellings: the question about rows in this turn, the spelling card in the next", async () => {
     const wd = await world([...FUTURE_ROWS, { day: "2026-03-01", minutes: 1, priority: "Low" }]);
+    const outcomes = async () => (await thread(wd.dash)).map((m) => m.outcome);
     await turn(wd.dash);
-    const t = await thread(wd.dash);
-    expect(t.filter((m) => m.outcome === "propose_merge")).toHaveLength(1);
-    expect(t.filter((m) => m.outcome === "propose_rows")).toHaveLength(0);
+    expect((await outcomes()).filter((o) => o === "propose_rows")).toHaveLength(1);
+    expect((await outcomes()).filter((o) => o === "propose_merge")).toHaveLength(0);
+    await turn(wd.dash); // the rows question is undecided: not repeated, so the spellings follow
+    expect((await outcomes()).filter((o) => o === "propose_rows")).toHaveLength(1);
+    expect((await outcomes()).filter((o) => o === "propose_merge")).toHaveLength(1);
   });
 });
 
@@ -571,6 +574,21 @@ describe("on the page", () => {
     await section(page).waitFor({ state: "detached" });
     expect(sent.filter((x) => x.startsWith("DELETE"))).toHaveLength(1);
     expect(await count(wd.dash)).toBe(14);
+    await context.close();
+  });
+
+  it("a KPI 3 columns wide shows the note before a decision whole, also a KPI that reads no date (designer-answers-1280)", async () => {
+    if (!browser) return;
+    const base = await world();
+    const narrow = [{ ...widgets(base.key)[0]!, layout: { col: 0, row: 0, w: 3, h: 3 } }, { ...widgets(base.key)[1]! }];
+    const dash = await dashboard(base, narrow);
+    expect((await run(dash, "all")).unusual, "checked on the date the chart reads").toMatchObject([{ kind: "after_today", column: "created_at", count: 3 }]);
+    const alone = await dashboard(base, [narrow[0]]);
+    expect((await run(alone, "all")).unusual ?? [], "no other widget reads a date").toEqual([]);
+    const { page, context } = await open(`#/dashboards/${dash}`);
+    const note = page.locator("main").getByText("3 tickets are dated after today", { exact: true }).first();
+    await note.waitFor();
+    expect(await note.evaluate((e: HTMLElement) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 && getComputedStyle(e).textOverflow !== "ellipsis")).toBe(true);
     await context.close();
   });
 });
