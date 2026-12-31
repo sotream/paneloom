@@ -302,8 +302,8 @@ function SearchableInput<O extends SelectOption>({ label, help, error, required,
 /** The drop zone for one file; the screen judges what `onFiles` gives it and shows the message as `error`. The zone's group is named by the field's label. */
 export function FileInput({ label, help, error, required, optional, ...rest }: FieldProps & Omit<FileDropProps, Own | "id">) {
   return (
-    <FormField label={label} help={help} error={error} required={required} optional={optional}>
-      {(c) => <FileDrop {...rest} {...c} />}
+    <FormField label={label} help={help} required={required} optional={optional}>
+      {(c) => <FileDrop {...rest} {...c} error={error} />}
     </FormField>
   );
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Button } from "./Button.js";
 import { FormField } from "./FormField.js";
 import { CloseIcon } from "./icons.js";
-import { groupedCount, spellingText, hasInvisibleDifference, type Spelling } from "./spellings.js";
+import { groupedCount, spellingText, type Spelling } from "./spellings.js";
 import { TextField } from "./TextField.js";
 
 /** At most this many chips show on a card; the rest are "and k more". */
@@ -42,8 +42,8 @@ export type FindingCardProps = {
 };
 
 /**
- * A finding of spellings of one value, as a card in the chat: the header "4 spellings → “Kyiv”" and its rows, one chip per spelling with its rows (a spelling with an invisible
- * difference in straight quotes and the monospace style), one note line, and the actions. `Edit name` opens a field "Name shown on charts" inside the card, with no dialog.
+ * A finding of spellings of one value, as a card in the chat: the header "4 spellings → “Kyiv”" and its rows, one chip per spelling with its rows in the monospace style (straight quotes mark a spelling
+ * with an invisible difference), one note line, and the actions. `Edit name` opens a field "Name shown on charts" inside the card, with no dialog.
  */
 export function FindingCard({ lead, name, rows, spellings, more = 0, note, variant = "full", edit, children }: FindingCardProps) {
   const shown = spellings.slice(0, FINDING_CHIPS_MAX);
@@ -59,7 +59,7 @@ export function FindingCard({ lead, name, rows, spellings, more = 0, note, varia
       <ul className="pl-finding__chips" aria-label="Spellings">
         {shown.map((s) => (
           <li key={s.value} className="pl-finding__chip pl-t-label">
-            <span className={hasInvisibleDifference(s.value) ? "pl-finding__value pl-t-code" : "pl-finding__value"}>{spellingText(s.value)}</span>
+            <span className="pl-finding__value pl-t-code">{spellingText(s.value)}</span>
             <span className="pl-finding__count">{groupedCount(s.rows)}</span>
           </li>
         ))}

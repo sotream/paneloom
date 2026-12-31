@@ -27,7 +27,7 @@ export type IdeasMenuProps = {
 
 /**
  * The popup of the ideas menu of a message field: the surface of the `SelectMenu` popup without its search row (the field is the search), built from `ComboboxMenu`, `MenuSection`
- * and `MenuMessage`. In the top layer above its anchor, as wide as it, at most 256 px of rows and at most the room on its side less `space-4`; it has no focus (the field keeps it and names the
+ * and `MenuMessage`. In the top layer above its anchor, as wide as it, at most 378 px high and at most the room on its side less `space-4`; it has no focus (the field keeps it and names the
  * active row) and a press on it does not move focus. A menu that holds only a message is no listbox, and the message is read politely.
  */
 export function IdeasMenu({ anchor, open, activeId, onActiveChange, onPick, sections, query, status, id }: IdeasMenuProps) {

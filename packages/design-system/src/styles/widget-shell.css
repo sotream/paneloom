@@ -38,8 +38,9 @@
 /* An error is two lines of reason under its title and a footer: it must fit a widget 2 rows high (160 px: 56 header, 62 body, 40 footer: 4 + 20 title + 4 + 32 reason). */
 .pl-shell__body--error { padding-top: var(--space-1); }
 .pl-shell__body--error.pl-shell__body--with-footer { padding-bottom: 0; }
-.pl-shell__body--error .pl-state--start { gap: var(--space-1); }
 .pl-shell__body--centred { align-items: center; justify-content: center; }
+/* in a body too low for it, an error keeps its title and is cut at the bottom only */
+.pl-shell__body--error { justify-content: safe center; }
 .pl-shell__slot { flex: 1; min-height: 0; width: 100%; }
 
 .pl-shell__footer { flex: none; display: flex; align-items: center; gap: var(--space-2); justify-content: flex-end; box-sizing: border-box; min-height: 32px; padding: 0 var(--layout-widget-padding) var(--layout-widget-padding); }
@@ -56,6 +57,10 @@
 .pl-state--wrap { white-space: normal; text-align: center; }
 .pl-state--wrap .pl-state__title { flex: none; }
 .pl-state--start { align-items: flex-start; gap: var(--space-2); width: 100%; }
+.pl-state--error { align-items: center; gap: var(--space-1); width: 100%; text-align: center; }
+.pl-state--error .pl-state__title-row { justify-content: center; }
+.pl-state--error .pl-state__title { flex: 0 1 auto; }
+.pl-state--error .pl-state__code { width: auto; max-width: 100%; }
 .pl-state__title-row { display: flex; align-items: center; gap: var(--space-2); width: 100%; }
 .pl-state__title { margin: 0; color: var(--color-text-default); flex: 1; min-width: 0; }
 .pl-state__icon { color: var(--color-status-error); }
