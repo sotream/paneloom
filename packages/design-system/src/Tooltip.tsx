@@ -1,13 +1,32 @@
 import { usePresence } from "./presence.js";
 import { isScriptFocus } from "./scriptFocus.js";
 import { hasPopover } from "./popover.js";
-import { cloneElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { cloneElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 export const TOOLTIP_DELAY_MS = 500;
 /** The distance to the trigger (`space-1`) and the least distance to the window's edge. */
 const GAP = 4;
 const EDGE = 8;
+
+/** The tooltips of a `group` that want to show, in the order they asked: only the last one of a group is drawn. */
+const asking: { id: string; group: string }[] = [];
+const watchers = new Set<() => void>();
+const watch = (f: () => void) => (watchers.add(f), () => void watchers.delete(f));
+function useOnly(id: string, group: string, wants: boolean): boolean {
+  useLayoutEffect(() => {
+    if (!wants) return;
+    const me = { id, group };
+    asking.push(me);
+    watchers.forEach((f) => f());
+    return () => {
+      asking.splice(asking.indexOf(me), 1);
+      watchers.forEach((f) => f());
+    };
+  }, [id, group, wants]);
+  const last = useSyncExternalStore(watch, () => asking.findLast((a) => a.group === group)?.id === id, () => false);
+  return wants && last;
+}
 
 /**
  * Where the bubble goes, in window coordinates: centred above the trigger, below it when there is no room above, kept EDGE px inside the window
@@ -30,18 +49,20 @@ export type TooltipProps = {
   children: ReactElement<{ "aria-describedby"?: string }>;
   /** With empty text, still render the anchor, so the child keeps its place in the tree when the text comes and goes (a reason that is cut only at some widths). */
   anchor?: boolean;
+  /** Tooltips of one group never show at once: the latest takes over, the one before returns when it closes. */
+  group?: string;
 };
 
 /**
  * Shown above the trigger after 500 ms of hover, at once on keyboard focus; closed on leave, blur and Esc. The bubble is rendered in a portal in
  * `document.body` with `position: fixed`, so no clipping ancestor (the widget frame, a scroll box) can cut it; it follows the trigger on scroll and resize.
  */
-export function Tooltip({ text, open: forced = false, anchor: keepAnchor = false, children }: TooltipProps) {
+export function Tooltip({ text, open: forced = false, anchor: keepAnchor = false, group, children }: TooltipProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const pressed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const presence = usePresence<HTMLSpanElement>(open || forced);
+  const presence = usePresence<HTMLSpanElement>(useOnly(id, group ?? id, text !== "" && (open || forced)));
   const anchor = useRef<HTMLSpanElement>(null);
   const bubble = presence.ref;
   const mounted = presence.mounted;
@@ -88,6 +109,13 @@ export function Tooltip({ text, open: forced = false, anchor: keepAnchor = false
     setOpen(false);
   }, [clear]);
   useEffect(() => clear, [clear]);
+  // Esc from anywhere: a tooltip opened by the mouse has no focus inside it
+  useEffect(() => {
+    if (!open) return;
+    const onEsc = (e: globalThis.KeyboardEvent) => void (e.key === "Escape" && close());
+    document.addEventListener("keydown", onEsc, true);
+    return () => document.removeEventListener("keydown", onEsc, true);
+  }, [open, close]);
 
   if (text === "") return keepAnchor ? <span className="pl-tooltip-anchor">{children}</span> : children;
 
@@ -97,11 +125,6 @@ export function Tooltip({ text, open: forced = false, anchor: keepAnchor = false
     clear();
     setOpen(true);
   };
-  const onKeyDown = (e: KeyboardEvent<HTMLSpanElement>) => {
-    pressed.current = false;
-    if (e.key === "Escape" && open) close();
-  };
-
   return (
     <span
       ref={anchor}
@@ -120,7 +143,9 @@ export function Tooltip({ text, open: forced = false, anchor: keepAnchor = false
         pressed.current = false;
         close();
       }}
-      onKeyDown={onKeyDown}
+      onKeyDown={() => {
+        pressed.current = false;
+      }}
     >
       {open ? cloneElement(children, { "aria-describedby": id }) : children}
       {mounted &&

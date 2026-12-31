@@ -111,7 +111,7 @@ export function DashboardCard({ name, href, onClick, widgets, widgetCount, sourc
                   {name}
                 </a>
                 {restricted && (
-                  <Tooltip text="Restricted">
+                  <Tooltip group="dashboard-card" text="Restricted">
                     <span className="pl-dcard__lock" role="img" aria-label="Restricted" {...pass}>
                       <LockIcon size={12} />
                     </span>
@@ -121,7 +121,7 @@ export function DashboardCard({ name, href, onClick, widgets, widgetCount, sourc
             )}
           </div>
           {!renaming && (
-            <Tooltip text={updatedFull} anchor>
+            <Tooltip group="dashboard-card" text={updatedFull} anchor>
               <span className="pl-dcard__time pl-t-label" {...pass}>
                 {updated}
               </span>
@@ -130,7 +130,7 @@ export function DashboardCard({ name, href, onClick, widgets, widgetCount, sourc
         </div>
         <div className="pl-dcard__row">
           {source && (
-            <Tooltip text={sourceCut ? source : ""} open={sourceCut && keyFocus} anchor>
+            <Tooltip group="dashboard-card" text={sourceCut ? source : ""} open={sourceCut && keyFocus} anchor>
               <span className="pl-dcard__source pl-t-label" {...pass}>
                 <MiddleText text={source} oneLine overlay onCut={setSourceCut} />
               </span>

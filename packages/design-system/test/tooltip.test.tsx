@@ -17,6 +17,36 @@ describe("Tooltip", () => {
     return screen.getByRole("button", { name: "Trigger" });
   };
 
+  it("Esc closes a tooltip the mouse opened, wherever the focus is", () => {
+    const b = setup();
+    fireEvent.pointerEnter(b.parentElement as HTMLElement);
+    act(() => void vi.advanceTimersByTime(TOOLTIP_DELAY_MS));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    act(() => void vi.runAllTimers());
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("one at a time in a group: a hover takes over from a forced one, which returns when it closes", () => {
+    render(
+      <>
+        <Tooltip text="Source" group="g" open>
+          <button type="button">A</button>
+        </Tooltip>
+        <Tooltip text="Time" group="g">
+          <button type="button">B</button>
+        </Tooltip>
+      </>,
+    );
+    const open = () => screen.queryAllByRole("tooltip").filter((t) => t.dataset["state"] !== "closed").map((t) => t.textContent);
+    const anchor = screen.getByRole("button", { name: "B" }).parentElement as HTMLElement;
+    fireEvent.pointerEnter(anchor);
+    act(() => void vi.advanceTimersByTime(TOOLTIP_DELAY_MS));
+    expect(open()).toEqual(["Time"]);
+    fireEvent.pointerLeave(anchor);
+    act(() => void vi.runAllTimers());
+    expect(open()).toEqual(["Source"]);
+  });
+
   it("opens after 500 ms of hover and not before", () => {
     const b = setup();
     fireEvent.pointerEnter(b.parentElement as HTMLElement);

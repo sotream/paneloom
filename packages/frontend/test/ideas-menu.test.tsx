@@ -105,6 +105,18 @@ describe("the ideas menu on the start screen", () => {
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
   });
 
+  it("opening again starts on the first row, not the one active before", async () => {
+    const { user, field } = start();
+    const f = await field();
+    await user.type(f, "/");
+    await screen.findByRole("listbox");
+    await user.keyboard("{ArrowDown}{ArrowDown}{Escape}");
+    await user.clear(f);
+    await user.type(f, "/");
+    const [first] = within(await screen.findByRole("listbox")).getAllByRole("option");
+    expect(f.getAttribute("aria-activedescendant")).toBe(first!.id);
+  });
+
   it("a query is one flat list; text before and after the token stays; a click picks", async () => {
     const { user, field } = start();
     const f = await field();
