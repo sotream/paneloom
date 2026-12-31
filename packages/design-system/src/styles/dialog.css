@@ -76,3 +76,5 @@
 .pl-share-copy-failed:not([data-failed]) { display: contents; }
 .pl-share-copy-failed__text { color: var(--color-status-error); }
 .pl-share-copy-failed__text:empty { position: absolute; }
+/* a long unbroken word (a searched value) wraps inside the dialog */
+.pl-dialog__body > p { overflow-wrap: anywhere; }

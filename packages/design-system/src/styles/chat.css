@@ -110,7 +110,7 @@ button.pl-chip__open:focus-visible { outline: none; box-shadow: var(--pl-ring); 
 
 .pl-msgbox { display: flex; flex-direction: column; gap: var(--space-2); }
 /* 72 px high when empty (the designer's measure, 1 + 10 + 54 + 6 + 1), the text 10 px under the top, the send button 6 px from the bottom right */
-.pl-msgbox__field { display: flex; align-items: flex-end; gap: var(--space-2); box-sizing: border-box; min-height: 72px; padding: 10px 6px 6px 12px; border: 1px solid var(--color-border-control); border-radius: var(--radius-widget); background: var(--color-surface-default); }
+.pl-msgbox__field { --ring-offset: var(--color-surface-default); display: flex; align-items: flex-end; gap: var(--space-2); box-sizing: border-box; min-height: 72px; padding: 10px 6px 6px 12px; border: 1px solid var(--color-border-control); border-radius: var(--radius-widget); background: var(--color-surface-default); }
 .pl-msgbox__field:has(.pl-msgbox__input:focus) { border-color: var(--color-text-default); box-shadow: var(--pl-ring, var(--effect-focus-ring-surface)); }
 .pl-msgbox__input { flex: 1; min-width: 0; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: none; resize: none; overflow-y: auto; background: transparent; color: var(--color-text-default); line-height: 20px; min-height: 54px; max-height: 160px; }
 .pl-msgbox__input:focus-visible { outline: none; }

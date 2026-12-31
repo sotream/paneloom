@@ -175,7 +175,7 @@ pre { font-family: var(--typography-code-font-family); white-space: pre-wrap; ov
 code { font-family: var(--typography-code-font-family); }
 
 
-.title-input { font-family: var(--typography-page-title-font-family); font-size: var(--typography-page-title-font-size); font-weight: var(--typography-page-title-font-weight); line-height: var(--typography-page-title-line-height); letter-spacing: var(--typography-page-title-letter-spacing); flex: 1; min-width: 0; padding: 0 var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); background: var(--color-surface-default); color: var(--color-text-default); }
+.title-input { font-family: var(--typography-page-title-font-family); font-size: var(--typography-page-title-font-size); font-weight: var(--typography-page-title-font-weight); line-height: var(--typography-page-title-line-height); letter-spacing: var(--typography-page-title-letter-spacing); flex: 1; min-width: 0; box-sizing: border-box; height: var(--size-control-s); margin: 2px 0; padding: 0 var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); background: var(--color-surface-default); color: var(--color-text-default); }
 .title-input--card { flex: 1; min-width: 0; height: var(--size-control-s); box-sizing: border-box; padding: 0 var(--space-2); font-family: var(--typography-title-font-family); font-size: var(--typography-title-font-size); font-weight: var(--typography-title-font-weight); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); background: var(--color-surface-default); color: var(--color-text-default); }
 /* the control is as wide as its container: a width of its own keeps the three labels whole */
 .theme-choice { display: flex; flex-direction: column; gap: var(--space-2); max-width: 24rem; margin-bottom: var(--space-4); }
@@ -351,6 +351,9 @@ code { font-family: var(--typography-code-font-family); }
 /* the refusal of a name is one line across the whole row, under its cells: 6 under the field, 8 over the line; Refusal pads the cells by its measured height */
 .value-rule[data-message] { position: relative; }
 .value-rule__message { position: absolute; inset: auto var(--space-3) var(--space-2); margin: 0; color: var(--color-status-error); }
+/* narrow, the row is wider than its frame: the line keeps to what is visible and lies over the pinned cell */
+.value-rules { container-type: inline-size; }
+.value-rule__message { z-index: var(--z-table-head); max-width: calc(100cqw - 2 * var(--space-3) - 2px); }
 .value-rule__count { color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
 .value-rule__merged { margin-top: var(--space-1); color: var(--color-text-subtle); }
 /* the names of the merged spellings read as the rule's own; the words, the counts and the dots stay labels */
