@@ -22,7 +22,7 @@ Groups 1 to 6 touch different files and can run in parallel. Group 5 needs `repl
 
 ## 4. Dashboard card
 
-- [ ] 4.1 `packages/design-system/src/DashboardCard.tsx`, `MiddleText.tsx`, `Tooltip.tsx` (only if Esc needs it), `styles/cards.css`; `packages/frontend/src/screens/Dashboards.tsx` (no `title` on the time). Tests: description, cut and whole names, tab stops, Esc, clicks still open the dashboard.
+- [x] 4.1 `packages/design-system/src/DashboardCard.tsx`, `MiddleText.tsx`, `Tooltip.tsx` (only if Esc needs it), `styles/cards.css`; `packages/frontend/src/screens/Dashboards.tsx` (no `title` on the time). Tests: description, cut and whole names, tab stops, Esc, clicks still open the dashboard.
 
 ## 5. Source page
 

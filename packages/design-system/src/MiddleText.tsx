@@ -46,7 +46,7 @@ const fitsIn = (el: HTMLElement) => el.scrollWidth <= el.clientWidth && el.scrol
  * A text that breaks after `_`, `-`, `.` and a space and is cut in the middle where the box (its CSS: a one-line `nowrap` or a `max-height` of two lines) cannot hold it,
  * measured again when the width changes; with `overlay` the cut text is drawn from `data-shown` (`::before`), and the DOM keeps the whole text. `oneLine` (a `nowrap` box) adds no `<wbr>`, which would break a `nowrap` line in Chrome. Without `overlay` the DOM text is the cut text: the owner names the whole text (`title`, `aria-label`). Without a layout (a test DOM) it is the whole text.
  */
-export function MiddleText({ text, className, oneLine = false, overlay = false }: { text: string; className?: string; oneLine?: boolean; overlay?: boolean }) {
+export function MiddleText({ text, className, oneLine = false, overlay = false, onCut }: { text: string; className?: string; oneLine?: boolean; overlay?: boolean; /** Told after each measure whether the text is cut. */ onCut?: (cut: boolean) => void }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -62,6 +62,7 @@ export function MiddleText({ text, className, oneLine = false, overlay = false }
         draw(text);
         if (shown !== text) el.dataset["shown"] = shown;
       } else draw(shown);
+      onCut?.(shown !== text);
     };
     run();
     // a font that arrives later changes the width of the text, not of the box
@@ -80,6 +81,6 @@ export function MiddleText({ text, className, oneLine = false, overlay = false }
       ro.disconnect();
       fonts?.removeEventListener?.("loadingdone", run);
     };
-  }, [text, oneLine, overlay]);
+  }, [text, oneLine, overlay, onCut]);
   return <span ref={ref} className={["pl-cut", className].filter(Boolean).join(" ")} />;
 }

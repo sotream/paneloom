@@ -221,8 +221,8 @@ describe("DashboardCard", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     render(<DashboardCard name="A" href="#/d" onClick={onClick} widgets={[]} widgetCount={0} source="Sales CRM" updated="1 h ago" restricted />);
     const lock = screen.getByRole("img", { name: "Restricted" });
-    expect(lock.getAttribute("title")).toBe("Restricted");
-    for (const el of [screen.getByText("1 h ago"), lock, screen.getByTitle("Sales CRM")]) fireEvent.click(el);
+    expect(lock.getAttribute("title")).toBeNull();
+    for (const el of [screen.getByText("1 h ago"), lock, document.querySelector(".pl-dcard__source")!]) fireEvent.click(el);
     expect(onClick).toHaveBeenCalledTimes(3);
     fireEvent.click(screen.getByText("1 h ago"), { ctrlKey: true });
     fireEvent(screen.getByText("1 h ago"), new MouseEvent("auxclick", { bubbles: true, button: 1 }));

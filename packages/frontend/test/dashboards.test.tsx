@@ -28,7 +28,8 @@ describe("dashboards page", () => {
     expect(card.querySelector(".pl-dcard__source")!.textContent).toBe("CRM");
     expect(card.querySelector(".pl-dcard__count")!.textContent).toBe("2 widgets");
     expect(screen.getByRole("link", { name: "Pipeline" }).closest("li")!.querySelector(".pl-dcard__count")!.textContent).toBe("1 widget");
-    expect(card.querySelector("time")!.getAttribute("title")).toMatch(/^Updated /);
+    expect(card.querySelector("time")!.getAttribute("title")).toBeNull();
+    expect(document.getElementById(card.querySelector("a")!.getAttribute("aria-describedby")!)!.textContent).toMatch(/^Updated .+, CRM$/);
     expect(card.querySelector("time")!.textContent).toMatch(/^Updated /);
     expect(card.querySelector("time")?.getAttribute("datetime")).toBe("2026-10-02T10:00:00.000Z");
     // the thumbnail: a rectangle per widget, hidden from assistive technology, no text
