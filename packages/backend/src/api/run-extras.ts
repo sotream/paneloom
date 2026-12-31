@@ -24,7 +24,7 @@ export type RunFacts = {
 };
 
 /** What the extras may use besides the widget: the columns that are hidden (never looked at) and the moment the run must be done by. */
-export type ExtrasOptions = { hidden?: readonly string[]; deadline?: number; dateRange?: { field: string; from: string; to: string }; /** YYYY-MM-DD (UTC); defaults to now. */ today?: string };
+export type ExtrasOptions = { hidden?: readonly string[]; deadline?: number; dateRange?: { field: string; from: string; to: string }; /** YYYY-MM-DD (UTC); defaults to now. */ today?: string; /** The dashboard's widgets (see `unusualRows`). */ widgets?: readonly Widget[] };
 
 const COARSE = new Set(["week", "month", "quarter", "year"]);
 const day = (v: unknown): string | null => (v === null || v === undefined ? null : String(v).slice(0, 10));
@@ -184,7 +184,7 @@ function unusualFact(adapter: Adapter, conn: Connection, schema: Schema, widget:
     if (left < 1) throw new Error("no time left");
     return (await adapter.execute(conn, adapter.compile(spec, schema), { ...limits, timeoutMs: Math.floor(left) })).rows as Record<string, unknown>[];
   };
-  return unusualRows(ask, schema, widget, options.hidden ?? [], options.today ?? new Date().toISOString().slice(0, 10));
+  return unusualRows(ask, schema, widget, options.hidden ?? [], options.today ?? new Date().toISOString().slice(0, 10), { ...(options.widgets && { widgets: options.widgets }) });
 }
 
 /** The rows each row rule of the widget's table dropped under the widget's own filters (`row-rules`): counted with the exclusions taken off the schema. */

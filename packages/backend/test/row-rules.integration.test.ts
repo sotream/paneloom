@@ -20,6 +20,9 @@ beforeAll(async () => {
     `DROP SCHEMA IF EXISTS pt_rows CASCADE; CREATE SCHEMA pt_rows;
      CREATE TABLE pt_rows.tickets (id int, created_at timestamptz, first_response_minutes int);
      INSERT INTO pt_rows.tickets VALUES ${rows.join(",")};
+     CREATE TABLE pt_rows.calls (made_on date, city text);
+     INSERT INTO pt_rows.calls SELECT DATE '2026-03-01', unnest(ARRAY['Kyiv','Kyiv','Kyiv','kyiv','KYIV ']);
+     INSERT INTO pt_rows.calls VALUES ('${future(10)}', 'Lviv');
      GRANT USAGE ON SCHEMA pt_rows TO pa_reader; GRANT SELECT ON ALL TABLES IN SCHEMA pt_rows TO pa_reader;`,
     "pa_src",
   );
@@ -102,6 +105,19 @@ describe("leave out rows", () => {
     expect((await s.api("DELETE", `/api/v1/sources/${sourceId}/row-rules/${rule.id}`)).status).toBe(404);
     expect(value(await run(d))).toBe(16);
   });
+
+  it("asks about rows before spellings, and finds the spellings in the next turn", async () => {
+    const calls = widget("city", "BarChart", query({ table: "calls", dimensions: [{ field: "city", alias: "city" }], filters: [{ field: "made_on", op: "gte", value: "2026-01-01" }] }), 0);
+    const made = await s.api("POST", "/api/v1/dashboards", { sourceId, dashboard: { version: 2, title: "Calls", widgets: [calls] } });
+    expect(made.status, JSON.stringify(made.body).slice(0, 300)).toBe(201);
+    const d = made.body.id as string;
+    expect((await turn(d)).finding.outcome).toBe("propose_rows");
+    const merge = (await turn(d)).finding;
+    expect(merge.outcome).toBe("propose_merge");
+    // asked again: the pending card, by code (no model call)
+    const asked = await s.api("POST", `/api/v1/dashboards/${d}/chat`, { message: "merge the city spellings", baseVersion: 1 });
+    expect(asked.body.assistant.outcome, JSON.stringify(asked.body).slice(0, 300)).toBe("propose_merge");
+  }, 60_000);
 
   it("a column hidden or gone since: no buttons, no pick, no value and no unknown count", async () => {
     const d = (await s.api("POST", "/api/v1/dashboards", { sourceId, dashboard: { version: 2, title: "Gone", widgets } })).body.id as string;
