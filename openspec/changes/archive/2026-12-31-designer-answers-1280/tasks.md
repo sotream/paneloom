@@ -44,5 +44,5 @@ Groups 1 to 6 touch different files and can run in parallel. Group 5 needs `repl
 
 - [x] 7.1 `docs/ui.md`.
 - [x] 7.2 `pnpm -r typecheck`, then the `verify` skill.
-- [ ] 7.3 Compare with Figma 377:4092, 378:4083, 378:4064, 139:32 and 1106:20527 in the running app.
-- [ ] 7.4 Tester suites with a browser for cards, start screen, chat, Replace file, leave-out rows, value merge, alerts and the upgrade; update the ones that assert the old behaviour.
+- [x] 7.3 Compare with Figma 377:4092, 378:4083, 378:4064, 139:32 and 1106:20527 in the running app.
+- [x] 7.4 Tester suites with a browser for cards, start screen, chat, Replace file, leave-out rows, value merge, alerts and the upgrade; update the ones that assert the old behaviour.
