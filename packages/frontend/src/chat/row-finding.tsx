@@ -57,7 +57,7 @@ export function FindingRowsDialog({ dashboardId, message, csv, actions, onClose 
           </>
         )}
       </DialogBody>
-      {(note || actions) && <DialogFooter start={note}>{actions}</DialogFooter>}
+      {(note || actions) && <DialogFooter start={note}>{actions && <div className="pl-dialog__actions">{actions}</div>}</DialogFooter>}
     </Dialog>,
     document.body,
   );

@@ -230,6 +230,7 @@ describe("the run history panel", () => {
     const { user } = renderApp(api, { hash: "#/alerts/reports" });
     await user.click(await screen.findByRole("button", { name: "Actions for Morning KPIs" }));
     expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Preview email", "Send test", "Run history", "Pause", "Delete report"]);
+    expect(screen.getAllByRole("menuitem").slice(0, 4).map((i) => i.querySelector("svg") !== null)).toEqual([true, true, true, true]);
     await user.click(screen.getByRole("menuitem", { name: "Run history" }));
     const panel = await screen.findByRole("dialog", { name: "Morning KPIs" });
     expect(within(panel).getByText("Run history · Shop sales · 4 cards")).toBeTruthy();

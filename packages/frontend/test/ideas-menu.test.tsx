@@ -209,6 +209,12 @@ describe("the panel", () => {
     expect(api.callsTo("POST", "/api/v1/dashboards/d9/chat")).toHaveLength(0);
   });
 
+  it("the Ideas button stays while the AI waits for an answer", async () => {
+    open({ text: "Which column?", outcome: "clarify", detail: { options: ["city"] } });
+    await screen.findByRole("group", { name: "Answers" });
+    expect(screen.getByRole("button", { name: "Ideas" })).toBeTruthy();
+  });
+
   it("the model's own options win: no idea and no More ideas", async () => {
     open({ text: "Which column?", outcome: "clarify", detail: { options: ["city", "channel"] } });
     const group = await screen.findByRole("group", { name: "Answers" });
