@@ -14,8 +14,8 @@ type ZoneProps = { file?: typeof FILE; uploading?: boolean; disabled?: boolean; 
 function Zone({ label, error, ...rest }: ZoneProps) {
   return (
     <Box>
-      <FormField label={label} help={HINT} error={error} required>
-        {(c) => <FileDrop {...c} accept=".csv,.tsv,text/csv,text/tab-separated-values" onFiles={() => undefined} onCancel={() => undefined} {...rest} />}
+      <FormField label={label} help={HINT} required>
+        {(c) => <FileDrop {...c} accept=".csv,.tsv,text/csv,text/tab-separated-values" onFiles={() => undefined} onCancel={() => undefined} error={error} {...rest} />}
       </FormField>
     </Box>
   );
@@ -32,7 +32,7 @@ function Dragging({ children }: { children: ReactNode }) {
   return <div ref={ref}>{children}</div>;
 }
 
-/** The zone uses the icons `UploadIcon` and `FileTextIcon`. Every state in a row: default, dragover, selected, uploading, error (the message is the line under the zone), disabled. */
+/** The zone uses the icons `UploadIcon` and `FileTextIcon`. Every state in a row: default, dragover, selected, uploading, error (the message is inside the zone), disabled. */
 export const States: Story = {
   render: () => (
     <Row>
@@ -40,7 +40,8 @@ export const States: Story = {
       <Dragging><Zone label="Drag over" /></Dragging>
       <Zone label="Selected" file={FILE} />
       <Zone label="Uploading" file={FILE} uploading />
-      <Zone label="Error" error="That is not a CSV or TSV file. Choose a file that ends in .csv or .tsv. In a spreadsheet, use Save as and pick CSV." />
+      <Zone label="Error" file={FILE} error="That is not a CSV or TSV file. Choose a file that ends in .csv or .tsv. In a spreadsheet, use Save as and pick CSV." />
+      <Zone label="Error, no file" error="Drop one file at a time. Choose the file you want to upload." />
       <Zone label="Disabled" disabled />
     </Row>
   ),
@@ -54,10 +55,11 @@ export const Interactive: Story = {
     const [error, setError] = useState<string | undefined>();
     return (
       <Box>
-        <FormField label="CSV file" help={HINT} error={error} required>
+        <FormField label="CSV file" help={HINT} required>
           {(c) => (
             <FileDrop
               {...c}
+              error={error}
               accept=".csv,.tsv,text/csv,text/tab-separated-values"
               file={file}
               uploading={uploading}

@@ -742,7 +742,7 @@ describe("the app-shell pages in the browser", () => {
       await o.context.close();
     });
 
-    it("View data is a nested page: the link Sources with a chevron above the title, a meta row, and no ⋯", async () => {
+    it("View data is a nested page: the link Sources with a chevron above the title, a meta row, and the ⋯ of the source for an admin (designer-answers-1280)", async () => {
       const { page, context } = await open(`#/sources/${shopId}`);
       const h1 = page.locator("main h1").first();
       expect(await text(h1)).toBe(SHOP);
@@ -760,7 +760,7 @@ describe("the app-shell pages in the browser", () => {
           .getByRole("main")
           .getByRole("button", { name: /actions/i })
           .count(),
-      ).toBe(0);
+      ).toBe(1);
       await context.close();
     });
   });

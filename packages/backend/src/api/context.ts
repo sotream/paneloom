@@ -48,6 +48,8 @@ export type SourceRow = {
   /** Tables the role can read, from the last introspection (a hint for the picker); null before one and for CSV. */
   table_count?: number | null;
   created_at: Date;
+  /** When the file of a CSV source was last replaced; null or absent when it never was. */
+  replaced_at?: Date | null;
   /** Set by every `SELECT *`; optional so a row built in code before it is stored (as a connect does) need not name it. */
   access?: "open" | "restricted";
 };

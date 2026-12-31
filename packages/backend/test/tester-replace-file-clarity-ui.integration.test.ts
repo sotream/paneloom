@@ -420,4 +420,68 @@ describe("replace-file-clarity in the browser", () => {
       }
     });
   });
+
+  describe("the source page (designer-answers-1280)", () => {
+    const sourcePage = async (id: string, token?: string) => {
+      const o = await openPage(`#/sources/${id}`, { token });
+      await o.page.getByRole("heading", { level: 1 }).waitFor();
+      await o.page.waitForLoadState("networkidle");
+      return o;
+    };
+
+    it("Replace file from the ⋯: the page stays, the success Notice shows, the meta and the card say Updated", async () => {
+      const name = uniq("page_replace");
+      const src = await upload(name);
+      expect(src.replacedAt).toBeUndefined();
+      const { page, context } = await sourcePage(src.id);
+      await page.getByText(/Uploaded just now/).waitFor();
+      const address = await hash(page);
+      await page.getByRole("button", { name: `Actions for ${name}` }).click();
+      await page.getByRole("menuitem", { name: "Replace file" }).click();
+      const d1 = page.getByRole("dialog", { name: `Replace the file of “${name}”`, exact: true });
+      await d1.locator("input[type=file]").setInputFiles(file("new.csv", `${BASE}3,west,30,5\n`));
+      const d2 = page.getByRole("alertdialog", { name: step2Name(name), exact: true });
+      await d2.getByRole("button", { name: "Replace file", exact: true }).click();
+      await resultNotice(page, `Replaced the file of ${name}. 3 rows, 4 columns.`).waitFor();
+      await page.getByText(/Updated just now/).waitFor();
+      expect(await page.getByText(/Uploaded/).count()).toBe(0);
+      expect(await hash(page)).toBe(address);
+      await page.evaluate(() => { location.hash = "#/sources"; });
+      await page.locator("main .pl-scard").filter({ has: page.getByRole("link", { name: new RegExp(name) }) }).getByText(/^Updated just now/).waitFor();
+      const listed = (await s.api("GET", "/api/v1/sources")).body.sources.find((x: Any) => x.id === src.id);
+      expect(listed.replacedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
+      expect(listed.createdAt).toBe(src.createdAt);
+      await context.close();
+    });
+
+    it("a viewer has no ⋯; an admin's Delete source goes to Sources", async () => {
+      const name = uniq("page_delete");
+      const src = await upload(name);
+      const v = await sourcePage(src.id, viewerToken);
+      expect(await v.page.getByRole("button", { name: `Actions for ${name}` }).count()).toBe(0);
+      await v.context.close();
+      const { page, context } = await sourcePage(src.id);
+      await page.getByRole("button", { name: `Actions for ${name}` }).click();
+      await page.getByRole("menuitem", { name: "Delete source" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: /^Delete/ }).click();
+      await page.getByRole("heading", { name: "Sources", level: 1 }).waitFor();
+      expect(await hash(page)).toBe("#/sources");
+      await context.close();
+    });
+
+    it("a file that is not a CSV: the error is inside the drop zone only, once, with Choose another file", async () => {
+      const name = uniq("page_bad");
+      const src = await upload(name);
+      const { page, context } = await sourcePage(src.id);
+      await page.getByRole("button", { name: `Actions for ${name}` }).click();
+      await page.getByRole("menuitem", { name: "Replace file" }).click();
+      const d1 = page.getByRole("dialog", { name: `Replace the file of “${name}”`, exact: true });
+      await d1.locator("input[type=file]").setInputFiles({ name: "report.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") });
+      await d1.getByText("Couldn’t read this file").waitFor();
+      await d1.getByRole("button", { name: "Choose another file" }).waitFor();
+      expect(await d1.getByRole("alert").count()).toBe(1);
+      expect((await d1.innerText()).split("That is not a CSV or TSV file").length - 1, "the reason is nowhere else").toBe(1);
+      await context.close();
+    });
+  });
 });

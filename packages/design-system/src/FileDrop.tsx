@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent } from "react";
 import { Button } from "./Button.js";
-import { fieldLabelId, useAlertLine, type FieldControlProps } from "./FormField.js";
-import { FileTextIcon, UploadIcon, CloseIcon } from "./icons.js";
+import { fieldLabelId, type FieldControlProps } from "./FormField.js";
+import { CircleAlertIcon, FileTextIcon, UploadIcon, CloseIcon } from "./icons.js";
 import { ProgressBar } from "./WidgetShell.js";
 
 /** "512 B", "2 KB", "1.5 MB": binary units (1 KB is 1024 bytes), one decimal below 10. */
@@ -20,6 +20,8 @@ export type FileDropProps = Partial<FieldControlProps> & {
   file?: { name: string; size: number } | null;
   uploading?: boolean;
   disabled?: boolean;
+  /** What is wrong with the file, or why none can be sent (a sentence): shown inside the zone as the one `role="alert"`. An empty string is no error. */
+  error?: string | undefined;
   /** Every file dropped or chosen, even more than one: the zone does not judge them, the screen does. */
   onFiles: (files: File[]) => void;
   /** Cancel while uploading. */
@@ -30,15 +32,17 @@ const carriesFiles = (e: Event | DragEvent) => ((e as DragEvent).dataTransfer?.t
 
 /**
  * A drop zone for one file. The control is a native `input type="file"` kept in the layout but visually hidden, with its label drawn as a Button:
- * Enter and Space on it open the chooser, so the zone is operable without a pointer. The text of an error is the `FormField` line under the zone (role="alert").
- * One polite live region inside announces a selected file, the start of an upload and a cancel; the error is the role="alert" line of the FormField, never copied here.
+ * Enter and Space on it open the chooser, so the zone is operable without a pointer. An error replaces the content of the zone (role="alert"),
+ * so give `error` to this component and not to its `FormField`. One polite live region announces a selected file, the start of an upload and a cancel, never the error.
  */
-export function FileDrop({ id, accept, file, uploading = false, disabled = false, state = "default", onFiles, onCancel, ...aria }: FileDropProps) {
+export function FileDrop({ id, accept, file, uploading = false, disabled = false, error, onFiles, onCancel, ...aria }: FileDropProps) {
   const [over, setOver] = useState(false);
   const depth = useRef(0); // dragenter minus dragleave: moving between children never reaches 0
   const [status, setStatus] = useState("");
   const inert = disabled || uploading;
-  const described = aria["aria-describedby"];
+  const hasError = !!error;
+  const errorId = `${id}-error`;
+  const described = hasError ? errorId : aria["aria-describedby"];
 
   // A file dropped beside the zone would be opened by the browser, and the page and its form lost.
   useEffect(() => {
@@ -65,7 +69,20 @@ export function FileDrop({ id, accept, file, uploading = false, disabled = false
     if (uploading && !wasUploading.current && file) setStatus(`Uploading ${file.name}.`);
     wasUploading.current = uploading;
   }, [uploading, file]);
-  useAlertLine(); // the error text lives only in the FormField line, which is the one alert
+  // "Couldn’t read this file" needs one file to speak of: the chosen one, or the single one handed on just before the error came
+  const single = useRef(false);
+  const [one, setOne] = useState(false);
+  useLayoutEffect(() => {
+    if (!error) return;
+    setOne(single.current);
+    single.current = false;
+  }, [error]);
+  const titled = !!file || one;
+  const take = (files: File[]) => {
+    if (files.length === 0) return;
+    single.current = files.length === 1;
+    onFiles(files);
+  };
 
   const enter = (e: DragEvent) => {
     if (inert || !carriesFiles(e)) return;
@@ -83,8 +100,7 @@ export function FileDrop({ id, accept, file, uploading = false, disabled = false
     e.preventDefault();
     depth.current = 0;
     setOver(false);
-    const files = [...e.dataTransfer.files];
-    if (files.length > 0) onFiles(files);
+    take([...e.dataTransfer.files]);
   };
 
   return (
@@ -93,7 +109,7 @@ export function FileDrop({ id, accept, file, uploading = false, disabled = false
       aria-labelledby={fieldLabelId(id)}
       aria-describedby={described}
       className="pl-filedrop"
-      data-state={state === "error" ? "error" : undefined}
+      data-state={hasError ? "error" : undefined}
       data-dragover={over ? "true" : undefined}
       data-disabled={disabled ? "true" : undefined}
       data-uploading={uploading ? "true" : undefined}
@@ -110,16 +126,27 @@ export function FileDrop({ id, accept, file, uploading = false, disabled = false
         accept={accept}
         disabled={inert}
         aria-describedby={described}
-        aria-invalid={aria["aria-invalid"]}
+        aria-invalid={hasError ? true : aria["aria-invalid"]}
         aria-required={aria["aria-required"]}
         className="pl-filedrop__input"
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
           e.target.value = ""; // choosing the same file again must fire a change
-          if (files.length > 0) onFiles(files);
+          take(files);
         }}
       />
-      {file ? (
+      {hasError ? (
+        <div className="pl-filedrop__row pl-filedrop__row--empty pl-filedrop__row--error">
+          <CircleAlertIcon />
+          {titled && <p className="pl-filedrop__error pl-t-body-strong">Couldn’t read this file</p>}
+          <p id={errorId} role="alert" className={titled ? "pl-filedrop__error pl-t-label" : "pl-filedrop__error pl-t-body-strong"}>
+            {error}
+          </p>
+          <label htmlFor={id} className="pl-button pl-button--secondary pl-button--s pl-t-control pl-filedrop__button">
+            {titled ? "Choose another file" : "Choose file"}
+          </label>
+        </div>
+      ) : file ? (
         <>
           <div className="pl-filedrop__row">
             <FileTextIcon />
@@ -156,6 +183,13 @@ export function FileDrop({ id, accept, file, uploading = false, disabled = false
           <label htmlFor={id} className="pl-button pl-button--secondary pl-button--s pl-t-control pl-filedrop__button">
             Choose file
           </label>
+        </div>
+      )}
+      {over && !inert && (
+        <div className="pl-filedrop__over">
+          <UploadIcon />
+          <p className="pl-t-body-strong">Drop to upload</p>
+          <p className="pl-filedrop__limits pl-t-label">Up to 50 MB · comma, semicolon or tab separated</p>
         </div>
       )}
       <div role="status" aria-live="polite" className="pl-filedrop__status">

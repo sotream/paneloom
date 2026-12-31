@@ -65,6 +65,9 @@
 .pl-dcard__name > input { flex: 1 1 0; min-width: 0; box-sizing: border-box; height: var(--size-control-s); margin-block: calc((var(--typography-title-font-size) * var(--typography-title-line-height) - var(--size-control-s)) / 2); }
 /* the time, lock and source lie above the stretched link for their tooltips */
 .pl-dcard__time, .pl-dcard__lock, .pl-dcard__source { position: relative; z-index: 1; cursor: pointer; }
+/* each sits in its Tooltip's anchor, which takes the place in the line */
+.pl-dcard__row > .pl-tooltip-anchor:has(> .pl-dcard__time) { margin-left: auto; }
+.pl-dcard__row > .pl-tooltip-anchor:has(> .pl-dcard__source) { flex: 0 1 auto; min-width: 0; }
 .pl-dcard__lock { display: flex; flex: none; color: var(--color-text-subtle); }
 .pl-dcard__time, .pl-dcard__count, .pl-dcard__fix { flex: none; margin-left: auto; white-space: nowrap; }
 .pl-dcard__time, .pl-dcard__count { color: var(--color-text-subtle); }

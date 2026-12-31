@@ -687,7 +687,7 @@ describe("matching, sections and order", () => {
     await c.context.close();
   });
 
-  it("14 BarChart ideas show all of them in 'Breakdowns' and the list scrolls at 256 px; the active row stays in view while arrowing", async () => {
+  it("14 BarChart ideas show all of them in 'Breakdowns' and the list scrolls at 378 px; the active row stays in view while arrowing", async () => {
     const c = await panelDash({ ideas: BARS14 });
     await openMenu(c);
     const g = menu(c.page).getByRole("group", { name: "Breakdowns", exact: true });
@@ -699,7 +699,7 @@ describe("matching, sections and order", () => {
       return sc ? { h: sc.getBoundingClientRect().height, sh: sc.scrollHeight, ch: sc.clientHeight } : null;
     });
     expect(info, "something scrolls").not.toBeNull();
-    expect(info!.h).toBeLessThanOrEqual(257);
+    expect(info!.h).toBeLessThanOrEqual(379);
     // arrow up from the first row wraps to the last row ("Tables"): it must be inside the viewport of the list
     await key(c, "ArrowUp");
     const last = options(c.page).last();
@@ -1059,7 +1059,7 @@ describe("accessibility, themes, motion, widths", () => {
     await openMenu(c);
     expect(await options(c.page).count()).toBe(30);
     const m = await rect(menu(c.page));
-    expect(m.height).toBeLessThanOrEqual(257);
+    expect(m.height).toBeLessThanOrEqual(379);
     expect(await c.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await c.context.close();
   });

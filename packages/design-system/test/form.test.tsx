@@ -386,20 +386,22 @@ describe("Switch", () => {
     expect(sw.checked).toBe(false);
     expect(form(".pl-switch:disabled + .pl-switch-field__label")).toContain("color: var(--color-text-subtle)");
     expect(form(".pl-switch:disabled")).toContain("border-color: var(--color-border-default)");
-    expect(form(".pl-switch:disabled:checked")).toContain("background: var(--color-surface-inverse-disabled)");
+    expect(form(".pl-switch:disabled")).toContain("background: var(--color-surface-sunken)");
+    expect(form(".pl-switch:disabled::before")).toContain("background: var(--color-border-strong)");
+    expect(form(".pl-switch:disabled:checked")).toContain("background: var(--color-border-strong)");
     expect(form(".pl-switch:disabled:checked::before")).toContain("background: var(--color-surface-default)");
   });
 
-  it("the geometry is 28 x 16, a 10 px thumb 2 px inside, 12 px travel: named properties in one rule, used by the others", () => {
+  it("the geometry is 28 x 16, a 12 px thumb 2 px from the outer edge, 12 px travel: named properties in one rule, used by the others", () => {
     const track = form(".pl-switch");
-    for (const p of ["--pl-switch-width: 28px", "--pl-switch-height: 16px", "--pl-switch-thumb: 10px", "--pl-switch-inset: 2px", "--pl-switch-travel: 12px"]) expect(track).toContain(p);
+    for (const p of ["--pl-switch-width: 28px", "--pl-switch-height: 16px", "--pl-switch-thumb: 12px", "--pl-switch-inset: 1px", "--pl-switch-travel: 12px"]) expect(track).toContain(p);
     expect(track).toContain("width: var(--pl-switch-width)");
     expect(track).toContain("height: var(--pl-switch-height)");
     expect(track).toContain("appearance: none");
     expect(form(".pl-switch::before")).toContain("width: var(--pl-switch-thumb)");
     expect(form(".pl-switch:checked::before")).toContain("translateX(var(--pl-switch-travel))");
     // the thumb stays inside the track: inset + thumb + travel + inset is the inner width (28 - 2 borders)
-    expect(2 + 10 + 12 + 2).toBe(28 - 2);
+    expect(1 + 12 + 12 + 1).toBe(28 - 2);
   });
 
   it("colours: off surface-sunken, border-control, thumb icon-muted; on accent-fill, thumb text-on-accent; off hover icon-muted; the Button's ring", () => {
@@ -436,8 +438,8 @@ describe("FileDrop", () => {
   const files = (...f: File[]) => ({ dataTransfer: { files: f, types: ["Files"] } });
   type Props = { file?: { name: string; size: number } | null; uploading?: boolean; disabled?: boolean; error?: string; help?: string; onFiles?: (f: File[]) => void; onCancel?: () => void };
   const Zone = (p: Props) => (
-    <FormField label="CSV file" required help={p.help ?? "Comma, semicolon or tab separated. Up to 50 MB."} error={p.error}>
-      {(c) => <FileDrop {...c} accept=".csv,text/csv" file={p.file} uploading={p.uploading} disabled={p.disabled} onFiles={p.onFiles ?? (() => undefined)} onCancel={p.onCancel} />}
+    <FormField label="CSV file" required help={p.help ?? "Comma, semicolon or tab separated. Up to 50 MB."}>
+      {(c) => <FileDrop {...c} error={p.error} accept=".csv,text/csv" file={p.file} uploading={p.uploading} disabled={p.disabled} onFiles={p.onFiles ?? (() => undefined)} onCancel={p.onCancel} />}
     </FormField>
   );
   const zone = () => screen.getByRole("group", { name: "CSV file" });
@@ -564,23 +566,64 @@ describe("FileDrop", () => {
     expect(onFiles).not.toHaveBeenCalled();
   });
 
-  it("error: a dashed status-error border, the default content with its button, and the message is the line below the zone with the alert icon", () => {
+  it("error: inside the zone, the icon, the title, the reason as the one alert and Choose another file; the hint stays under the zone", () => {
     const text = "That is not a CSV file. Choose a file that ends in .csv.";
-    const { container } = render(<Zone error={text} />);
+    const { container, rerender } = render(<Zone />);
+    fireEvent.drop(zone(), files(file("report.pdf")));
+    rerender(<Zone error={text} />);
     const g = zone();
     expect(g.getAttribute("data-state")).toBe("error");
-    expect(g.querySelector(".pl-filedrop__row")?.textContent).not.toContain("not a CSV"); // the text is the line below; the hidden status region only announces it
-    expect(within(g).getByText("Choose file")).toBeTruthy();
-    const line = container.querySelector("p") as HTMLElement;
-    expect(g.contains(line)).toBe(false);
-    expect(line.querySelector("svg.lucide-circle-alert")).not.toBeNull();
-    expect(line.getAttribute("role")).toBe("alert"); // the one alert; the status region does not repeat the text
-    expect(screen.getAllByRole("alert")).toEqual([line]);
+    expect(g.querySelector("svg.lucide-circle-alert")).not.toBeNull();
+    expect(g.textContent).toContain("Couldn’t read this file");
+    expect(within(g).getByText("Choose another file").tagName).toBe("LABEL");
+    const alert = screen.getByRole("alert");
+    expect(screen.getAllByRole("alert")).toEqual([alert]);
+    expect(alert.textContent).toBe(text);
+    expect(g.contains(alert)).toBe(true);
+    expect(screen.getAllByText(text)).toHaveLength(1);
+    expect(container.querySelector(".pl-field__line")?.textContent).toContain("Comma, semicolon");
     expect(screen.getByRole("status").textContent).toBe("");
-    expect(fileInput().getAttribute("aria-describedby")).toBe(line.id);
+    expect(fileInput().getAttribute("aria-describedby")).toBe(alert.id);
     expect(fileInput().getAttribute("aria-invalid")).toBe("true");
     expect(form('.pl-filedrop[data-state="error"]')).toContain("border-color: var(--color-status-error)");
     expect(form('.pl-filedrop[data-state="error"]')).not.toMatch(/border-style|border:/);
+  });
+
+  it("error with no single file (none chosen, several dropped): the reason in the title's place, Choose file, also after a bad file", () => {
+    const { rerender } = render(<Zone error="Choose a CSV file to upload." />);
+    const check = () => {
+      expect(zone().textContent).not.toContain("Couldn’t read this file");
+      expect(screen.getByRole("alert").className).toContain("pl-t-body-strong");
+      expect(within(zone()).getByText("Choose file").tagName).toBe("LABEL");
+    };
+    check();
+    rerender(<Zone />);
+    fireEvent.drop(zone(), files(file("a.pdf")));
+    rerender(<Zone error="That is not a CSV file." />);
+    expect(zone().textContent).toContain("Couldn’t read this file");
+    rerender(<Zone error="Choose a CSV file to upload." />);
+    check();
+    fireEvent.drop(zone(), files(file("a.csv"), file("b.csv")));
+    rerender(<Zone error="Drop one file at a time." />);
+    check();
+  });
+
+  it("error of a chosen file (a server refusal): the zone shows the error, not the file", () => {
+    render(<Zone file={{ name: "sales.csv", size: 2048 }} error="Row 5 has more values than the header has columns." />);
+    expect(zone().textContent).toContain("Couldn’t read this file");
+    expect(zone().textContent).not.toContain("sales.csv");
+    expect(within(zone()).getByText("Choose another file")).toBeTruthy();
+  });
+
+  it("drag over: the drop text over the content, which stays in the layout, unseen", () => {
+    render(<Zone />);
+    fireEvent.dragEnter(zone(), files());
+    expect(zone().textContent).toContain("Drop to upload");
+    expect(zone().textContent).toContain("Up to 50 MB · comma, semicolon or tab separated");
+    expect(zone().textContent).toContain("Drop a CSV file here, or");
+    expect(readStyle("form.css")).toMatch(/\[data-dragover="true"\] > :is\(\.pl-filedrop__row, \.pl-filedrop__bar\) \{ visibility: hidden/);
+    fireEvent.dragLeave(zone(), files());
+    expect(zone().textContent).not.toContain("Drop to upload");
   });
 
   it("disabled: the input is disabled, the border is border-default, the text subtle, no drop", () => {

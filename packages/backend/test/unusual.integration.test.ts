@@ -36,6 +36,16 @@ afterAll(async () => {
 });
 
 describe("unusual rows in the run result", () => {
+  it("a KPI that reads no date says the future rows when another widget reads the date, under its own filters", async () => {
+    // "sum-cost" reads no date; "avg-wait" reads `opened`
+    const d = await svc.api("GET", `/api/v1/dashboards/${dashId}`);
+    const count = widget("count", q({ filters: [{ field: "waited", op: "eq", value: 10 }] }), 9);
+    const month = widget("by-month", q({ dimensions: [{ field: "opened", alias: "m", bucket: "month" }] }), 12);
+    for (const [others, found] of [[[month], [expect.objectContaining({ kind: "after_today", column: "opened", count: 3 })]], [[], undefined]] as const) {
+      const made = await svc.api("POST", "/api/v1/dashboards", { sourceId: d.body.sourceId, dashboard: { version: 2, title: "Count", widgets: [count, ...others] } });
+      expect((await svc.api("POST", `/api/v1/dashboards/${made.body.id}/widgets/count/run`)).body.unusual).toEqual(found);
+    }
+  });
   it("rows after today (not the one later today) and the nines under the average", async () => {
     const r = await run("avg-wait");
     expect(r.unusual).toEqual([
@@ -45,7 +55,8 @@ describe("unusual rows in the run result", () => {
     expect(r.sql).not.toContain("99999");
   });
   it("9999 in a 16-bit column is found", async () => {
-    expect((await run("sum-cost")).unusual).toEqual([{ kind: "nines", column: "cost", value: 9999, count: 2, agg: "sum" }]);
+    // a KpiCard with no date also says the future rows of `opened`, which "avg-wait" reads
+    expect((await run("sum-cost")).unusual).toEqual([expect.objectContaining({ kind: "after_today", column: "opened", count: 3 }), { kind: "nines", column: "cost", value: 9999, count: 2, agg: "sum" }]);
   });
   it("a filter that leaves the rows out, and clean data, give no field", async () => {
     expect((await run("past-only")).unusual).toBeUndefined();

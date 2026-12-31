@@ -48,9 +48,9 @@ textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding:
 .pl-field__line--error { color: var(--color-status-error); }
 
 /* Switch. The geometry is the designer's, in pixels, and no size token matches it (the control tokens are 28 and 32 px high): these named properties
-   are the only literal sizes. The track is 28 x 16 with its 1 px border; the thumb is 10 px, `inset` inside the border, and moves `travel`. */
+   are the only literal sizes. The track is 28 x 16 with its 1 px border; the thumb is 12 px, `inset` inside the border (2 px from the outer edge), and moves `travel`. */
 .pl-switch {
-  --pl-switch-width: 28px; --pl-switch-height: 16px; --pl-switch-thumb: 10px; --pl-switch-inset: 2px; --pl-switch-travel: 12px;
+  --pl-switch-width: 28px; --pl-switch-height: 16px; --pl-switch-thumb: 12px; --pl-switch-inset: 1px; --pl-switch-travel: 12px;
   appearance: none; -webkit-appearance: none; position: relative; flex: none; box-sizing: border-box; margin: 0;
   width: var(--pl-switch-width); height: var(--pl-switch-height);
   background: var(--color-surface-sunken); border: 1px solid var(--color-border-control); border-radius: calc(var(--pl-switch-height) / 2); cursor: pointer;
@@ -66,9 +66,9 @@ textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding:
 .pl-switch:checked::before { transform: translateX(var(--pl-switch-travel)); background: var(--color-text-on-accent); }
 .pl-switch:not(:checked):hover:not(:disabled) { border-color: var(--color-icon-muted); }
 .pl-switch:focus-visible { outline: none; box-shadow: var(--pl-ring); }
-.pl-switch:disabled { background: transparent; border-color: var(--color-border-default); cursor: not-allowed; }
-.pl-switch:disabled::before { background: var(--color-border-default); }
-.pl-switch:disabled:checked { background: var(--color-surface-inverse-disabled); border-color: var(--color-surface-inverse-disabled); }
+.pl-switch:disabled { background: var(--color-surface-sunken); border-color: var(--color-border-default); cursor: not-allowed; }
+.pl-switch:disabled::before { background: var(--color-border-strong); }
+.pl-switch:disabled:checked { background: var(--color-border-strong); border-color: var(--color-border-strong); }
 .pl-switch:disabled:checked::before { background: var(--color-surface-default); }
 
 .pl-switch-field { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-2); row-gap: var(--space-1); align-items: center; }
@@ -92,6 +92,16 @@ textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding:
 .pl-filedrop__prompt { color: var(--color-text-default); }
 .pl-filedrop__button { cursor: pointer; }
 .pl-filedrop__input:focus-visible ~ .pl-filedrop__row .pl-filedrop__button { box-shadow: var(--pl-ring); }
+.pl-filedrop__error { margin: 0; max-width: 100%; overflow-wrap: anywhere; color: var(--color-text-default); }
+.pl-filedrop__error + .pl-filedrop__error { color: var(--color-text-subtle); }
+.pl-filedrop__row--error .pl-icon { color: var(--color-status-error); }
+.pl-filedrop__row--error .pl-button .pl-icon { color: var(--color-icon-default); }
+/* While a file is over the zone, its content stays in the layout (the height does not move and no child leaves under the pointer), unseen, under the drop text. */
+.pl-filedrop__over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); padding: 0 var(--space-6); color: var(--color-text-default); text-align: center; pointer-events: none; }
+.pl-filedrop__over .pl-icon { color: var(--color-accent-fill); }
+.pl-filedrop__over p { margin: 0; }
+.pl-filedrop__limits { color: var(--color-text-subtle); }
+.pl-filedrop[data-dragover="true"] > :is(.pl-filedrop__row, .pl-filedrop__bar) { visibility: hidden; pointer-events: none; }
 .pl-filedrop__bar { position: relative; height: 2px; }
 .pl-filedrop__status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pl-filedrop[data-uploading="true"] { border-style: solid; border-color: var(--color-border-default); }

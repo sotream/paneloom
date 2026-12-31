@@ -402,7 +402,7 @@ The glyph of an `IdeaCard` and the icon of a `SourceChoiceCard` SHALL play their
 
 ### Requirement: The canvas while the AI waits for an answer
 
-While the latest stored message of the AI is a question (`clarify`), the canvas of "Start from an idea" SHALL show `paneloom-07` at 432 × 192, `space-7` above one line, `body`, `text-muted`: "Answer in Ask AI, and your first widget will appear here.", with no heading and no idea cards. This overrides "When the start screen shows" and "Idea cards". The message box has no Ideas button; "/" keeps its ideas.
+While the latest stored message of the AI is a question (`clarify`), the canvas of "Start from an idea" SHALL show `paneloom-07` at 432 × 192, `space-7` above one line, `body`, `text-muted`: "Answer in Ask AI, and your first widget will appear here.", with no heading and no idea cards. This overrides "When the start screen shows" and "Idea cards". The message box keeps its Ideas button and "/".
 
 #### Scenario: A question on a new dashboard
 
@@ -411,7 +411,7 @@ While the latest stored message of the AI is a question (`clarify`), the canvas 
 
 #### Scenario: Ideas elsewhere
 
-- **WHEN** the person types "/"
+- **WHEN** the person presses Ideas in the message box or types "/"
 - **THEN** the ideas are offered as before
 
 ### Requirement: When the waiting line goes

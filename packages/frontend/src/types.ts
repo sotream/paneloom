@@ -18,6 +18,8 @@ export interface SourceView {
   /** An ISO 4217 code that formats the money values of the source's widgets, or null. */
   currency: string | null;
   createdAt: string;
+  /** A CSV source: when its file was last replaced; absent if never. */
+  replacedAt?: string;
   /** Only in `GET /sources`: how many dashboards use the source. */
   dashboardCount?: number;
   /** Only in the answer that connected the source: `role_can_create`, the role can create tables in `schema`. */

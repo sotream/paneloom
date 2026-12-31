@@ -492,7 +492,7 @@ For an `editor` or an `admin`, the app SHALL read three counts of the jobs the p
 
 ### Requirement: Page header
 
-Every page SHALL have a page header whose title is the page's `h1`. On the list pages of "List page layout" (Dashboards, Sources, Monitoring) and on Settings the header SHALL NOT be drawn: the `h1` is visually hidden, and the page's action is in the toolbar row or in the empty state as that requirement says. Settings has no page action; its `h1` is "Settings" and its tabs are in the tab bar ("Settings tabs"). A visible title SHALL be set in the `page-title` style (24/32 px, weight 500, letter spacing -1%; the token is pending the token export, see `theme-tokens`). A nested page (the dashboard page and View data) SHALL show a link to its parent above the title (the `chevron-left` icon and the parent's name, 2 px apart, `control` and `text-muted`), the title row with the ⋯ menu button (28 px) at its right, and under the title a meta row in `label` and `text-subtle`, 4 px between the rows. The ⋯ button SHALL be drawn only when the page has actions. After a navigation the `h1` SHALL still take focus and the link to the parent SHALL go to the parent's route.
+Every page SHALL have a page header whose title is the page's `h1`. On the list pages of "List page layout" (Dashboards, Sources, Monitoring) and on Settings the header SHALL NOT be drawn: the `h1` is visually hidden and the page's action is in the toolbar row or the empty state; Settings has no page action. A visible title SHALL be in the `page-title` style (24/32 px, weight 500, letter spacing -1%). After a navigation the `h1` SHALL take focus. A nested page follows "Nested page header".
 
 #### Scenario: A top-level page
 
@@ -501,8 +501,8 @@ Every page SHALL have a page header whose title is the page's `h1`. On the list 
 
 #### Scenario: A nested page
 
-- **WHEN** a person opens View data of a source
-- **THEN** the header has the link "Sources" with a chevron, the title (the source's name) and a meta row, and no ⋯ button because the page has no action
+- **WHEN** a person who is not an admin opens View data of a source
+- **THEN** the header has the link "Sources" with a chevron, the title (the source's name) and a meta row, and no ⋯ button because the page has no action for them
 
 #### Scenario: Focus
 
@@ -639,7 +639,7 @@ Below 640 px, when the attention count (the sum the Alerts item carries) is abov
 
 ### Requirement: Relative time
 
-A time shown as "ago" SHALL be written by one function, from the person's local time zone, in the words of "Relative time words": a dashboard's update time, a source's "Uploaded" and "Connected", a version, a History entry and an alert's check time. The full date and time SHALL stay in the `title` of its element, as "4 Dec 2026, 14:30" ("date-formats"), never by the browser's locale. A dashboard card's `title` puts "Updated " before it.
+A time shown as "ago" SHALL be written by one function, from the person's local time zone, in the words of "Relative time words": a dashboard's update time, a source's "Uploaded", "Updated" and "Connected", a version, a History entry and an alert's check time. The full date and time SHALL stay in the `title` of its element, as "4 Dec 2026, 14:30" ("date-formats"), never by the browser's locale; on a dashboard card it is in a Tooltip ("Dashboard card tooltips").
 
 #### Scenario: Minutes and hours
 
@@ -678,7 +678,7 @@ A time shown as "ago" SHALL be written by one function, from the person's local 
 
 - **GIVEN** it is 4 Dec 2026 and a dashboard card says "1 h ago"
 - **WHEN** the person hovers the time and the dashboard was updated at 14:30 local time
-- **THEN** the `title` of its `time` element reads "Updated 4 Dec 2026, 14:30", `dateTime` holds the ISO instant and a screen reader reads "Updated 1 h ago"
+- **THEN** the card's tooltip reads "Updated 4 Dec 2026, 14:30", `dateTime` holds the ISO instant and a screen reader reads "Updated 1 h ago"
 
 ### Requirement: One hover language for cards
 
@@ -1258,7 +1258,7 @@ A `DashboardCard` SHALL be `surface-default` with a 1 px `border-default`, `radi
 
 ### Requirement: Dashboard card text
 
-The text SHALL be two lines, `space-1` apart. Line 1: the name (`title`, one line, ellipsis), the lock if restricted (12 px, `text-subtle`), and at the right the relative update time (`label`, `text-subtle`), never cut. Line 2: the source's name (`label`, `text-muted`), cut in the middle, its full name in a tooltip, and at the right the widget count (`label`, `text-subtle`) or the warning; a dashboard with no widget has nothing there. A match line is a third line.
+The text SHALL be two lines, `space-1` apart. Line 1: the name (`title`, one line, ellipsis), the lock if restricted (12 px, `text-subtle`), and at the right the relative update time (`label`, `text-subtle`), never cut. Line 2: the source's name (`label`, `text-muted`), cut in the middle (“Dashboard card tooltips”), and at the right the widget count (`label`, `text-subtle`) or the warning; a dashboard with no widget has nothing there. A match line is a third line.
 
 #### Scenario: A long name and source on a narrow card
 
@@ -1365,3 +1365,32 @@ The actions of an `EmptyState` SHALL be `space-6` under its text. On Dashboards,
 
 - **WHEN** a search matches nothing
 - **THEN** the state starts 48 px under the toolbar
+
+### Requirement: Dashboard card tooltips
+
+The update time, the lock and the source name of a `DashboardCard` SHALL use the design-system `Tooltip`, never `title`, and add no tab stop. The time's reads “Updated 4 Dec 2026, 14:30”, the lock's “Restricted”. The source name has one only while it is cut; it then also shows while the card's link has keyboard focus, and Esc closes it. The link's accessible description SHALL be the full update time, “Restricted” when it is, and the source name.
+
+#### Scenario: Keyboard
+
+- **GIVEN** a restricted card whose source name is cut
+- **WHEN** its link gets focus from the keyboard
+- **THEN** the tooltip with the whole source name shows at once, and the link is described by the full time, “Restricted” and the source name
+
+#### Scenario: A name that fits
+
+- **WHEN** a person hovers or focuses a card whose source name is whole
+- **THEN** no tooltip with the source name shows
+
+#### Scenario: Tab stops
+
+- **WHEN** a person tabs through a card with a menu
+- **THEN** the stops are the link and the ⋯ button only
+
+### Requirement: Nested page header
+
+A nested page (the dashboard page and View data) SHALL show a link to its parent above the title (the `chevron-left` icon and the parent's name, 2 px apart, `control` and `text-muted`), the title row with the ⋯ menu button (28 px) at its right, and under the title a meta row in `label` and `text-subtle`, 4 px between the rows. The ⋯ button SHALL be drawn only when the page has actions for the person. The link to the parent SHALL go to the parent's route.
+
+#### Scenario: View data
+
+- **WHEN** an admin and an editor open View data of a source
+- **THEN** both see the link “Sources” with a chevron, the title (the source's name) and a meta row; the admin has the ⋯ button and the editor has none

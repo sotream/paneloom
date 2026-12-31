@@ -89,7 +89,7 @@ async function detect(deps: ApiDeps, source: SourceRow, doc: Dashboard): Promise
   });
 }
 
-/** After a turn with no spelling finding: stores at most one `propose_rows` message; a failed or slow read makes none. */
+/** After a turn, before any spelling finding: stores at most one `propose_rows` message; a failed or slow read makes none. */
 export async function rowFindingAfterTurn(deps: ApiDeps, d: { id: string }, doc: Dashboard, source: SourceRow): Promise<Row | undefined> {
   try {
     const reading = detect(deps, source, doc);

@@ -105,6 +105,18 @@ describe("the ideas menu on the start screen", () => {
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
   });
 
+  it("opening again starts on the first row, not the one active before", async () => {
+    const { user, field } = start();
+    const f = await field();
+    await user.type(f, "/");
+    await screen.findByRole("listbox");
+    await user.keyboard("{ArrowDown}{ArrowDown}{Escape}");
+    await user.clear(f);
+    await user.type(f, "/");
+    const [first] = within(await screen.findByRole("listbox")).getAllByRole("option");
+    expect(f.getAttribute("aria-activedescendant")).toBe(first!.id);
+  });
+
   it("a query is one flat list; text before and after the token stays; a click picks", async () => {
     const { user, field } = start();
     const f = await field();
@@ -207,6 +219,12 @@ describe("the panel", () => {
     expect(field.value).toBe("/");
     expect(await screen.findByRole("listbox", { name: "Ideas" })).toBeTruthy();
     expect(api.callsTo("POST", "/api/v1/dashboards/d9/chat")).toHaveLength(0);
+  });
+
+  it("the Ideas button stays while the AI waits for an answer", async () => {
+    open({ text: "Which column?", outcome: "clarify", detail: { options: ["city"] } });
+    await screen.findByRole("group", { name: "Answers" });
+    expect(screen.getByRole("button", { name: "Ideas" })).toBeTruthy();
   });
 
   it("the model's own options win: no idea and no More ideas", async () => {

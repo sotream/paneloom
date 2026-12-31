@@ -94,6 +94,10 @@ export function useIdeasMenu({ sourceId, text, onText, box, maxLength }: IdeasMe
       setWantedFor(undefined);
     }
   }, [showing, loaded?.failed]);
+  // the next opening starts on the first row again
+  useEffect(() => {
+    if (!showing) setActiveAt(undefined);
+  }, [showing]);
   const loading = loaded?.id !== sourceId;
   const ideas = loaded?.id === sourceId ? loaded.ideas : [];
   const query = token?.query ?? "";

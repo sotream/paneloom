@@ -364,7 +364,7 @@ The "History" section SHALL list this widget's versions, newest first, the lates
 
 ### Requirement: The Query tab lists Choices
 
-The Query tab SHALL show a "Choices" section with the subtitle "What AI decided and what you set. Check these first.", listing the widget's value-rule rows, stored assumptions, direction lines, and one row "<field label>: <value>" per pinned Settings field (Title, Sort) that is not a direction. A pinned direction SHALL be the direction line only. Rows SHALL be one list on `surface-sunken`, `radius-control`, 1 px `border-default`, dividers between. With no row: "Nothing to check here.".
+The Query tab SHALL show a "Choices" section with the subtitle "What AI decided and what you set. Check these first.", listing the widget's value-rule rows, stored assumptions, direction lines, and one row "<field label>: <value>" per pinned Settings field (Title, Sort) that is not a direction. A pinned direction SHALL be the direction line only. Rows SHALL be one list on `surface-sunken`, `radius-control`, no border, 1 px `border-default` dividers. With no row: "Nothing to check here.".
 
 #### Scenario: A mixed widget
 
@@ -399,7 +399,7 @@ The Query tab SHALL show a "Choices" section with the subtitle "What AI decided 
 #### Scenario: The look of the list
 
 - **WHEN** the Choices section shows two rows
-- **THEN** they are in one box with `surface-sunken` background and `radius-control` corners, with a 1 px `border-default` divider between them, as the History list is
+- **THEN** they are in one box with `surface-sunken` background, `radius-control` corners and no border, with a 1 px `border-default` divider between them
 
 #### Scenario: A merged column
 

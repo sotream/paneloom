@@ -1271,7 +1271,9 @@ describe("share-ui: menus, meta and view-only", () => {
     await page.getByRole("link", { name: "Su restricted card" }).waitFor();
     const card = (name: string) => page.locator("main .pl-dcard").filter({ has: page.getByRole("link", { name, exact: true }) });
     const lock = card("Su restricted card").getByRole("img", { name: "Restricted", exact: true });
-    expect(await lock.getAttribute("title")).toBe("Restricted");
+    expect(await lock.getAttribute("title")).toBeNull();
+    await lock.hover();
+    await page.getByRole("tooltip").filter({ hasText: /^Restricted$/ }).waitFor();
     expect(await card("Su open card").getByRole("img", { name: "Restricted" }).count()).toBe(0);
     expect(await card("Su restricted card").getByText("Restricted", { exact: true }).count()).toBe(0);
     expect(await text(card("Su restricted card"))).not.toContain("Restricted ·");

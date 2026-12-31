@@ -175,7 +175,7 @@ pre { font-family: var(--typography-code-font-family); white-space: pre-wrap; ov
 code { font-family: var(--typography-code-font-family); }
 
 
-.title-input { font-family: var(--typography-page-title-font-family); font-size: var(--typography-page-title-font-size); font-weight: var(--typography-page-title-font-weight); line-height: var(--typography-page-title-line-height); letter-spacing: var(--typography-page-title-letter-spacing); flex: 1; min-width: 0; padding: 0 var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); background: var(--color-surface-default); color: var(--color-text-default); }
+.title-input { font-family: var(--typography-page-title-font-family); font-size: var(--typography-page-title-font-size); font-weight: var(--typography-page-title-font-weight); line-height: var(--typography-page-title-line-height); letter-spacing: var(--typography-page-title-letter-spacing); flex: 1; min-width: 0; box-sizing: border-box; height: var(--size-control-s); margin: 2px 0; padding: 0 var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); background: var(--color-surface-default); color: var(--color-text-default); }
 .title-input--card { flex: 1; min-width: 0; height: var(--size-control-s); box-sizing: border-box; padding: 0 var(--space-2); font-family: var(--typography-title-font-family); font-size: var(--typography-title-font-size); font-weight: var(--typography-title-font-weight); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); background: var(--color-surface-default); color: var(--color-text-default); }
 /* the control is as wide as its container: a width of its own keeps the three labels whole */
 .theme-choice { display: flex; flex-direction: column; gap: var(--space-2); max-width: 24rem; margin-bottom: var(--space-4); }
@@ -326,13 +326,16 @@ code { font-family: var(--typography-code-font-family); }
 /* 32 px above the switch of a source page and 32 px under it */
 .screen > .pl-page-header:has(+ .pl-switch-field) { margin-bottom: var(--space-7); }
 .screen > .pl-switch-field { margin-bottom: var(--space-7); }
+/* the result of Replace file started on the source page, first under its header */
+.screen > .replace-result { max-width: 720px; margin-bottom: var(--space-7); }
+.screen > .replace-result > .pl-notice { margin: 0; }
 .screen > .pl-switch-field .pl-switch-field__label { font-size: var(--typography-body-font-size); line-height: var(--typography-body-line-height); color: var(--color-text-default); }
 .value-rules > h2, .row-rules > h2 { margin: 0 0 var(--space-1); }
 .value-rules h3 { margin: 0 0 var(--space-2); }
 .section-description { margin: 0 0 var(--space-4); color: var(--color-text-muted); }
 .value-rules__column { margin-block-end: var(--space-4); }
 .value-rules__column:last-of-type { margin-block-end: 0; }
-/* The table is as wide as its columns (no 560 px frame, no spare to share): the actions sit next to the spellings. Narrow, the columns take what there is and the text wraps. */
+/* The table is as wide as its columns (no 560 px frame, no spare to share): the actions sit next to the spellings. Narrow, it scrolls inside its frame. */
 .value-rules .pl-table-frame { width: fit-content; max-width: 100%; min-width: 0; }
 .value-rules .pl-table-frame > table { min-width: 0; }
 /* rows are 41 px: the name and spellings 10 px down, the 28 px button 6 px down, the line; a taller row keeps both at the top */
@@ -348,6 +351,9 @@ code { font-family: var(--typography-code-font-family); }
 /* the refusal of a name is one line across the whole row, under its cells: 6 under the field, 8 over the line; Refusal pads the cells by its measured height */
 .value-rule[data-message] { position: relative; }
 .value-rule__message { position: absolute; inset: auto var(--space-3) var(--space-2); margin: 0; color: var(--color-status-error); }
+/* narrow, the row is wider than its frame: the line keeps to what is visible and lies over the pinned cell */
+.value-rules { container-type: inline-size; }
+.value-rule__message { z-index: var(--z-table-head); max-width: calc(100cqw - 2 * var(--space-3) - 2px); }
 .value-rule__count { color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
 .value-rule__merged { margin-top: var(--space-1); color: var(--color-text-subtle); }
 /* the names of the merged spellings read as the rule's own; the words, the counts and the dots stay labels */
@@ -363,16 +369,12 @@ code { font-family: var(--typography-code-font-family); }
 .merge-values__options .pl-filter-option { font-size: var(--typography-body-font-size); font-weight: var(--typography-body-font-weight); line-height: var(--typography-body-line-height); }
 .merge-values__options .pl-filter-box { border-radius: var(--radius-control); }
 .merge-values__selected { color: var(--color-text-muted); }
+/* where the dialog takes the window's width less its margins (440 + 2 × 16), the count has its own line */
+@media (max-width: 471px) {
+  .pl-dialog__start:has(.merge-values__selected) { flex-basis: 100%; }
+}
 .merge-values__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-4); overflow-wrap: anywhere; }
 .value-rule__actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: var(--space-1); }
-@media (max-width: 719px) {
-  .value-rules .pl-table-frame, .value-rules .pl-table-frame > table.page-table { width: 100% !important; }
-  /* fixed shares, so every group of rules has the same columns whatever its buttons; the buttons wrap */
-  .value-rules col { width: auto !important; }
-  .value-rules col:first-child { width: 30% !important; }
-  .value-rules col:last-child { width: 38% !important; }
-  .value-rule__actions { flex-wrap: wrap; }
-}
 /* View data: as wide as its table, at most its page (1200 px) and not 960 */
 .pl-table-frame--wide { max-width: 100%; }
 .page-table .pl-colrow__samples { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -384,9 +386,17 @@ code { font-family: var(--typography-code-font-family); }
 .row-rule__rows { font-variant-numeric: tabular-nums; }
 .row-rule__by { color: var(--color-text-muted); }
 .row-rule__action { text-align: right; }
-/* a table wider than the window scrolls under "Include again" */
-.row-rules :is(th, td):has(> :is(.sr-only, .pl-button)) { position: sticky; right: 0; }
-.row-rules td:has(> .pl-button) { background: var(--color-surface-canvas); }
+/* a table wider than its frame scrolls under the actions of Value rules and Excluded rows: pinned and opaque */
+.value-rules tr > :last-child, .row-rules tr > :has(> :is(.sr-only, .pl-button)) { position: sticky; right: 0; }
+.value-rules td:last-child, .row-rules td:has(> .pl-button) { background: var(--color-surface-canvas); }
+.value-rules th:last-child, .row-rules th:has(> .sr-only) { background: var(--color-surface-sunken); }
+/* the line at the left of a pinned cell, while its table scrolls: the table's width plus the frame's border and the page's margins (700 and 770 px) */
+@media (max-width: 749px) {
+  .value-rules tr > :last-child { box-shadow: inset 1px 0 0 var(--color-border-default); }
+}
+@media (max-width: 819px) {
+  .row-rules tr > :has(> :is(.sr-only, .pl-button)) { box-shadow: inset 1px 0 0 var(--color-border-default); }
+}
 .row-rule[data-inactive] td { color: var(--color-text-muted); }
 /* the rows of a finding (`leave-out-chat`): the first column stays while the table scrolls sideways */
 .finding-rows { width: 100%; max-width: 100%; }

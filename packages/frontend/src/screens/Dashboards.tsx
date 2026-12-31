@@ -180,11 +180,12 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
                   match={widgets.length ? matchLine(widgets) : undefined}
                   source={load.data.names.get(d.sourceId) ?? NEUTRAL_SOURCE}
                   updated={
-                    <time dateTime={d.updatedAt} title={`Updated ${fullTime(d.updatedAt)}`}>
+                    <time dateTime={d.updatedAt}>
                       <span className="sr-only">Updated </span>
                       {relativeTime(new Date(d.updatedAt).getTime(), now())}
                     </time>
                   }
+                  updatedFull={`Updated ${fullTime(d.updatedAt)}`}
                   menu={<CardMenu summary={d} editor={editor} onRename={() => setRenaming(d.id)} onDuplicate={() => void duplicate(d.id)} onDelete={(counts) => setTarget({ id: d.id, title: d.title, counts })} />}
                   renaming={renaming === d.id ? <CardRename label="Dashboard title" maxLength={TITLE_MAX} title={d.title} onSave={(t, byKey) => void rename(d.id, t, byKey)} onCancel={(byKey) => endRename(d.id, byKey)} /> : undefined}
                 />

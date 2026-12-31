@@ -1084,6 +1084,31 @@ describe("alerts-ui screens", () => {
       await context.close();
     });
 
+    it("The report row's ⋯: a leading icon on Preview email, Send test, Run history and Pause or Resume (designer-answers-1280)", async () => {
+      const { page, context } = await open("/alerts/reports", "E");
+      await page.getByRole("button", { name: "Actions for Monday KPIs" }).click();
+      const items = await page.getByRole("menuitem").evaluateAll((els: Element[]) =>
+        els.map((e) => {
+          const svg = e.querySelector("svg")!;
+          const range = document.createRange();
+          const textNode = document.createTreeWalker(e, NodeFilter.SHOW_TEXT).nextNode()!;
+          range.selectNodeContents(textNode);
+          return {
+            name: e.textContent!.trim(),
+            icon: svg?.getAttribute("class") ?? "",
+            leading: svg ? svg.getBoundingClientRect().right <= range.getBoundingClientRect().left : false,
+          };
+        }),
+      );
+      const by = Object.fromEntries(items.map((i: Any) => [i.name, i]));
+      const toggle = by["Pause"] ? (["Pause", "pause"] as const) : (["Resume", "play"] as const);
+      for (const [name, icon] of [["Preview email", "mail"], ["Send test", "send"], ["Run history", "rotate-ccw"], toggle]) {
+        expect(by[name!], name).toMatchObject({ leading: true, icon: expect.stringMatching(new RegExp(`(^|[-_ ])${icon}($| )`)) });
+      }
+      expect(by["Delete report"], "trash stays at the right").toMatchObject({ leading: false, icon: expect.stringMatching(/trash/) });
+      await context.close();
+    });
+
     it("No report yet: No reports yet, its body, and New report opens the dialog", async () => {
       const { page, context } = await open("/alerts/reports", "E");
       await page.route(/\/api\/v1\/reports(\?|$)/, (route: Any) =>

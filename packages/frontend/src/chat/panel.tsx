@@ -831,7 +831,7 @@ export function AskAi(p: AskAiProps) {
             <>
               {note && <Notice tone="error">{note}</Notice>}
               {p.scope && <ScopeChip title={p.scope.title} type={p.scope.type} onOpen={() => p.onReveal(p.scope!.id)} onClear={p.onClearScope} />}
-              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} saving={saving} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} {...menu.props} onIdeas={waiting ? undefined : menu.props.onIdeas} />
+              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} saving={saving} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} {...menu.props} />
             </>
           ) : (
             <p className="help">You can view this conversation but can’t send messages.</p>

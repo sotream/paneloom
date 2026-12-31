@@ -1,8 +1,9 @@
-import { useEffect, useRef, type AnchorHTMLAttributes, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type AnchorHTMLAttributes, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { LockIcon, TriangleAlertIcon } from "./icons.js";
 import { rimAngle } from "./rim.js";
 import { LayoutThumbnail, type ThumbnailWidget } from "./LayoutThumbnail.js";
 import { MiddleText } from "./MiddleText.js";
+import { Tooltip } from "./Tooltip.js";
 
 export type DashboardCardProps = {
   /** The dashboard's title: the text of the link. */
@@ -17,6 +18,8 @@ export type DashboardCardProps = {
   source: string;
   /** When it was updated, as the app writes it everywhere ("1 h ago", "just now"); a `time` element is fine. */
   updated: ReactNode;
+  /** The full update time ("Updated 4 Dec 2026, 14:30"): the time's tooltip and part of the link's description. */
+  updatedFull?: string;
   /** The "⋯" `Menu`, at the top right of the thumbnail; a sibling of the link, never inside it. */
   menu?: ReactNode;
   /** Replaces the whole first line, the lock and time included (the input of Rename in place). The card is then not a link. */
@@ -40,7 +43,7 @@ export type DashboardCardProps = {
 const TILT_MAX = 7;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-export function DashboardCard({ name, href, onClick, widgets, widgetCount, source, updated, menu, renaming, restricted = false, needsEditing = 0, match }: DashboardCardProps) {
+export function DashboardCard({ name, href, onClick, widgets, widgetCount, source, updated, updatedFull = "", menu, renaming, restricted = false, needsEditing = 0, match }: DashboardCardProps) {
   const thumbRef = useRef<HTMLDivElement>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
   // The time, lock and source lie above the stretched link (to show their tooltips), so their clicks are passed on to it.
@@ -49,6 +52,11 @@ export function DashboardCard({ name, href, onClick, widgets, widgetCount, sourc
     onClick: (e: MouseEvent) => (e.ctrlKey || e.metaKey || e.shiftKey ? newTab() : linkRef.current?.click()),
     onAuxClick: (e: MouseEvent) => void (e.button === 1 && newTab()),
   };
+  // The link is described by what the tooltips say, so none of them needs a tab stop; a cut source name also shows its tooltip while the link has keyboard focus, until Esc.
+  const descId = useId();
+  const description = [updatedFull, restricted ? "Restricted" : "", source].filter(Boolean).join(", ");
+  const [sourceCut, setSourceCut] = useState(false);
+  const [keyFocus, setKeyFocus] = useState(false);
   const frame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   // The mouse over the card (the name and meta line too) tilts the thumbnail; its position is read against the thumbnail and held at its edge. Touch and pen do nothing.
@@ -88,28 +96,45 @@ export function DashboardCard({ name, href, onClick, widgets, widgetCount, sourc
           <div className="pl-dcard__name">
             {renaming ?? (
               <>
-                <a ref={linkRef} className="pl-dcard__link pl-t-title" href={href} onClick={onClick}>
+                <a
+                  ref={linkRef}
+                  className="pl-dcard__link pl-t-title"
+                  href={href}
+                  onClick={onClick}
+                  aria-describedby={descId}
+                  onFocus={(e) => setKeyFocus(e.currentTarget.matches(":focus-visible"))}
+                  onBlur={() => setKeyFocus(false)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setKeyFocus(false);
+                  }}
+                >
                   {name}
                 </a>
                 {restricted && (
-                  <span className="pl-dcard__lock" role="img" aria-label="Restricted" title="Restricted" {...pass}>
-                    <LockIcon size={12} />
-                  </span>
+                  <Tooltip group="dashboard-card" text="Restricted">
+                    <span className="pl-dcard__lock" role="img" aria-label="Restricted" {...pass}>
+                      <LockIcon size={12} />
+                    </span>
+                  </Tooltip>
                 )}
               </>
             )}
           </div>
           {!renaming && (
-            <span className="pl-dcard__time pl-t-label" {...pass}>
-              {updated}
-            </span>
+            <Tooltip group="dashboard-card" text={updatedFull} anchor>
+              <span className="pl-dcard__time pl-t-label" {...pass}>
+                {updated}
+              </span>
+            </Tooltip>
           )}
         </div>
         <div className="pl-dcard__row">
           {source && (
-            <span className="pl-dcard__source pl-t-label" title={source} {...pass}>
-              <MiddleText text={source} oneLine overlay />
-            </span>
+            <Tooltip group="dashboard-card" text={sourceCut ? source : ""} open={sourceCut && keyFocus} anchor>
+              <span className="pl-dcard__source pl-t-label" {...pass}>
+                <MiddleText text={source} oneLine overlay onCut={setSourceCut} />
+              </span>
+            </Tooltip>
           )}
           {needsEditing > 0 ? (
             <span className="pl-dcard__fix pl-t-label">
@@ -122,6 +147,11 @@ export function DashboardCard({ name, href, onClick, widgets, widgetCount, sourc
         </div>
         {match && <p className="pl-dcard__match pl-t-label">{match}</p>}
       </div>
+      {!renaming && (
+        <span id={descId} hidden>
+          {description}
+        </span>
+      )}
       {menu && <div className="pl-dcard__menu">{menu}</div>}
     </div>
   );

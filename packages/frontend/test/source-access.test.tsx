@@ -124,8 +124,8 @@ describe("a restricted dashboard card", () => {
     api.on("GET", "/api/v1/sources", { body: { sources: [CRM] } });
     renderApp(api, { hash: "#/dashboards" });
     const card = (await screen.findByRole("link", { name: "Sales pipeline" })).closest("li")!;
-    expect(within(card).getByRole("img", { name: "Restricted" }).getAttribute("title")).toBe("Restricted");
-    expect(card.textContent).not.toContain("Restricted");
+    expect(within(card).getByRole("img", { name: "Restricted" }).getAttribute("title")).toBeNull();
+    expect(card.querySelector(".pl-dcard__text")!.textContent).not.toContain("Restricted");
     expect(screen.getByRole("link", { name: "Open one" }).closest("li")!.querySelector(".pl-dcard__lock")).toBeNull();
   });
 });

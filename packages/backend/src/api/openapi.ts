@@ -6,7 +6,7 @@ const err = [401];
 export const operations: Doc = {
   "/api/v1/session": { get: { summary: "Check the token; expiresAt is the credential's expiry (ISO 8601) or null", codes: [200, ...err] } },
   "/api/v1/sources": {
-    get: { summary: "List sources, each with dashboardCount (the number of dashboards that use it, from one GROUP BY) and restricted (true when the source is restricted); only the sources the caller may use are listed", codes: [200, ...err] },
+    get: { summary: "List sources, each with dashboardCount (the number of dashboards that use it, from one GROUP BY), restricted (true when the source is restricted) and, for a CSV source whose file was replaced, replacedAt; only the sources the caller may use are listed", codes: [200, ...err] },
     post: {
       summary: "Register a PostgreSQL source (type postgres) or a MySQL or MariaDB source (type mysql: port? default 3306, no schema, a mysql:// url whose only query parameter is sslmode) with url (a URL with a user and a password) or with host, database, user and password (port?, sslmode? verify-full, no-verify or disable, never both); caCertificate? is a PEM bundle of up to 256 certificates and 512 KB; key? is derived from the name when absent; 422 carries reason (host_unreachable, auth_failed, database_missing, schema_missing, ssl_required, ssl_unsupported, certificate_untrusted, ssl_failed, auth_unsupported, other) and, for auth_unsupported when the driver named it, plugin; the source view has hasCaCertificate, tableCount (tables, views and materialized views the role could read at the last introspection; absent until one), flavor (mysql or mariadb, for a mysql source), when the role can create tables warnings, and capabilities { estimate: false } when the cost guard is on and the source cannot be estimated; 422 source_host_blocked (one fixed message, no reason) for a host that is or resolves to a metadata, link-local, unspecified, multicast or reserved address, or lies outside SOURCE_ALLOWED_NETWORKS when it is set; no connection is made.",
       body: ["name", "type", "key?", "url?", "host?", "port?", "database?", "user?", "password?", "schema?", "sslmode?", "caCertificate?", "currency?"], codes: [201, 400, 409, 413, 415, 422, 429, ...err],
@@ -22,13 +22,13 @@ export const operations: Doc = {
     post: { summary: "Upload a CSV file as a source (raw text/csv body)", query: ["name", "key?", "currency?"], csv: true, codes: [201, 400, 409, 413, 415, 422, 429, 503, ...err] },
   },
   "/api/v1/sources/{id}": {
-    get: { summary: "Get a source, with access { mode open or restricted, level admin or use }, the caller's own level; a source the caller may not see is the 404 of an unknown id", codes: [200, 404, ...err] },
+    get: { summary: "Get a source, with access { mode open or restricted, level admin or use }, the caller's own level, and replacedAt (the time of the last file replacement, absent when the file was never replaced); a source the caller may not see is the 404 of an unknown id", codes: [200, 404, ...err] },
     patch: { summary: "Set the currency of a source (the one field that can change)", body: ["currency"], codes: [200, 400, 404, 413, 415, ...err] },
     delete: { summary: "Delete a source; with dashboards=N, also its N dashboards (409 dashboards_changed when the number differs, 409 source_in_use without it)", query: ["dashboards?"], codes: [204, 400, 404, 409, ...err] },
   },
   "/api/v1/sources/{id}/csv": {
     put: {
-      summary: "Replace the file of a CSV source (raw text/csv or text/tab-separated-values body): same table name, columns compared by name; 409 widgets_affected with a preview unless affected=N is the number of affected widgets; 409 source_not_csv, 409 source_changed; answers 200 { source, changes, dashboards } where dashboards lists only the dashboards with affected widgets (id, title, widgets with id, title, type, columns)",
+      summary: "Replace the file of a CSV source (raw text/csv or text/tab-separated-values body): same table name, columns compared by name; 409 widgets_affected with a preview unless affected=N is the number of affected widgets; 409 source_not_csv, 409 source_changed; answers 200 { source, changes, dashboards } where source carries replacedAt and dashboards lists only the dashboards with affected widgets (id, title, widgets with id, title, type, columns)",
       query: ["affected?"], csv: true, codes: [200, 400, 404, 409, 413, 415, 422, 429, 503, ...err],
     },
   },

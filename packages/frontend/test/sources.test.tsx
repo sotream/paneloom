@@ -910,7 +910,7 @@ describe("upload a CSV", () => {
     await waitFor(() => expect(zoneLine()).toMatch(/^That file is larger than 50 MB\./));
     // no file is kept
     expect(screen.queryByText("big.csv")).toBeNull();
-    expect(screen.getByText("Choose file")).toBeTruthy();
+    expect(screen.getByText("Choose another file")).toBeTruthy();
     expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(0);
   });
 

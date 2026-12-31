@@ -87,6 +87,8 @@ const token = (page: Any, prop: string, value: string) =>
   }, [prop, value]);
 const box = async (l: Any) => (await l.boundingBox())!;
 
+const tips = async (page: Any): Promise<string[]> => (await page.locator('[role="tooltip"]:visible').allInnerTexts()).map((t: string) => t.trim());
+
 const BROKEN = () => ({ Gamma: { restricted: true, brokenWidgets: 2, widgetCount: 4, updatedAt: "2025-12-27T17:27:00.000Z" } });
 
 describe("Dashboard card frame", () => {
@@ -180,7 +182,7 @@ describe("Dashboard card text", () => {
     const time = c.locator("time");
     const lock = c.getByRole("img", { name: "Restricted", exact: true });
     const fix = c.getByText("2 of 4 need editing");
-    const source = c.getByTitle(LONG_SOURCE);
+    const source = c.locator(".pl-dcard__source");
     expect(await link.evaluate((e: HTMLElement) => [getComputedStyle(e).textOverflow, e.scrollWidth > e.clientWidth])).toEqual(["ellipsis", true]);
     const cb = await box(c);
     for (const l of [time, lock, fix, source]) {
@@ -202,17 +204,23 @@ describe("Dashboard card text", () => {
     await context.close();
   });
 
-  it("the time: visible words without 'Updated', the title with it, dateTime the ISO instant; lock named; warning in status-warning; counts", async () => {
+  it("the time: visible words without 'Updated', the tooltip with it (no title), dateTime the ISO instant; lock named; warning in status-warning; counts", async () => {
     if (!ready) return;
     const { context, page } = await open({ patch: { ...BROKEN(), Alpha: { brokenWidgets: 1, widgetCount: 31 }, "Beta zebrafish": { brokenWidgets: 1, widgetCount: 1 } } });
     const c = card(page, "Gamma");
     const time = c.locator("time");
     expect(await time.getAttribute("datetime")).toBe("2025-12-27T17:27:00.000Z");
-    expect(await time.getAttribute("title")).toMatch(/^Updated 27 Dec 2025, \d\d:\d\d$/);
+    expect(await time.getAttribute("title")).toBeNull();
+    await time.hover();
+    await expect.poll(() => tips(page)).toEqual([expect.stringMatching(/^Updated 27 Dec 2025, \d\d:\d\d$/)]);
     expect((await time.textContent())!.replace(/\s+/g, " ")).toBe("Updated 27 Dec 2025");
     const visibleUpdated = await time.evaluate((e: HTMLElement) => [...e.querySelectorAll("*")].filter((x) => x.textContent!.trim() === "Updated").map((x) => x.getBoundingClientRect().width));
     expect(visibleUpdated).toEqual([1]);
-    expect(await c.getByRole("img", { name: "Restricted" }).getAttribute("title")).toBe("Restricted");
+    const lockImg = c.getByRole("img", { name: "Restricted" });
+    expect(await lockImg.getAttribute("title")).toBeNull();
+    await lockImg.hover();
+    await expect.poll(() => tips(page)).toEqual(["Restricted"]);
+    await page.mouse.move(1, 1);
     expect(await c.getByText("Restricted", { exact: true }).count()).toBe(0);
     expect(await card(page, "Alpha").getByRole("img", { name: "Restricted" }).count()).toBe(0);
     const fix = c.getByText("2 of 4 need editing");
@@ -237,7 +245,7 @@ describe("Dashboard card text", () => {
   for (const [what, pick] of [
     ["time", (c: Any) => c.locator("time")],
     ["lock", (c: Any) => c.getByRole("img", { name: "Restricted" })],
-    ["source", (c: Any) => c.getByTitle(LONG_SOURCE)],
+    ["source", (c: Any) => c.locator(".pl-dcard__source")],
   ] as const) {
     it(`a click on the ${what} opens the dashboard; Ctrl or Cmd and the middle button open a new tab`, async () => {
       if (!ready) return;
@@ -320,6 +328,48 @@ describe("Layout thumbnail of a large dashboard", () => {
     for (const c of large.cells.slice(1)) expect(c.h, "not shortened, the 12-row height").toBeCloseTo(twelve.cells[0]!.h, 0);
     for (const c of large.cells) expect(c.top).toBeLessThan(large.frame);
     expect(large.cells.at(-1)!.bottom, "crosses the bottom edge").toBeGreaterThan(large.frame);
+    await context.close();
+  });
+});
+
+describe("Dashboard card tooltips (designer-answers-1280)", () => {
+  const focusLink = async (page: Any, title: string) => {
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press("Tab");
+      if ((await page.evaluate(() => (document.activeElement?.tagName === "A" ? document.activeElement.textContent : ""))) === title) return;
+    }
+    throw new Error(`no Tab stop on ${title}`);
+  };
+  const description = (page: Any) => page.evaluate(() => (document.activeElement!.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" "));
+
+  it("a cut source name: its tooltip shows with keyboard focus on the link and Esc closes it; the link is described by the full time, Restricted and the source; tab stops are the link and ⋯", async () => {
+    if (!ready) return;
+    const { context, page } = await open({ width: 352, sourceName: LONG_SOURCE, patch: BROKEN() });
+    await focusLink(page, "Gamma");
+    await expect.poll(() => tips(page)).toEqual([LONG_SOURCE]);
+    const d = await description(page);
+    expect(d).toMatch(/Updated 27 Dec 2025, \d\d:\d\d/);
+    expect(d).toContain("Restricted");
+    expect(d).toContain(LONG_SOURCE);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => tips(page)).toEqual([]);
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.activeElement!.getAttribute("aria-label"))).toBe("Actions for Gamma");
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.activeElement!.closest(".pl-dcard")?.querySelector("a")?.textContent ?? "")).not.toBe("Gamma");
+    await context.close();
+  });
+
+  it("a whole source name has no tooltip, on hover or focus", async () => {
+    if (!ready) return;
+    const { context, page } = await open();
+    await card(page, "Gamma").locator(".pl-dcard__source").hover();
+    await page.waitForTimeout(1200);
+    expect(await tips(page)).toEqual([]);
+    await page.mouse.move(1, 1);
+    await focusLink(page, "Gamma");
+    await page.waitForTimeout(800);
+    expect(await tips(page)).toEqual([]);
     await context.close();
   });
 });

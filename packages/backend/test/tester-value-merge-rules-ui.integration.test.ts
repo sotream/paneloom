@@ -932,10 +932,11 @@ for (const dark of [false, true]) {
       expect(flat(await rows.nth(1).innerText())).toContain("City names are used as stored");
       const deco = await rows.nth(1).evaluate((e: HTMLElement) => { const c = getComputedStyle(e); return c.textDecorationLine + " " + getComputedStyle(e.querySelector("span")!).textDecorationLine; });
       expect(deco).not.toContain("line-through");
-      // the look of the list: one sunken box with a border and dividers
+      // the look of the list: one sunken box with dividers and no border (designer-answers-1280)
       const ul = page.getByRole("complementary", { name: "Kyiv orders" }).locator("ul.choices__list");
       const look = await ul.evaluate((e: HTMLElement) => { const c = getComputedStyle(e); return { bw: c.borderTopWidth, r: c.borderRadius }; });
-      expect(look.bw).toBe("1px");
+      expect(look.bw).toBe("0px");
+      expect(await rows.nth(1).evaluate((e: HTMLElement) => getComputedStyle(e).borderTopWidth), "the dividers stay").toBe("1px");
       await context.close();
     });
 
