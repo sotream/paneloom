@@ -222,14 +222,14 @@ export function WidgetShell(p: WidgetShellProps) {
         )}
       </div>
 
-      <div className={cx("pl-shell__body", (centred || (state === "empty" && p.emptyCentred)) && "pl-shell__body--centred", hasFooter && "pl-shell__body--with-footer", state === "error" && "pl-shell__body--error")}>
+      <div className={cx("pl-shell__body", (centred || state === "error" || (state === "empty" && p.emptyCentred)) && "pl-shell__body--centred", hasFooter && "pl-shell__body--with-footer", state === "error" && "pl-shell__body--error")}>
         {(state === "ready" || state === "low_confidence") && <div className={slotClass} style={slotStyle}>{p.body}</div>}
         {!assembling && skeleton.mounted && <div className="pl-skeleton pl-skeleton--block pl-leave" aria-hidden="true" ref={skeleton.ref} data-state={skeleton.state} onAnimationEnd={skeleton.onAnimationEnd} />}
         {assembling && <Skeleton shape="block" />}
         {state === "loading" && <CentredMessage message="Running query" meta={p.elapsed} />}
         {state === "slow" && <CentredMessage message="Still running" meta={p.elapsed} />}
         {state === "error" && (
-          <div className="pl-state pl-state--start" role="alert">
+          <div className="pl-state pl-state--error" role="alert">
             <div className="pl-state__title-row">
               <CircleAlertIcon className="pl-icon pl-state__icon" />
               <p className="pl-state__title pl-t-body-strong">{p.errorTitle ?? "Query failed"}</p>

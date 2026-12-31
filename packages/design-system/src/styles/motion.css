@@ -34,7 +34,7 @@
 /* Focus and selection are not hover: the rules for them start their transition over --motion-duration-fast (a transition runs with the values of the state it
    goes to, so a focused or selected control takes fast when it gets there; the way out is the plain rule's). A test keeps --motion-duration-hover out of them. */
 .pl-button:focus-visible, .pl-icon-button:focus-visible, .pl-button[data-focus-ring]:focus, .pl-icon-button[data-focus-ring]:focus,
-.pl-summary__row:focus-visible, .pl-chip__clear:focus-visible, .pl-msgbox__field:focus-within, .pl-tabs__tab:focus-visible,
+.pl-summary__row:focus-visible, .pl-chip__clear:focus-visible, .pl-msgbox__field:has(.pl-msgbox__input:focus), .pl-tabs__tab:focus-visible,
 .pl-segmented__option:focus-visible, .pl-segmented__option[data-focus-ring]:focus, .pl-filter-trigger:focus-visible, .pl-filter-option:focus-visible,
 .pl-menu-item:focus-visible, .pl-date-preset:focus-visible, .pl-cal-day:focus-visible, .pl-th:focus-within, .pl-th__button:focus-visible,
 .pl-nav-item:focus-visible, .pl-account:focus-visible, .pl-day:focus-visible, .pl-textfield:focus-visible, .pl-field-native:focus-visible,

@@ -162,13 +162,13 @@ describe("the marker in the widgets", () => {
 });
 
 describe("FindingCard", () => {
-  it("shows the header, the chips with the quoted one in monospace, and the note", () => {
+  it("shows the header, the chips in monospace, only the invisible difference quoted, and the note", () => {
     const { container } = render(<FindingCard lead="4 spellings" name="Kyiv" rows="11 rows" spellings={SPELLINGS} note="One spelling ends with a space." />);
     expect(screen.getByText("4 spellings → “Kyiv”")).toBeTruthy();
     expect(screen.getByText("11 rows")).toBeTruthy();
     const chips = [...container.querySelectorAll(".pl-finding__chip")].map((c) => c.textContent);
     expect(chips).toEqual(["Kyiv5", "kyiv3", "KYIV2", '"Kyiv "1']);
-    expect(container.querySelectorAll(".pl-finding__value.pl-t-code").length).toBe(1);
+    expect(container.querySelectorAll(".pl-finding__value.pl-t-code").length).toBe(4);
     expect(screen.getByText("One spelling ends with a space.")).toBeTruthy();
   });
 
