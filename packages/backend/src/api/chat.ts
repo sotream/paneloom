@@ -334,11 +334,11 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       await done(result.outcome === "clarify" ? "clarification" : "ok");
       const [u, a] = stored!;
       const widgets = await widgetsOf(pool, d.id, result.outcome === "changes" ? result.dashboard : d.document, [u!]);
-      // after a turn that ended as changes or a message, a finding of spellings of one value for a column the widgets read (code, no model)
-      // spellings first; a row finding comes in a turn with no spelling card (`leave-out-chat`)
+      // after a turn that ended as changes or a message, one finding about a column the widgets read (code, no model)
+      // unusual rows first: they change totals; spellings are looked for only in a turn that asks nothing about rows (`leave-out-chat`)
       const doc = result.outcome === "changes" ? result.dashboard : d.document;
       const found = result.outcome === "changes" || result.outcome === "message"
-        ? (await findingAfterTurn(deps, d, doc, source, undefined, { traceId: req.traceId, actor: req.actor })) ?? (await rowFindingAfterTurn(deps, d, doc, source))
+        ? (await rowFindingAfterTurn(deps, d, doc, source)) ?? (await findingAfterTurn(deps, d, doc, source, undefined, { traceId: req.traceId, actor: req.actor }))
         : undefined;
       const finding = found && (await readRowFindings(deps, source, { id: d.id, document: doc }, await readFindings(pool, source.id, d.id, [found])))[0]!;
       return {

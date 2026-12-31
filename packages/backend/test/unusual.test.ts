@@ -47,4 +47,11 @@ describe("unusual rows", () => {
     const failing: Ask = (s) => ((s as Spec).filters.at(-1)!.op === "gt" ? Promise.reject(new Error("timeout")) : ask(s));
     expect((await run(failing)).map((u) => u.kind)).toEqual(["nines"]);
   });
+  it("a KPI with no date is checked on the first date another widget reads, a Filter aside", async () => {
+    const kpi = widget({ dimensions: [], measures: [{ agg: "count", alias: "n" }] }, "KpiCard");
+    const dated = async (widgets: Widget[], w = kpi) => (await unusualRows(source(3, 0, 1).ask, schema, w, [], "2026-12-27", { widgets })).map((u) => u.column);
+    expect(await dated([kpi, widget()])).toEqual(["created_at"]);
+    expect(await dated([kpi, widget({}, "Filter"), widget({ table: "other" }), widget({ source: "other" })])).toEqual([]);
+    expect(await dated([widget()], widget({ dimensions: [] }))).toEqual([]);
+  });
 });
