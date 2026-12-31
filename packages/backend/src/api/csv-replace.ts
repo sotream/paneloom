@@ -123,7 +123,7 @@ export function csvReplaceRoutes(app: FastifyInstance, deps: ApiDeps): void {
             summary = await previewOf(client, source, loaded);
             if (summary.affected > 0 && confirmed !== summary.affected) throw new ApiError(409, "widgets_affected", "Widgets of this source would break.", { preview: summary });
             const dataset = { table: loaded.table, rowCount: loaded.rowCount, columns: loaded.columns.map((c) => ({ name: c.name, type: c.logicalType })) };
-            await client.query("UPDATE sources SET dataset_id = $2, dataset = $3 WHERE id = $1", [source.id, newId, JSON.stringify(dataset)]);
+            await client.query("UPDATE sources SET dataset_id = $2, dataset = $3, replaced_at = clock_timestamp() WHERE id = $1", [source.id, newId, JSON.stringify(dataset)]);
             const c = summary.columns;
             await insertAudit(client, {
               ...entry, kind: "replace", status: "ok", durationMs: performance.now() - started, dashboardId: null,

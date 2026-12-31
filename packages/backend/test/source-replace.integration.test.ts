@@ -161,6 +161,10 @@ describe("replacing the file", () => {
     expect(r.status, r.text).toBe(200);
     expect(r.body.changes).toEqual({ rows: 3, previousRows: 2, columnsKept: 3, columnsRetyped: 0, columnsAdded: 1, columnsRemoved: 0, widgetsAffected: 0 });
     expect(r.body.source).toMatchObject({ id: s.id, key: "same", name: "Shop same", dataset: { table: "shop_orders", rowCount: 3 } });
+    const listed = (await svc.api("GET", "/api/v1/sources")).body.sources.find((x: { id: string }) => x.id === s.id);
+    expect(listed.replacedAt).toBe(r.body.source.replacedAt);
+    expect(Date.parse(listed.replacedAt)).toBeGreaterThanOrEqual(Date.parse(listed.createdAt));
+    expect(listed.createdAt).toBe(r.body.source.createdAt);
     const schema = (await svc.api("GET", `/api/v1/sources/${s.id}/schema`)).body;
     expect(schema.tables.map((t: { name: string }) => t.name)).toEqual(["shop_orders"]);
     expect((await runWidget(d, "orders")).body.rows).toEqual([{ n: 3 }]);
@@ -480,6 +484,22 @@ describe("the swap", () => {
 });
 
 describe("what a replacement does not do", () => {
+  it("sets replacedAt only when the file is replaced: absent before, unchanged by a refusal and by a currency change", async () => {
+    const s = await csvSource("when");
+    await dashboard(s.id, "when", s.table, "Sales");
+    const get = async () => (await svc.api("GET", `/api/v1/sources/${s.id}`)).body;
+    const first = await get();
+    expect(first).not.toHaveProperty("replacedAt");
+    expect((await put(s.id, "id,region\n1,north\n")).body.error).toBe("widgets_affected");
+    expect((await put(s.id, "")).status).toBe(422);
+    expect(await get()).not.toHaveProperty("replacedAt");
+    const done = (await put(s.id, CSV)).body.source;
+    expect(done.createdAt).toBe(first.createdAt);
+    expect((await put(s.id, "id,region\n1,north\n")).status).toBe(409);
+    expect((await svc.api("PATCH", `/api/v1/sources/${s.id}`, { currency: "EUR" })).body.replacedAt).toBe(done.replacedAt);
+    expect((await get()).replacedAt).toBe(done.replacedAt);
+  });
+
   it("sends nothing to the model, logs no cell, column or file name, and works when the model fails", async () => {
     const s = await csvSource("canary");
     const requests = svc.fake.requests.length;

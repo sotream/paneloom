@@ -155,6 +155,10 @@ docker rm -f paneloom-fixture-pg
 
 `store-0033-v2.sql` is the store written by the code before migration `0034` (`value_rules.previous`): migrations up to `0033_row_rules`, the same rows as `0032-v2`, dashboards at version 2. It was made like `0032-v2`: restoring `store-0032-v2.sql` into a throwaway PostgreSQL 19 database, running `migrate` of the built code at `f984739c` (before `0034` existed) and dumping it with the same `pg_dump` options and clean-up (no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0033.integration.test.ts`.
 
+## Generation `0034-v2`
+
+`store-0034-v2.sql` is the store written by the code before migration `0035` (`sources.replaced_at`): migrations up to `0034_value_rule_previous`, the same rows as `0033-v2`, dashboards at version 2. It was made like `0033-v2`: restoring `store-0033-v2.sql` into a throwaway PostgreSQL 16 database, running `migrate` of the built code at `c70f57eb` (before `0035` existed) and dumping it with the same `pg_dump` options and clean-up (no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0034.integration.test.ts`.
+
 ## Next generation
 
 A new file in `packages/backend/migrations` or a new `DASHBOARD_VERSION` needs a new generation made by the code before that change (named `store-<last migration>-v<dashboard version>.sql`, with its own row above). `packages/backend/test/upgrade-fixture.test.ts` fails until it exists. Keep the older generations: each one is a store that a real installation may still have.

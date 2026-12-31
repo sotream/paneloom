@@ -16,6 +16,7 @@ export const sourceView = (r: SourceRow, capabilities?: { estimate: false }) => 
   type: r.type,
   currency: r.currency,
   createdAt: r.created_at.toISOString(),
+  ...(r.replaced_at ? { replacedAt: r.replaced_at.toISOString() } : {}),
   ...(r.type === "postgres" || r.type === "mysql" ? { hasCaCertificate: r.ca_ciphertext !== null } : {}),
   ...((r.type === "postgres" || r.type === "mysql") && typeof r.table_count === "number" ? { tableCount: r.table_count } : {}),
   ...(r.type === "mysql" && r.flavor ? { flavor: r.flavor } : {}),
