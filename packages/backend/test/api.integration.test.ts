@@ -626,7 +626,8 @@ describe("generate and edit", () => {
     svc.script([json(D)]);
     const r = await generate();
     expect([r.status, r.body.status, r.body.version]).toEqual([200, "ok", 1]);
-    const laid = { ...D, widgets: modelLayout((D as unknown as { widgets: Widget[] }).widgets) };
+    // the one filter of the fixture (a date) is not in the request: marked (asked-filters)
+    const laid = { ...D, widgets: modelLayout((D as unknown as { widgets: Widget[] }).widgets).map((w) => (w.query.filters.length > 0 ? { ...w, unasked: [0] } : w)) };
     expect(r.body.dashboard).toEqual(laid);
     expect((await api("GET", `/api/v1/dashboards/${r.body.dashboardId}`)).body.dashboard).toEqual(laid);
     expect(svc.fake.requests.filter((q) => q.path === "/api/chat")).toHaveLength(1);

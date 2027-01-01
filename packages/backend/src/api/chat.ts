@@ -4,6 +4,7 @@ import type pg from "pg";
 import { layoutRules, widgetTitle, type Dashboard } from "@paneloom/catalog";
 import { isHiddenColumn } from "@paneloom/data";
 import { chatTurn, DASHBOARD_FULL, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
+import { markUnasked, typedMessages } from "./asked-filters.js";
 import { laidOut } from "./model-layout.js";
 import { append, COLUMNS, MAX_MESSAGES, view, type Pending, type Row } from "./chat-messages.js";
 import { asksToMerge, findingAfterTurn, handMerge, MERGE_NOT_SUPPORTED, parseMergeRequest, pendingAnswer, readFindings, type CodeAnswer } from "./findings.js";
@@ -287,6 +288,13 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
         const code = await pendingAnswer(deps, source, d, message, again?.column);
         if (code) return answerByCode(code, started, result.trace);
         result.text = MERGE_NOT_SUPPORTED;
+      }
+
+      // the filters the person did not ask for are marked by code (asked-filters), before the stored and the new widgets are compared
+      if (result.outcome === "changes") {
+        const changed = new Set(result.changes.map((c) => c.id));
+        const typed = typedMessages(rows, message);
+        result.dashboard = { ...result.dashboard, widgets: result.dashboard.widgets.map((w) => (changed.has(w.id) ? markUnasked(w, d.document.widgets.find((x) => x.id === w.id), typed) : w)) };
       }
 
       // AI names a dashboard once; any other title of the answer is dropped (#943)

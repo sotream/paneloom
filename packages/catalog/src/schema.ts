@@ -86,6 +86,9 @@ const periodReadingSchema = z.strictObject({ said: text(1, MAX_PERIOD_READING), 
 export const MAX_SPELLINGS = 6;
 const spellingsSchema = z.array(z.strictObject({ assumption: z.number().int().min(0), column: text(1, 64) })).max(MAX_SPELLINGS);
 
+/** The indexes in `query.filters` of the filters the person did not ask for in their own words (`asked-filters`). Only code writes it, never a model; absent: nothing is known. */
+const unaskedSchema = z.array(z.number().int().min(0)).max(20);
+
 const widgetOf = <C extends string, P extends z.ZodType>(component: C, props: P) =>
   z.strictObject({
     id: z.string().regex(WIDGET_ID),
@@ -98,6 +101,7 @@ const widgetOf = <C extends string, P extends z.ZodType>(component: C, props: P)
     assumptions: assumptionsSchema.optional(),
     periodReading: periodReadingSchema.optional(),
     spellings: spellingsSchema.optional(),
+    unasked: unaskedSchema.optional(),
   });
 
 export const widgetSchema = z.discriminatedUnion("component", [

@@ -1,6 +1,6 @@
-import { periodOf, type Widget } from "@paneloom/catalog";
+import { cleaningFilters, periodOf, type Widget } from "@paneloom/catalog";
 import { idLikeColumns, isHiddenColumn, type Connection, type DataSourceAdapter, type Limits, type QueryResult, type Schema } from "@paneloom/data";
-import { unusualRows, type Unusual } from "./unusual.js";
+import { dateColumnsOf, onlyDateColumn, unusualRows, type Ask, type Unusual } from "./unusual.js";
 
 /** What a run can tell besides its rows (`empty-results-and-data-notes`). Every field is optional and may be left out. */
 export type RunFacts = {
@@ -21,10 +21,12 @@ export type RunFacts = {
   comparison?: { previous: { from: string; to: string; value: number | null }; total?: number | null };
   /** Rows dated after today and repeated values made of nines (`unusual-rows`), under the widget's filters; absent when there is none. */
   unusual?: Unusual[];
+  /** The rows that the filters nobody asked for (`unasked`) drop together, of the rows that pass every other filter; `from` and `until` (ISO days) when the rows that stay start later or end earlier. Only above 0. */
+  notCounted?: { rows: number; total: number; from?: string; until?: string };
 };
 
 /** What the extras may use besides the widget: the columns that are hidden (never looked at) and the moment the run must be done by. */
-export type ExtrasOptions = { hidden?: readonly string[]; deadline?: number; dateRange?: { field: string; from: string; to: string }; /** YYYY-MM-DD (UTC); defaults to now. */ today?: string; /** The dashboard's widgets (see `unusualRows`). */ widgets?: readonly Widget[] };
+export type ExtrasOptions = { hidden?: readonly string[]; deadline?: number; dateRange?: { field: string; from: string; to: string }; /** YYYY-MM-DD (UTC); defaults to now. */ today?: string; /** The dashboard's widgets (see `unusualRows`). */ widgets?: readonly Widget[]; /** The widget as stored, when the one that ran has the dashboard filters in its query: its `unasked` are indexes of these filters. */ stored?: Widget };
 
 const COARSE = new Set(["week", "month", "quarter", "year"]);
 const day = (v: unknown): string | null => (v === null || v === undefined ? null : String(v).slice(0, 10));
@@ -63,13 +65,6 @@ const realTable = (q: Query, r: { table?: string | undefined }): string => (r.ta
 const nameOf = (q: Query, r: Ref): string => (tableOf(q, r).table === undefined ? r.field : `${r.table}.${r.field}`);
 const sameRef = (q: Query, a: Ref, b: Ref): boolean => a.field === b.field && (tableOf(q, a).table ?? "") === (tableOf(q, b).table ?? "");
 
-/** The filters that clean the data: `gte 0` or `gt 0` on a column that a sum, avg or sum_last measure of the query reads. */
-function cleaningFilters(q: Query) {
-  return q.filters.filter(
-    (f) =>
-      (f.op === "gte" || f.op === "gt") && f.value === 0 && q.measures.some((m) => (m.agg === "sum" || m.agg === "avg" || m.agg === "sum_last") && sameRef(q, f, { field: m.field, table: m.table })),
-  );
-}
 const otherFilters = (q: Query) => {
   const cleaning: unknown[] = cleaningFilters(q);
   return q.filters.filter((f) => !cleaning.includes(f));
@@ -80,6 +75,46 @@ async function execute(adapter: Adapter, conn: Connection, schema: Schema, spec:
   const left = options.deadline === undefined ? limits.timeoutMs : Math.min(limits.timeoutMs, options.deadline - performance.now());
   if (left < 1) throw new Error("no time left");
   return adapter.execute(conn, adapter.compile(spec, schema), { ...limits, timeoutMs: Math.floor(left) });
+}
+
+/** How many rows pass `filters`, and the first and last day of `date` among them (null without a date). */
+export type RowSpan = { rows: number; first: string | null; last: string | null };
+
+/** The rows of a table (and its joins) that pass `filters`, in one single-row aggregate through `ask`; `date` is a column of the base table. Throws when the query fails. */
+export async function countRows(ask: Ask, from: Pick<Query, "source" | "table" | "joins">, filters: Query["filters"], date?: string): Promise<RowSpan> {
+  const measures = [{ agg: "count", alias: "n" }, ...(date === undefined ? [] : [{ agg: "min", field: date, alias: "lo" }, { agg: "max", field: date, alias: "hi" }])];
+  const [row] = await ask({ source: from.source, table: from.table, ...(from.joins?.length && { joins: from.joins }), measures, dimensions: [], filters, orderBy: [], limit: 1 });
+  const rows = Number(row?.["n"]);
+  if (row === undefined || !Number.isFinite(rows)) throw new Error("no count");
+  return { rows, first: day(row["lo"]), last: day(row["hi"]) };
+}
+
+/** What the unasked filters leave out (`widget-run`): two aggregates, without them and with them. A failure leaves the fact out. */
+async function notCountedFact(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, limits: Limits, options: ExtrasOptions): Promise<RunFacts["notCounted"]> {
+  if (widget.component === "Filter") return undefined;
+  const q = widget.query;
+  const stored = options.stored ?? widget;
+  const cleaning = cleaningFilters(q);
+  // by identity: a dashboard filter keeps the stored conditions it does not replace, and an equal one it adds is the viewer's own
+  const marked = new Set((stored.unasked ?? []).map((i) => stored.query.filters[i]!).filter((f) => q.filters.includes(f) && !cleaning.includes(f)));
+  if (marked.size === 0) return undefined;
+  try {
+    const hidden = options.hidden ?? [];
+    const date = dateColumnsOf(schema, widget, hidden, options.widgets)[0] ?? onlyDateColumn(schema, q.table, hidden);
+    const ask: Ask = async (spec) => (await execute(adapter, conn, schema, spec, limits, options)).rows as Record<string, unknown>[];
+    const all = await countRows(ask, q, q.filters.filter((f) => !marked.has(f)), date);
+    if (all.rows === 0) return undefined;
+    const stay = await countRows(ask, q, q.filters, date);
+    if (stay.rows >= all.rows) return undefined;
+    return {
+      rows: all.rows - stay.rows,
+      total: all.rows,
+      ...(stay.first !== null && all.first !== null && stay.first > all.first && { from: stay.first }),
+      ...(stay.last !== null && all.last !== null && stay.last < all.last && { until: stay.last }),
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 /** One single-row count for each of the first two cleaning filters: the rows the other filters keep and this one dropped as negative (or 0). */
@@ -159,7 +194,7 @@ async function lastDayGaps(adapter: Adapter, conn: Connection, schema: Schema, w
  * Up to two extra single-row aggregate queries for a run, after the main query has returned and inside the same source call:
  * the data bounds for an empty result with a period, else one that carries the counts and bounds a time series, a sum/avg widget,
  * a row count or a total needs (missing values, distinct ids), and one that counts the non-positive rows of one avg field (always) or else sum field (when fewer than two data-quality
- * notes are known). Besides these: one count per cleaning filter (at most two), one grouped query for sum_last gaps, and the unusual-row checks. Each gets only the time that remains until `deadline` and is skipped if none
+ * notes are known). Besides these: one count per cleaning filter (at most two), two counts for the unasked filters, one grouped query for sum_last gaps, and the unusual-row checks. Each gets only the time that remains until `deadline` and is skipped if none
  * remains; any failure leaves its facts out. It never fails the run and never delays it past the run's own time limit.
  */
 export async function runExtras(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, result: QueryResult, limits: Limits, options: ExtrasOptions = {}): Promise<RunFacts> {
@@ -168,6 +203,7 @@ export async function runExtras(adapter: Adapter, conn: Connection, schema: Sche
   const bounds = facts.dataBounds === undefined ? await boundsFact(adapter, conn, schema, widget, limits, options) : undefined;
   const comparison = await comparisonFact(adapter, conn, schema, widget, limits, options);
   const leftOut = await leftOutFact(adapter, conn, schema, widget, limits, options);
+  const notCounted = await notCountedFact(adapter, conn, schema, widget, limits, options);
   const excluded = await excludedFact(adapter, conn, schema, widget, limits, options);
   // an excluded finding stands in place of its unflagged entry
   const unusual = [
@@ -175,7 +211,7 @@ export async function runExtras(adapter: Adapter, conn: Connection, schema: Sche
     ...(result.rowCount === 0 ? [] : await unusualFact(adapter, conn, schema, widget, limits, options))
       .filter((u) => !excluded.some((e) => e.kind === u.kind && e.column === u.column && (e.kind !== "nines" || (u.kind === "nines" && u.value === e.value)))),
   ];
-  return { ...facts, ...(leftOut && { leftOut }), ...(bounds && { dataBounds: bounds }), ...(comparison && { comparison }), ...(unusual.length > 0 && { unusual }) };
+  return { ...facts, ...(leftOut && { leftOut }), ...(notCounted && { notCounted }), ...(bounds && { dataBounds: bounds }), ...(comparison && { comparison }), ...(unusual.length > 0 && { unusual }) };
 }
 
 function unusualFact(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, limits: Limits, options: ExtrasOptions): Promise<Unusual[]> {

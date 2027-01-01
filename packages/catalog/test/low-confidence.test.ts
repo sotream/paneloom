@@ -41,7 +41,7 @@ describe("a low-confidence widget carries a reason (model output only)", () => {
 });
 
 describe("directionLines and shownAssumptions", () => {
-  const kpi = (polarity?: string) => ({ component: "KpiCard", props: { title: "T", ...(polarity ? { polarity } : {}) } }) as { component: "KpiCard"; props: never };
+  const kpi = (polarity?: string) => ({ component: "KpiCard", props: { title: "T", ...(polarity ? { polarity } : {}) }, query: { filters: [] } }) as unknown as { component: "KpiCard"; props: never; query: never };
   const NEUTRAL = "Direction unclear: a rise is not marked as good or bad";
   it("a KpiCard has one line for each direction, neutral when unset", () => {
     expect(directionLines(kpi("higher_is_better"))).toEqual(["Higher is better"]);
@@ -65,6 +65,6 @@ describe("directionLines and shownAssumptions", () => {
     expect(shownAssumptions({ ...kpi("higher_is_better"), assumptions: ["Counts leads.", legacy] })).toEqual(["Counts leads.", "Higher is better"]);
     expect(shownAssumptions({ ...kpi("neutral"), assumptions: [` ${legacy.slice(0, -1)} `] })).toEqual([NEUTRAL]);
     expect(shownAssumptions({ ...kpi("neutral"), assumptions: ["Direction unclear: a gap is not good or bad."] })).toEqual(["Direction unclear: a gap is not good or bad.", NEUTRAL]);
-    expect(shownAssumptions({ component: "BarChart", props: {}, assumptions: [legacy] } as never)).toEqual([legacy]);
+    expect(shownAssumptions({ component: "BarChart", props: {}, query: { filters: [] }, assumptions: [legacy] } as never)).toEqual([legacy]);
   });
 });

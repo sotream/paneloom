@@ -131,6 +131,10 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
     used.add(e.assumption);
   });
 
+  const filters = w.query.filters.length;
+  const outside = w.unasked?.find((i) => i >= filters);
+  if (outside !== undefined) add("invalid_value", "/unasked", `"unasked" holds indexes of the query's filters, below ${filters}.`, { received: outside });
+  else if (new Set(w.unasked).size !== (w.unasked ?? []).length) add("duplicate_value", "/unasked", "A filter is listed twice.");
   if (w.component === "Filter" && w.periodReading !== undefined) add("invalid_value", "/periodReading", "A Filter has no period to read.", { received: "periodReading" });
 
   // a Filter lists the values of one column of its own table; a count of rows has no column to name a table for
