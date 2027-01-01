@@ -1277,3 +1277,12 @@ When such a prompt cannot keep 8 000 characters for the schema within 39 000, th
 - **GIVEN** a dashboard so large that no table fits beside it
 - **WHEN** a turn runs
 - **THEN** it fails with `prompt_too_large` and no chat call reaches the provider
+
+### Requirement: Prompt versions of answer-coverage
+
+The `chat` and `chat-repair` prompts that allow a question SHALL move to the next free ids in all four families and differ from the last ones only by the line of `model-prompt`. Their size bounds SHALL grow by the length of that line, and no other text SHALL be cut. Every other prompt SHALL keep its id and stay byte for byte the same.
+
+#### Scenario: Only chat moves
+
+- **WHEN** the prompts are built before and after this change
+- **THEN** only `chat` and `chat-repair` with a question allowed differ, by one line

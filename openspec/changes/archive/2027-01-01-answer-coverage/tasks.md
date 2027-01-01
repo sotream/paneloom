@@ -22,6 +22,6 @@
 
 ## 5. Measure and document
 
-- [ ] 5.1 **Stop: ask the owner to start the billed run.** Then run it, compare, explain every failed case and commit the record under `docs/eval-runs/`.
+- [x] 5.1 **Stop: ask the owner to start the billed run.** Then run it, compare, explain every failed case and commit the record under `docs/eval-runs/`.
 - [x] 5.2 Update `docs/model.md` and `docs/design-system.md`.
 - [x] 5.3 Run the `verify` skill and `pnpm -r typecheck`.
