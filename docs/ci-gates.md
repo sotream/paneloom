@@ -51,4 +51,4 @@ Done on 2026-12-23, at the owner's request, with a classic rule for `main`: `ci-
 
 ## Storybook on GitHub Pages
 
-`.github/workflows/pages.yaml` builds `@paneloom/storybook` on every push to `main` (or by hand) and publishes it at https://sotream.github.io/paneloom/. It is not a required check. The repository setting Pages has the source "GitHub Actions".
+`.github/workflows/pages.yaml` builds `@paneloom/storybook` on every push to `main` (or by hand) and publishes it to GitHub Pages (the link is in `README.md`). It is not a required check. The repository setting Pages has the source "GitHub Actions".
