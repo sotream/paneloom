@@ -120,7 +120,7 @@ export const operations: Doc = {
     post: { summary: "Edit one widget with the model; pinned fields are kept and listed in restored", body: ["instruction", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
   },
   "/api/v1/dashboards/{id}/chat": {
-    get: { summary: "The conversation of a dashboard (up to 500 messages, oldest first) and the current version; the detail of a propose_merge message is read now: groups decided by a rule or kept record (elsewhere: true when another dashboard made the rule), open, and others on an open finding (other dashboards of the source that read the column)", codes: [200, 404, ...err] },
+    get: { summary: "The conversation of a dashboard (up to 500 messages, oldest first) and the current version; the detail of a propose_merge message is read now: groups decided by a rule or kept record (elsewhere: true when another dashboard made the rule), open, and others on an open finding (other dashboards of the source that read the column); the detail of a question (clarify) has its options and, when they keep different rows, coverage: per option its rows, the total of the table, mixed for an option with no filter, from and until when it covers a shorter span of dates; coverageYears when the dates of the table cross a year", codes: [200, 404, ...err] },
     post: {
       summary: "Send a message: the model changes the dashboard (a new version), asks a question, answers in words or proposes to remove widgets (outcome changes, clarify, message, propose_remove); widgetId limits it to one widget; 409 version_changed when baseVersion is not current",
       body: ["message", "baseVersion", "widgetId?"], codes: [200, 400, 404, 409, 413, 415, 502, ...err],

@@ -4,6 +4,7 @@ import type pg from "pg";
 import { layoutRules, widgetTitle, type Dashboard } from "@paneloom/catalog";
 import { isHiddenColumn } from "@paneloom/data";
 import { chatTurn, DASHBOARD_FULL, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
+import { answerCoverage, type Coverage } from "./answer-coverage.js";
 import { markUnasked, typedMessages } from "./asked-filters.js";
 import { laidOut } from "./model-layout.js";
 import { append, COLUMNS, MAX_MESSAGES, view, type Pending, type Row } from "./chat-messages.js";
@@ -64,15 +65,15 @@ async function widgetsOf(pool: pg.Pool, dashboardId: string, current: Doc, rows:
 }
 
 /** What the panel draws from an answer, besides its text. */
-function detailOf(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>, types: Map<string, string>): unknown {
-  const d = detailBase(r, titles, types);
+function detailOf(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>, types: Map<string, string>, coverage?: Coverage): unknown {
+  const d = detailBase(r, titles, types, coverage);
   // the answer came from the repair when its last attempt used the chat-repair prompt (never stored as false); not for a partial answer
   const repaired = !(r.outcome === "changes" && r.dropped > 0) && r.trace.attempts.at(-1)?.promptId.startsWith("chat-repair@") === true;
   if (!r.selection && !repaired) return d;
   return { ...(d as object | undefined), ...(repaired && { repaired: true }), ...(r.selection && { selection: r.selection }) };
 }
 
-function detailBase(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>, types: Map<string, string>): unknown {
+function detailBase(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>, types: Map<string, string>, coverage?: Coverage): unknown {
   switch (r.outcome) {
     case "changes": {
       // how many widgets can still be added, said once an answer that adds some leaves room for 4 or fewer
@@ -80,7 +81,7 @@ function detailBase(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string
       return { changes: r.changes, ...(r.restored.length > 0 && { restored: r.restored }), ...(room <= 4 && r.changes.some((c) => c.action === "added") && { room }) };
     }
     case "clarify":
-      return { options: r.clarification.options };
+      return { options: r.clarification.options, ...coverage };
     case "propose_remove":
       return { widgets: r.widgetIds.map((id) => ({ id, title: titles.get(id) ?? id, ...(types.has(id) && { type: types.get(id) }) })) };
     default:
@@ -251,6 +252,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       const reservation = local ? undefined : await reserveModelTokens(deps, { kind: "chat", ...entry });
       const started = performance.now();
       let result: Awaited<ReturnType<typeof chatTurn>> | undefined;
+      let used: { schema: Awaited<ReturnType<typeof introspect>>; hidden: string[] } | undefined;
       if (local) {
         result = {
           status: "ok", outcome: "propose_remove", text: "Remove this widget?", widgetIds: [scope as string],
@@ -259,7 +261,9 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       } else try {
         const settings = await getSettings(pool);
         const signal = abortOnClose(reply);
-        const schema = await withPromptRulesOf(deps, source, await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, signals: settings.qualitySignals, distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) }));
+        const read = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, signals: settings.qualitySignals, distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
+        used = { schema: read, hidden: settings.redactColumns };
+        const schema = await withPromptRulesOf(deps, source, read);
         result = await chatTurn({
           message, history, dashboard: d.document, ...(scope !== undefined && { widgetId: scope as string }), schema, source: source.key, provider: deps.provider,
           options: { includeSamples: settings.includeSamples, allowRemote: deps.config.model.allowRemote, priorClarifications: Math.min(prior, 2), signal, traceparent: modelTraceparent(req) },
@@ -304,12 +308,15 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
         else result.dashboard = { ...result.dashboard, title: d.document.title };
       }
 
+      // what each answer of a question covers, counted before the question is stored (`answer-coverage`)
+      const coverage = result.outcome === "clarify" && used ? await answerCoverage(deps, source, used.schema, used.hidden, result.clarification.rows) : undefined;
+
       const actor = actorOf(req);
       const user: Pending = { role: "user", text: message, baseVersion: base as number, ...(scope !== undefined && { widgetId: scope as string }), ...(actor && { actor }) };
       const titles = new Map(d.document.widgets.map((w) => [w.id, widgetTitle(w)]));
       const types = new Map(d.document.widgets.map((w) => [w.id, w.component as string]));
       const answer = (version?: number): Pending => ({
-        role: "assistant", text: result.text, outcome: result.outcome, ...(version !== undefined && { version }), detail: detailOf(result, titles, types),
+        role: "assistant", text: result.text, outcome: result.outcome, ...(version !== undefined && { version }), detail: detailOf(result, titles, types, coverage),
       });
 
       let stored: Row[];

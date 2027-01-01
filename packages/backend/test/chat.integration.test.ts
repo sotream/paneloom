@@ -70,6 +70,38 @@ describe("an answer fixed by the repair", () => {
   });
 });
 
+describe("what each answer of a question covers (answer-coverage)", () => {
+  const ask = async (filters: unknown[][], table = "leads") => {
+    const id = await empty();
+    svc.script([json({ clarification: { question: "Which leads?", options: ["Only won", "Only not won", "All"], rows: { table, filters } } })]);
+    const r = await chat(id, { message: "How many leads?", baseVersion: 1 });
+    expect([r.status, r.body.outcome]).toEqual([200, "clarify"]);
+    expect((await thread(id)).messages.at(-1).detail).toEqual(r.body.assistant.detail);
+    expect(JSON.stringify(r.body)).not.toContain('"filters"');
+    return { id, detail: r.body.assistant.detail };
+  };
+  const won = (op: string) => [{ field: "stage", op, value: "won" }];
+  it("is counted in the source, stored and returned; nothing of it goes to the model with the next message", async () => {
+    // 30 leads, one every 9 days from 24 January; won are 8 of them, from the 2nd to the 30th
+    const { id, detail } = await ask([won("eq"), won("neq"), []]);
+    expect(detail.options).toEqual(["Only won", "Only not won", "All"]);
+    expect(detail.coverage).toEqual([
+      { rows: 8, total: 30, from: "2026-02-02", until: "2026-10-12" },
+      { rows: 22, total: 30, from: "2026-01-24", until: "2026-10-03" },
+      { rows: 30, total: 30, mixed: true },
+    ]);
+    svc.script([json({ outcome: "message", text: "Fine." })]);
+    await chat(id, { message: "Only won", baseVersion: 1 });
+    expect(JSON.stringify(svc.fake.requests.at(-1))).not.toContain("coverage");
+  });
+  it("is left out, with no repair, for a column or a table that is not there and for equal lists", async () => {
+    const before = modelCalls();
+    for (const d of [await ask([[{ field: "vat", op: "eq", value: true }], [], []]), await ask([[], [], []]), await ask([won("eq"), [], []], "nope")])
+      expect(d.detail).toEqual({ options: ["Only won", "Only not won", "All"] });
+    expect(modelCalls()).toBe(before + 3);
+  });
+});
+
 describe("a repaired question and removal proposal", () => {
   it("keep their detail and add repaired: true", async () => {
     const id = await full();
@@ -270,7 +302,7 @@ describe("roles, audit and the cap", () => {
     svc.script([json({ outcome: "message", text: "CANARY-ANSWER" })]);
     await chat(id, { message: "CANARY-QUESTION", baseVersion: 1, widgetId: dash.widgets[0].id });
     const rows = await withClient(async (c) => (await c.query("SELECT status, text, widget_id, model, prompt_ids, actor_kind FROM audit WHERE kind = 'chat' AND dashboard_id = $1", [id])).rows);
-    expect(rows).toEqual([{ status: "ok", text: "CANARY-QUESTION", widget_id: dash.widgets[0].id, model: "m", prompt_ids: ["chat@219"], actor_kind: "static" }]);
+    expect(rows).toEqual([{ status: "ok", text: "CANARY-QUESTION", widget_id: dash.widgets[0].id, model: "m", prompt_ids: ["chat@223"], actor_kind: "static" }]);
     expect(JSON.stringify(rows)).not.toContain("CANARY-ANSWER");
     expect((await svc.api("GET", "/api/v1/runs?kind=chat")).body.runs.length).toBeGreaterThan(0);
     // a failed turn is audited too
