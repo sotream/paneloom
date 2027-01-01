@@ -22,6 +22,8 @@ Prompt-to-dashboard for your own data. Connect PostgreSQL, MySQL or MariaDB, or 
 
 The screenshot is the whole page of the built app: the top bar, the chat panel and the dashboard. The data is the helpdesk seed of the eval suite ([`docs/model.md`](docs/model.md)) read through a read-only role; the widgets were placed through the API and the two chat turns were written into the throwaway database by hand, so no model was involved.
 
+The components of the design system, in light and dark: [Storybook](https://sotream.github.io/paneloom/), built from `main`.
+
 ## Run it
 
 You need Docker, `openssl` and a model that [Ollama](https://ollama.com) can serve.

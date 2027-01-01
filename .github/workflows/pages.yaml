@@ -1,0 +1,57 @@
+# Publishes the Storybook of the design system to GitHub Pages: https://sotream.github.io/paneloom/
+# Policy of ci.yaml: no third-party actions. The build runs in the same digest-pinned Node image and the repository is
+# fetched with plain git. The only `uses:` are GitHub's own upload-pages-artifact and deploy-pages, pinned by commit sha.
+# Only the deploy job has `pages: write` and `id-token: write`; no secrets.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  # A deployment that has started must finish.
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: node:26-trixie@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac
+    steps:
+      - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+      - run: npm install --global pnpm@12.15.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @paneloom/storybook build-storybook
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: packages/storybook/storybook-static
+
+  deploy:
+    needs: build
+    # only main is published, also for a manual run
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
