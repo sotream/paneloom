@@ -1,5 +1,5 @@
 import type { Widget } from "@paneloom/catalog";
-import { periodFilterIndex } from "@paneloom/catalog/describe-query";
+import { periodFilterIndexes } from "@paneloom/catalog/describe-query";
 import type { RunResult } from "../types.js";
 
 /**
@@ -11,7 +11,7 @@ export function withAppliedPeriod(widget: Widget, result: RunResult | undefined)
   const period = result?.dashboardFilters?.applied.find((a) => a.period)?.period;
   if (!period) return widget;
   const replaced = { field: period.field, op: "between" as const, value: [period.from, period.to] as [string, string] };
-  const i = periodFilterIndex(widget.query, true);
-  const filters = i >= 0 ? widget.query.filters.map((f, k) => (k === i ? replaced : f)) : [...widget.query.filters, replaced];
+  const at = periodFilterIndexes(widget.query, true);
+  const filters = at.length > 0 ? widget.query.filters.flatMap((f, k) => (k === at[0] ? [replaced] : at.includes(k) ? [] : [f])) : [...widget.query.filters, replaced];
   return { ...widget, query: { ...widget.query, filters } } as Widget;
 }
