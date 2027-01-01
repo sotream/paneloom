@@ -1,4 +1,5 @@
-import { humanColumn, humanField, periodOf, periodRange, queryDetails, readableNaming, type QueryDetails } from "./describe-query.js";
+import { formatRange } from "./date-format.js";
+import { humanColumn, humanField, periodOf, queryDetails, readableNaming, type QueryDetails } from "./describe-query.js";
 import type { Widget } from "./schema.js";
 
 /** A widget with a `confidence` strictly below this is low confidence. */
@@ -131,7 +132,7 @@ export function choiceRows(w: Choosable, options: { period?: boolean } = {}): Ch
   }
   // the period of the query is a fact, not a choice anyone made: a derived row the Query tab shows, and "Change period" leads to
   const period = options.period ? periodOf(w.query) : null;
-  if (period) rows.push({ kind: "period", field: "period", text: `Period: ${periodRange(period.from, period.to)}, by ${humanField(period.field)}`, who: "ai" });
+  if (period) rows.push({ kind: "period", field: "period", text: `Period: ${formatRange(period.from, period.to)}, by ${humanField(period.field)}`, who: "ai" });
   if (pinned.has(TITLE_PATH(w))) {
     const title = propsOf(w)[w.component === "Filter" ? "label" : "title"];
     if (typeof title === "string" && title !== "") rows.push({ kind: "pinned", field: "title", text: `Title: ${title}`, who: "you" });

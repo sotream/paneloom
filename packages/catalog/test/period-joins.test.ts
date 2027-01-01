@@ -48,8 +48,8 @@ describe("a period written as bounds", () => {
   });
 
   it("an exclusive end at a midnight ends the day before, later in a day it does not", () => {
-    expect(read([at("lt", "2026-03-01T00:00:00Z")])?.to).toBe("2026-02-28");
-    expect(read([at("lt", "2026-03-01T14:30:00Z")])?.to).toBe("2026-03-01T14:30:00Z");
+    expect(read([at("gte", "2026-02-01"), at("lt", "2026-03-01T00:00:00Z")])?.to).toBe("2026-02-28");
+    expect(read([at("gte", "2026-02-01"), at("lt", "2026-03-01T14:30:00Z")])?.to).toBe("2026-03-01T14:30:00Z");
   });
 
   it("is read in the details and the empty title, not as filters", () => {
@@ -60,11 +60,13 @@ describe("a period written as bounds", () => {
     expect(queryDetails(query)).toMatchObject({ period: null, filters: ["placed_at is at least 2026-02-01", "placed_at is less than 2026-03-01"] });
   });
 
-  it("one bound is a period with one end", () => {
-    const query = Q({ filters: [at("gte", "2026-02-01")] });
-    expect(readableQueryDetails({ component: "DataTable", props: {}, query } as never).period).toBe("From 1 Feb 2026");
-    expect(emptyTitle(query)).toBe("No orders from 1 Feb 2026");
-    expect(emptyTitle(Q({ filters: [at("lte", "2026-02-28")] }))).toBe("No orders until 28 Feb 2026");
+  it("a lone bound is not a period, nor are two of one side: they stay filters", () => {
+    for (const filters of [[at("gte", "2026-02-01")], [at("lt", "2026-03-01")], [at("gte", "2026-02-01"), at("gt", "2026-01-01")]]) {
+      const query = Q({ filters });
+      expect(periodFilterIndexes(query)).toEqual([]);
+      expect(periodOf(query)).toBeNull();
+      expect(readableQueryDetails({ component: "DataTable", props: {}, query } as never).filters).toHaveLength(filters.length);
+    }
   });
 
   it("a number bound is no period, and another column's bound is not part of it", () => {

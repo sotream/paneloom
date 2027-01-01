@@ -136,7 +136,7 @@ describe("Choices in the Query tab", () => {
     w.pinned = ["/query/orderBy", "/props/categoryOrder"];
     const { user } = setup({ dashboard: d, answer: (a) => a.on("GET", choicesPath("leads-by-stage"), { body: { pinned: [{ path: "/query/orderBy", by: { you: true, label: "Ada" } }] } }) });
     const panel = await open(user, "Leads by stage");
-    await waitFor(() => expect(rows(panel)).toEqual([["Period: From 1 Jan 2026, by Created at", "AI"], ["Sort: Natural order", "You"]]));
+    await waitFor(() => expect(rows(panel)).toEqual([["Sort: Natural order", "You"]]));
     await user.click(within(panel).getByRole("button", { name: "Change: Sort: Natural order" }));
     expect(document.activeElement).toBe(within(screen.getByRole("complementary", { name: "Leads by stage" })).getByLabelText("Sort by"));
   });

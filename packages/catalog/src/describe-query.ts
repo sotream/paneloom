@@ -38,8 +38,7 @@ export type Naming = {
   /** `bucket`: the query's time bucket, if any (only `sum_last` reads it). */
   measure: (m: QuerySpec["measures"][number], bucket?: string) => string;
   dim: (d: QuerySpec["dimensions"][number]) => string;
-  /** One end is undefined only for a naming with `bounds`. */
-  period: (field: string, from: string | undefined, to: string | undefined) => string;
+  period: (field: string, from: string, to: string) => string;
   /** Also read a period written as bounds (see `periodFilterIndexes`); the keyed lines list those as conditions, as stored. */
   bounds?: boolean;
   /** A value of a condition as the lines write it: as stored, or in words (a date). */
@@ -81,7 +80,7 @@ export const readableNaming = (query: QuerySpec, sort: Naming["sort"], label?: (
     measure: (m, bucket) => (m.agg === "sum_last" ? `Sum per day, ${lastDay(bucket)}` : measure(m)),
     dim: (d) => (d.bucket !== undefined ? `${humanField(d.bucket)} of ${field(d)}` : field(d)),
     // the range alone: the column is its own row (`dateColumn`)
-    period: (_f, a, b) => periodRange(a, b),
+    period: (_f, a, b) => formatRange(a, b),
     bounds: true,
     value: readableValue,
     sort,
@@ -193,13 +192,17 @@ const isDateBound = (query: QuerySpec, f: Condition, bucketed: ReadonlySet<strin
 
 /**
  * The positions in `query.filters` of the conditions that are the query's period, or none. The period's column is that of the first `between` that
- * `isPeriodFilter` accepts, else of the first date bound (a bucketed column first); every `between` and bound on that column is part of it. With `baseOnly` a
- * condition that names a joined table is never the period: a dashboard filter replaces the period of the base table's column and must not touch a joined one.
+ * `isPeriodFilter` accepts, else of the first date bound whose column has both a lower and an upper one (a bucketed column first); every `between` and bound on
+ * that column is part of it. A lone bound is a plain filter. With `baseOnly` a condition that names a joined table is never the period: a dashboard filter
+ * replaces the period of the base table's column and must not touch a joined one.
  */
 export function periodFilterIndexes(query: QuerySpec, baseOnly = false): number[] {
   const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => fieldKey(query, d)));
   const usable = query.filters.filter((f) => !baseOnly || tableKey(query, f) === "");
-  const bounds = usable.filter((f) => isDateBound(query, f, bucketed));
+  const dateBounds = usable.filter((f) => isDateBound(query, f, bucketed));
+  const ends = (lower: boolean) => new Set(dateBounds.filter((f) => f.op.startsWith("g") === lower).map((f) => fieldKey(query, f)));
+  const [lower, upper] = [ends(true), ends(false)];
+  const bounds = dateBounds.filter((f) => lower.has(fieldKey(query, f)) && upper.has(fieldKey(query, f)));
   const first = usable.find((f) => isPeriodFilter(query, f, bucketed)) ?? bounds.find((f) => bucketed.has(fieldKey(query, f))) ?? bounds[0];
   if (!first) return [];
   const key = fieldKey(query, first);
@@ -220,21 +223,16 @@ function endsOf(f: Condition): { from?: string; to?: string } {
   return { to: dayOnly || /^.{10}[T ]00:00(:00(\.0+)?)?(Z|\+00(:?00)?)?$/.test(v) ? shiftDay(v, -1) : v };
 }
 
-/** The period of a query (see `periodFilterIndexes`): the narrowest ends of its conditions, one of them absent when it has no bound there; or null. */
-export function periodOf(query: QuerySpec): { field: string; table?: string; from?: string; to?: string } | null {
+/** The period of a query (see `periodFilterIndexes`): the narrowest ends of its conditions, or null. */
+export function periodOf(query: QuerySpec): { field: string; table?: string; from: string; to: string } | null {
   const found = periodFilterIndexes(query).map((i) => query.filters[i]!);
   if (found.length === 0) return null;
   const ends = found.map(endsOf);
-  const from = ends.flatMap((e) => e.from ?? []).sort().at(-1);
-  const to = ends.flatMap((e) => e.to ?? []).sort()[0];
+  // a period has a `between` or a bound of each side, so both ends exist
+  const from = ends.flatMap((e) => e.from ?? []).sort().at(-1)!;
+  const to = ends.flatMap((e) => e.to ?? []).sort()[0]!;
   const table = tableKey(query, found[0]!);
-  return { field: found[0]!.field, ...(table === "" ? {} : { table }), ...(from !== undefined && { from }), ...(to !== undefined && { to }) };
-}
-
-/** A period as a person reads it: a range, or "From 1 Feb 2026" / "Until 28 Feb 2026" for one with a single end. */
-export function periodRange(from: string | undefined, to: string | undefined): string {
-  if (from !== undefined && to !== undefined) return formatRange(from, to);
-  return from !== undefined ? `From ${formatDay(from, { year: "always" })}` : `Until ${formatDay(to!, { year: "always" })}`;
+  return { field: found[0]!.field, ...(table === "" ? {} : { table }), from, to };
 }
 
 const ymd = ymdOf;
@@ -264,14 +262,10 @@ export const shortDateRange = formatRangeInSentence;
 const dayNumber = (x: { y: number; m: number; d: number }) => x.y * 10000 + x.m * 100 + x.d;
 
 /** Whether a query's period lies wholly before or after the table's dates (`min`, `max`: ISO dates or date-times); false when either is not a date. */
-export function periodOutsideData(period: { from?: string; to?: string }, min: string, max: string): boolean {
-  const [lo, hi] = [ymd(min), ymd(max)];
-  if (!lo || !hi) return false;
-  const a = period.from === undefined ? undefined : ymd(period.from);
-  const b = period.to === undefined ? undefined : ymd(period.to);
-  // a missing end is open; an end that is not a date says nothing
-  if ((period.from !== undefined && !a) || (period.to !== undefined && !b)) return false;
-  return (!!b && dayNumber(b) < dayNumber(lo)) || (!!a && dayNumber(a) > dayNumber(hi));
+export function periodOutsideData(period: { from: string; to: string }, min: string, max: string): boolean {
+  const [a, b, lo, hi] = [ymd(period.from), ymd(period.to), ymd(min), ymd(max)];
+  if (!a || !b || !lo || !hi) return false;
+  return dayNumber(b) < dayNumber(lo) || dayNumber(a) > dayNumber(hi);
 }
 
 /** The span of a table's dates at day granularity: "3 Jan – 25 Mar 2026" (the year once when both dates share it), "28 Dec 2025 – 25 Mar 2026"; undefined when either is not a date. */
@@ -325,7 +319,7 @@ export function emptyTitle(query: QuerySpec): string {
   const periodAt = new Set(periodFilterIndexes(query));
   const others = query.filters.filter((_, i) => !periodAt.has(i)).map((f) => conditionLine(query, f, (r) => sentenceField(query, r), readableValue));
   let title = `No ${tableNoun(query.table)}`;
-  if (period) title += ` ${period.from !== undefined && period.to !== undefined ? shortDateRange(period.from, period.to) : periodRange(period.from, period.to).replace(/^./, (c) => c.toLowerCase())}`;
+  if (period) title += ` ${shortDateRange(period.from, period.to)}`;
   others.slice(0, 2).forEach((c, i) => (title += `${i === 0 ? " where " : " and "}${c}`));
   if (others.length > 2) title += " and more";
   return title;
