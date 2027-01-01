@@ -598,6 +598,22 @@ describe("one conversation builds and edits", () => {
     await waitFor(() => expect(within(panel()).queryByRole("button", { name: "city" })).toBeNull());
   });
 
+  it("answers that cover different rows say what they cover; a pick posts the answer alone", async () => {
+    const api = setup();
+    const coverage = [{ rows: 2096, total: 3044, from: "2026-01-01", until: "2026-08-31" }, { rows: 3044, total: 3044, mixed: true }];
+    api.on("POST", chat, (call) => {
+      const m = (call.body as { message: string }).message;
+      if (m === "Total sales")
+        return { body: { status: "ok", outcome: "clarify", version: 1, user: userMsg("u1", m), assistant: { id: "a1", role: "assistant", text: "Which basis?", at, outcome: "clarify", detail: { options: ["Only amounts without VAT", "Add them as stored"], coverage } }, trace } };
+      return { body: { ...changesAnswer(2), user: userMsg("u2", m), assistant: { ...changesAnswer(2).assistant, id: "a2" } } };
+    });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Total sales");
+    expect(await within(panel()).findByRole("button", { name: "Add them as stored All 3,044 rows, mixed" })).toBeTruthy();
+    await user.click(within(panel()).getByRole("button", { name: "Only amounts without VAT 2,096 of 3,044 rows, Jan–Aug" }));
+    expect((await api.waitForCalls("POST", chat, 2))[1]?.body).toEqual({ message: "Only amounts without VAT", baseVersion: 1 });
+  });
+
   it("a text answer is just text", async () => {
     const api = setup();
     api.on("POST", chat, { body: { status: "ok", outcome: "message", version: 1, user: userMsg("u1", "Send an email"), assistant: { id: "a1", role: "assistant", text: "I cannot send email.", at, outcome: "message" }, trace } });

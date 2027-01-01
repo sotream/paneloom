@@ -259,6 +259,8 @@ export interface Selection {
   total: number;
 }
 
+/** The rows of an answer and of its table; the first and last day (YYYY-MM-DD) when they are not the table's; `mixed`: an answer with no filter. */
+export type AnswerCoverage = { rows: number; total: number; mixed?: true; from?: string; until?: string };
 export type ChatOutcome = "changes" | "clarify" | "message" | "propose_remove" | "propose_merge" | "merged" | "propose_rows" | "rows_decided";
 
 /** One group of spellings of a finding (`value-merge-chat`): what a merge of it would make. */
@@ -386,6 +388,10 @@ export interface ChatMessageView {
     room?: number;
     restored?: { widgetId: string; paths: string[] }[];
     options?: string[];
+    /** `clarify` whose options keep different rows: what each covers, in the order of the options, counted by the server. */
+    coverage?: AnswerCoverage[];
+    /** The dates of the table cross a calendar year: a month of `coverage` is shown with its year. */
+    coverageYears?: true;
     widgets?: { id: string; title: string; type?: string }[];
     /** The tables the model looked at on a large source (`table-selection`). */
     selection?: Selection;
