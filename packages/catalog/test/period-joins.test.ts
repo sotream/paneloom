@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { periodFilterIndex, periodOf, queryDetails, type QuerySpec } from "../src/index.js";
+import { emptyTitle, periodFilterIndexes, periodOf, queryDetails, readableQueryDetails, type QuerySpec } from "../src/index.js";
 
 const Q = (o: object) => ({ source: "x", table: "orders", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [], orderBy: [], limit: 10, ...o }) as unknown as QuerySpec;
 const between = (field: string, table?: string) => ({ field, ...(table && { table }), op: "between" as const, value: ["2026-01-01", "2026-02-01"] });
@@ -27,11 +27,48 @@ describe("the period of a query with joins", () => {
   });
 });
 
-describe("periodFilterIndex with baseOnly", () => {
+describe("periodFilterIndexes with baseOnly", () => {
   it("never returns a condition that names a joined table, and still finds the base one", () => {
     const q = Q({ joins: [{ table: "customers" }], dimensions: [{ field: "born", table: "customers", bucket: "month", alias: "m" }], filters: [between("born", "customers"), between("placed_at")] });
-    expect(periodFilterIndex(q)).toBe(0);
-    expect(periodFilterIndex(q, true)).toBe(1);
-    expect(periodFilterIndex(Q({ joins: [{ table: "customers" }], filters: [between("born", "customers")] }), true)).toBe(-1);
+    expect(periodFilterIndexes(q)).toEqual([0]);
+    expect(periodFilterIndexes(q, true)).toEqual([1]);
+    expect(periodFilterIndexes(Q({ joins: [{ table: "customers" }], filters: [between("born", "customers")] }), true)).toEqual([]);
+  });
+});
+
+describe("a period written as bounds", () => {
+  const at = (op: string, value: string, field = "placed_at") => ({ field, op, value });
+  const read = (filters: object[]) => periodOf(Q({ filters }));
+
+  it("two bounds are one period; `lt` and `gt` leave their day out", () => {
+    const filters = [at("gte", "2026-02-01"), at("lt", "2026-03-01")];
+    expect(periodFilterIndexes(Q({ filters }))).toEqual([0, 1]);
+    expect(read(filters)).toEqual({ field: "placed_at", from: "2026-02-01", to: "2026-02-28" });
+    expect(read([at("gt", "2026-01-31"), at("lte", "2026-02-28")])).toEqual({ field: "placed_at", from: "2026-02-01", to: "2026-02-28" });
+  });
+
+  it("an exclusive end at a midnight ends the day before, later in a day it does not", () => {
+    expect(read([at("lt", "2026-03-01T00:00:00Z")])?.to).toBe("2026-02-28");
+    expect(read([at("lt", "2026-03-01T14:30:00Z")])?.to).toBe("2026-03-01T14:30:00Z");
+  });
+
+  it("is read in the details and the empty title, not as filters", () => {
+    const query = Q({ filters: [at("gte", "2026-02-01"), at("lt", "2026-03-01")] });
+    expect(readableQueryDetails({ component: "DataTable", props: {}, query } as never)).toMatchObject({ period: "1 – 28 Feb 2026", dateColumn: "Placed at", filters: [] });
+    expect(emptyTitle(query)).toBe("No orders from 1 to 28 Feb 2026");
+    // the keyed lines keep the conditions as stored
+    expect(queryDetails(query)).toMatchObject({ period: null, filters: ["placed_at is at least 2026-02-01", "placed_at is less than 2026-03-01"] });
+  });
+
+  it("one bound is a period with one end", () => {
+    const query = Q({ filters: [at("gte", "2026-02-01")] });
+    expect(readableQueryDetails({ component: "DataTable", props: {}, query } as never).period).toBe("From 1 Feb 2026");
+    expect(emptyTitle(query)).toBe("No orders from 1 Feb 2026");
+    expect(emptyTitle(Q({ filters: [at("lte", "2026-02-28")] }))).toBe("No orders until 28 Feb 2026");
+  });
+
+  it("a number bound is no period, and another column's bound is not part of it", () => {
+    expect(read([{ field: "total", op: "gte", value: 0 }])).toBeNull();
+    expect(periodFilterIndexes(Q({ filters: [at("lt", "2027-01-01", "due_at"), between("placed_at")] }))).toEqual([1]);
   });
 });

@@ -153,6 +153,13 @@ describe("a date range replaces the widget's period", () => {
     expect(r.dateRange).toBeUndefined();
     expect(applyFilters(withPeriod(), range(undefined, "2026-03-22"), sc, []).query.filters).toEqual([{ field: "created_at", op: "lte", value: "2026-03-22" }]);
   });
+  it("a period written as two bounds, or one, leaves the query as a whole", () => {
+    for (const bounds of [[{ field: "created_at", op: "gte", value: "2025-10-01" }, { field: "created_at", op: "lt", value: "2026-01-01" }], [{ field: "created_at", op: "lte", value: "2025-12-31" }]]) {
+      const r = applyFilters(kpi("leads", bounds), range("2026-03-02", "2026-03-22"), sc, []);
+      expect(r.query.filters).toEqual([{ field: "created_at", op: "between", value: ["2026-03-02", "2026-03-22"] }]);
+      expect(r.result!.applied[0]).toMatchObject({ period: { from: "2026-03-02", to: "2026-03-22" } });
+    }
+  });
   it("no period but the Filter's column in the table: the range is added on it, as before, with no period reported", () => {
     const r = applyFilters(kpi("leads", [{ field: "stage", op: "eq", value: "won" }]), range("2026-03-02", "2026-03-22"), sc, []);
     expect(r.query.filters).toEqual([{ field: "stage", op: "eq", value: "won" }, { field: "created_at", op: "between", value: ["2026-03-02", "2026-03-22"] }]);

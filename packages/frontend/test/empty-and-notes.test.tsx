@@ -82,8 +82,9 @@ describe("the empty state", () => {
   });
 
   it("without data bounds there is no subline; without a period there is no action", async () => {
-    setup({ answer: (a) => a.on("POST", run("leads-by-stage"), emptyRun("leads-by-stage")) });
-    const s = section("Leads by stage");
+    // "Recent leads" has no filter on a date
+    setup({ answer: (a) => a.on("POST", run("recent-leads"), emptyRun("recent-leads")) });
+    const s = section("Recent leads");
     expect(await within(s).findByText(/^No leads/)).toBeTruthy();
     expect(within(s).queryByText(/^Data covers/)).toBeNull();
     expect(within(s).queryByRole("button", { name: "Change period" })).toBeNull();

@@ -85,14 +85,16 @@ describe("readableQueryDetails", () => {
     expect(readableQueryDetails(w(query))).toMatchObject({ period: "1 Jan – 30 Nov 2026", dateColumn: "Created at", grouping: "Month of Created at", filters: [] });
   });
   it("dates in a Filters line, no period", () => {
-    const day = q({ filters: [{ field: "created_at", op: "gte", value: "2026-02-01" }] });
-    expect(readableQueryDetails(w(day))).toMatchObject({ period: null, dateColumn: null, filters: ["Created at is at least 1 Feb 2026"] });
-    const ts = q({ filters: [{ field: "created_at", op: "gte", value: "2026-02-01T14:30:00Z" }] });
-    expect(readableQueryDetails(w(ts)).filters).toEqual(["Created at is at least 1 Feb 2026, 14:30"]);
+    // a condition on a joined table's day is not a period
+    const joinedDay = { field: "created_at", table: "customers", op: "gte", value: "2026-02-01" };
+    const day = q({ joins: [{ table: "customers" }], filters: [joinedDay] });
+    expect(readableQueryDetails(w(day))).toMatchObject({ period: null, dateColumn: null, filters: ["Created at (Customers) is at least 1 Feb 2026"] });
+    const ts = q({ joins: [{ table: "customers" }], filters: [{ ...joinedDay, value: "2026-02-01T14:30:00Z" }] });
+    expect(readableQueryDetails(w(ts)).filters).toEqual(["Created at (Customers) is at least 1 Feb 2026, 14:30"]);
     const between = q({ filters: [{ field: "closed_at", op: "between", value: ["2026-01-01", "2026-11-30"] }], joins: [{ table: "customers" }] });
     expect(readableQueryDetails(w({ ...between, filters: [{ field: "closed_at", table: "customers", op: "between", value: ["2026-01-01", "2026-11-30"] }] })).filters).toEqual(["Closed at (Customers) between 1 Jan 2026 and 30 Nov 2026"]);
     // the keyed text stays ISO
-    expect(queryDetails(day).filters).toEqual(["created_at is at least 2026-02-01"]);
+    expect(queryDetails(day).filters).toEqual(["customers.created_at is at least 2026-02-01"]);
   });
   it("the keyed details are unchanged and the input is not touched", () => {
     const query = q({ measures: [{ agg: "count", alias: "row_count" }], dimensions: [{ field: "created_at", bucket: "month", alias: "month" }] });
