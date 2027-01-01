@@ -24,10 +24,12 @@ export function leftOutNotes(widget: Widget, result: RunResult): string[] {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}/;
-/** Short dates of a fact, with the year when they are of two years. */
-function shortDates({ from, until }: { from?: string | undefined; until?: string | undefined }) {
-  const years = new Set([from, until].filter((d) => d !== undefined).map((d) => d.slice(0, 4)));
-  const date = (d: string | undefined) => (d === undefined ? undefined : shortDate(d, years.size > 1));
+/** A year after the current one is never left out: "3 Mar" would read as the next one. */
+const later = (d: string) => Number(d.slice(0, 4)) > new Date().getFullYear();
+/** Short dates of a fact, with the year when they, or the dates `seen` beside them, are of two years. */
+function shortDates({ from, until }: { from?: string | undefined; until?: string | undefined }, seen: readonly (string | undefined)[] = []) {
+  const years = new Set([from, until, ...seen].filter((d) => d !== undefined).map((d) => d.slice(0, 4)));
+  const date = (d: string | undefined) => (d === undefined ? undefined : shortDate(d, years.size > 1 || later(d)));
   return { from: date(from), until: date(until) };
 }
 
@@ -43,13 +45,13 @@ export function notCountedNotes(widget: Widget, result: RunResult): string[] {
   const conditions = (widget.unasked ?? []).flatMap((i) => q.filters[i] ?? []).filter((f) => !cleaning.includes(f) && !replaced(f));
   const partial = partialBucketsNote(widget, result) === undefined ? undefined : result.partialBuckets;
   const own = (d: string | undefined, said: string | undefined) => (d === said ? undefined : d);
-  const dates = shortDates({ from: own(n.from, partial?.first ? partial.from : undefined), until: own(n.until, partial?.last ? partial.until : undefined) });
+  const dates = shortDates({ from: own(n.from, partial?.first ? partial.from : undefined), until: own(n.until, partial?.last ? partial.until : undefined) }, [n.from, n.until, result.partialBuckets?.from, result.partialBuckets?.until]);
   return [notCountedNote(n.rows, n.total, dates, conditions.map((f) => conditionText(q, f)))];
 }
 
 /** "1,100 of 1,500 rows have no Amount, $", one per field that has missing values. */
 export function missingNotes(widget: Widget, result: RunResult): string[] {
-  return (result.missing ?? []).filter((m) => m.missing > 0).slice(0, MAX_FIELDS).map((m) => missingNote(m.missing, m.total, labelOf(widget, m.field), m.days?.map((d) => shortDate(d))));
+  return (result.missing ?? []).filter((m) => m.missing > 0).slice(0, MAX_FIELDS).map((m) => missingNote(m.missing, m.total, labelOf(widget, m.field), m.days?.map((d) => shortDate(d, later(d)))));
 }
 
 /** "The first and last months may be partial" for a line chart; nothing for another widget or when no edge is cut. */

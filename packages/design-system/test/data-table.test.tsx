@@ -389,10 +389,11 @@ describe("DataTable", () => {
       vi.stubGlobal(
         "ResizeObserver",
         class {
-          constructor(cb: Callback) {
-            callbacks.push(cb);
+          constructor(private cb: Callback) {}
+          // the table's container only: the note under it watches its own text
+          observe(el: Element) {
+            if (!el.classList.contains("pl-note__summary")) callbacks.push(this.cb);
           }
-          observe() {}
           disconnect() {
             spy();
           }

@@ -140,11 +140,6 @@ function NotesButton({ label, notes, anchorRef }: { label: string; notes: readon
       ref={anchorRef}
       // a press in here is the notes' own, not a press on the widget
       onClick={(e) => e.stopPropagation()}
-      // a press on the text of the popover must not take the focus from the button (that would close it)
-      onMouseDown={(e) => {
-        const t = e.target as Element;
-        if (!button.current?.contains(t) && !t.classList.contains("pl-popover")) e.preventDefault();
-      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
       }}
@@ -158,7 +153,7 @@ function NotesButton({ label, notes, anchorRef }: { label: string; notes: readon
       <button ref={button} type="button" className="pl-kpi__button pl-t-label" aria-expanded={open} {...(open && { "aria-controls": id })} onClick={() => setOpen(!open)}>
         {label}
       </button>
-      <Popover open={open} anchor={button} label="Notes" id={id}>
+      <Popover open={open} anchor={button} label="Notes" id={id} focusable>
         {notes.map((n, i) => (
           <p key={i} className="pl-popover__note-line pl-t-label">
             <NoteText note={n} />

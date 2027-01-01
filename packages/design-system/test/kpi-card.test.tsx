@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Delta, KpiCard, Sparkline, ThresholdMeter, WidgetShell, computeDelta, computeMeter, sparklineGeometry } from "../src/index.js";
@@ -481,6 +481,10 @@ describe("the notes of a KPI card", () => {
     await user.click(button);
     await user.click(screen.getByText(notes[2]!));
     expect(screen.getByRole("group", { name: "Notes" })).toBeTruthy();
+    // its padding and gaps too: the panel takes the focus, and the press is not cancelled, so the text can be selected
+    await user.click(screen.getByRole("group", { name: "Notes" }));
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Notes" }));
+    expect(fireEvent.mouseDown(screen.getByText(notes[2]!))).toBe(true);
     expect(around).not.toHaveBeenCalled();
     await user.click(button);
     await closed();
