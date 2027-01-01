@@ -13,11 +13,12 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  *
  * Numbers: the shell has a 1 px border top and bottom, so the plot of a 6 × 4 chart with two notes is 194 px (not 196), the scroll area of the 12 × 5 table 282 px (owner's decision of 21 Dec).
  *
+ * Since kpi-notes-under-value (#1280) a KPI's notes are under the change with a popover; a note clamped to its lines is not "clipped".
  * Assumed:
  * - Sizes are named by height ("4 × 3" is a widget of 3 rows): the widths are 6 of 12 (or 3 of 12 for a KPI) so every row adds up to 12 with equal heights and keeps its stored sizes (layout-rules "Rows of a layout").
  * - The widget is `section.widget[data-widget-id]` (as the other canvas suites read it); its box is the box of that section.
  * - The "plot" of a LineChart is the largest `svg` in the widget; its height is the chart's height.
- * - The notes are found by their text ("... rows have no ...", "... of 0 or less", "... partial"); a KPI's line is the smallest element holding "Low confidence" and a note.
+ * - The notes are found by their text ("... rows have no ...", "... of 0 or less", "... partial"); a KPI's note is the smallest element holding its text.
  * - "Dragging taller" and "a filter" are read from sibling widgets of the same type and data at the taller size, and from the dashboard's Filter widget.
  * - The notes are two per widget by data: a partial last month and "3 of 40 rows have no MRR, $" (LineChart); `avg` of a score with zeros and gaps,
  *   "<n> ... of 0 or less" then "<n> of 40 rows have no score" (BarChart, KpiCard); "no Amount" and "no MRR, $" (DataTable).
@@ -69,7 +70,6 @@ const BODY_LOW = 78;
 const block = (n: number) => (n === 0 ? 0 : 8 + 28 + 20 * (n - 1));
 const MISSING_SCORE = /rows have no score/;
 const NON_POS = /of 0 or less/;
-const HINT = "Low confidence. The model was unsure about this widget. Check the query before relying on it.";
 
 beforeAll(async () => {
   if (!existsSync(resolve(dist, "index.html"))) return console.warn("tester-widget-content-fit-ui: skipped, packages/frontend/dist is not built");
@@ -252,7 +252,7 @@ async function probe(page: Any, title: string): Promise<Probe> {
         scroller = { client: e.clientHeight, scrollH: e.scrollHeight, top: r.top, bottom: r.bottom };
       }
     }
-    const clipped = all.filter((e) => !srOnly(e) && ["hidden", "clip"].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => `${e.tagName.toLowerCase()}.${String((e as HTMLElement).className).slice(0, 40)} ${e.scrollHeight}>${e.clientHeight}`);
+    const clipped = all.filter((e) => !srOnly(e) && getComputedStyle(e).webkitLineClamp === "none" && ["hidden", "clip"].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => `${e.tagName.toLowerCase()}.${String((e as HTMLElement).className).slice(0, 40)} ${e.scrollHeight}>${e.clientHeight}`);
     return {
       box: { top: rr.top, bottom: rr.bottom, left: rr.left, right: rr.right, height: rr.height, width: rr.width },
       outside,
@@ -549,72 +549,59 @@ async function tabTo(page: Any, sel: string): Promise<boolean> {
   return false;
 }
 
-/** Marks the KPI's one line (the smallest element holding "Low confidence" or the note, and the notes) and returns its facts. */
+/** Marks the KPI's note (the smallest element holding its text) and returns it. */
 async function kpiLine(page: Any, title: string, withBadge: boolean) {
   const root = sec(page, title);
   await root.evaluate((r: Element, badge: boolean) => {
     document.querySelectorAll("[data-tfit-line]").forEach((e) => e.removeAttribute("data-tfit-line"));
-    const has = (e: Element) => (!badge || /Low confidence/.test(e.textContent ?? "")) && /rows have no|of 0 or less/.test(e.textContent ?? "");
-    const c = [...r.querySelectorAll("*")].filter((e) => !e.closest("svg") && !e.closest("[role=tooltip]") && e.getBoundingClientRect().width > 1 && has(e) && ![...e.children].some((k) => has(k) && k.getBoundingClientRect().width > 1));
-    c[0]?.setAttribute("data-tfit-line", "k");
+    const has = (e: Element) => (badge ? /Low confidence ·/ : /rows have no|of 0 or less/).test(e.textContent ?? "");
+    const c = [...r.querySelectorAll("*")].filter((e) => !e.closest("svg") && !e.closest("[role=tooltip]") && !e.closest("[popover]") && e.getBoundingClientRect().width > 1 && has(e) && ![...e.children].some((k) => has(k) && k.getBoundingClientRect().width > 1));
+    // the paragraph, not an inline part of it: the clamp is on the block
+    (c[0]?.closest("p") ?? c[0])?.setAttribute("data-tfit-line", "k");
   }, withBadge);
   const line = page.locator("[data-tfit-line=k]");
   await line.waitFor({ state: "attached", timeout: 10_000 });
   return line;
 }
 
-describe("a KPI's badge and notes are one line (kpi-card, data-notes)", () => {
+const REASON = "Low confidence · The model was unsure about this widget. Check the query before relying on it.";
+const popText = (page: Any): Promise<string[] | null> =>
+  page.evaluate(() => {
+    const el = [...document.querySelectorAll("[popover], [role=dialog]")].find((e) => e.getBoundingClientRect().width > 1 && getComputedStyle(e).visibility !== "hidden") as HTMLElement | undefined;
+    return el ? el.innerText.split("\n").map((l) => l.trim()).filter(Boolean) : null;
+  });
+
+describe("a KPI's notes are under the change (kpi-card, data-notes; kpi-notes-under-value)", () => {
   beforeEach((ctx) => {
     if (!ready) ctx.skip();
   });
 
   for (const mode of MODES) {
-    it(`${state(mode)}: the KPI in low_confidence is 160 px high, its badge and both notes are one line, in order, with no footer hint`, async () => {
+    it(`${state(mode)}: the KPI in low_confidence is 160 px high, shows the low-confidence note in at most two lines under the change, "+2 notes", and no footer hint`, async () => {
       const page = await at(mode);
       const p = await probe(page, T.kpiLow);
       expect(Math.round(p.box.height)).toBe(160);
-      const line = await kpiLine(page, T.kpiLow, true);
-      const f = await line.evaluate((e: HTMLElement) => {
-        const range = document.createRange();
-        range.selectNodeContents(e);
-        const rects = [...range.getClientRects()].filter((r) => r.width > 0);
-        const r = e.getBoundingClientRect();
-        return { text: e.innerText.replace(/\s+/g, " ").trim(), height: r.height, spread: Math.max(...rects.map((x) => x.top)) - Math.min(...rects.map((x) => x.top)) };
-      });
-      expect(f.text).toMatch(/^Low confidence · .*of 0 or less.* · .*rows have no score$/);
-      expect(f.height, "one line high").toBeLessThanOrEqual(24);
-      expect(f.spread, "one line box").toBeLessThan(6);
-      // no footer hint: the canvas's hint sentence is not drawn anywhere in the card before a tooltip is open
-      const hint = await sec(page, T.kpiLow).evaluate((r: Element) => [...r.querySelectorAll("*")].filter((e) => !e.closest("[role=tooltip]") && /Check the query before relying/.test(e.textContent ?? "") && e.getBoundingClientRect().height > 4 && e.getBoundingClientRect().width > 4 && (e as HTMLElement).checkVisibility?.() !== false).length);
-      expect(hint, "visible footer hint").toBe(0);
+      expect(p.outside).toEqual([]);
+      const note = await kpiLine(page, T.kpiLow, true);
+      const f = await note.evaluate((e: HTMLElement) => ({ text: (e.textContent ?? "").replace(/\s+/g, " ").trim(), height: e.getBoundingClientRect().height, tab: e.tabIndex }));
+      expect(f.text).toBe(REASON);
+      expect(Math.round(f.height), "at most two lines of 14 px").toBeLessThanOrEqual(28);
+      expect(f.tab, "the note is no tab stop").toBeLessThan(0);
+      expect(await sec(page, T.kpiLow).getByRole("button", { name: "+2 notes", exact: true }).count()).toBe(1);
     }, 90_000);
 
-    it(`${state(mode)}: the line is cut with an ellipsis (never wrapped), the card does not grow, the badge is whole before the notes`, async () => {
+    it(`${state(mode)}: the popover of "+2 notes" holds every note whole, in order (low confidence, 0 or less before missing for an average), and the card does not grow`, async () => {
       const page = await at(mode);
-      const line = await kpiLine(page, T.kpiLow, true);
-      const f = await line.evaluate((e: HTMLElement) => {
-        const cs = getComputedStyle(e);
-        // the badge is whole when its text sits inside the line's box
-        const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
-        let badgeRight = 0;
-        for (let n = w.nextNode(); n; n = w.nextNode()) {
-          const i = (n.textContent ?? "").indexOf("Low confidence");
-          if (i >= 0) {
-            const rg = document.createRange();
-            rg.setStart(n, i);
-            rg.setEnd(n, i + "Low confidence".length);
-            badgeRight = rg.getBoundingClientRect().right;
-            break;
-          }
-        }
-        return { height: e.getBoundingClientRect().height, ellipsis: cs.textOverflow === "ellipsis" || [...e.querySelectorAll("*")].some((c) => getComputedStyle(c).textOverflow === "ellipsis"), nowrap: cs.whiteSpace.startsWith("nowrap") || [...e.querySelectorAll("*")].some((c) => getComputedStyle(c).whiteSpace.startsWith("nowrap")), cut: e.scrollWidth > e.clientWidth + 1 || [...e.querySelectorAll("*")].some((c) => c.scrollWidth > c.clientWidth + 1), badgeRight, right: e.getBoundingClientRect().right };
-      });
-      expect(f.height, "one line high").toBeLessThanOrEqual(24);
-      expect(f.ellipsis, "text-overflow: ellipsis").toBe(true);
-      expect(f.nowrap, "no wrap").toBe(true);
-      expect(f.cut, "the full text is longer than the line").toBe(true);
-      expect(f.badgeRight).toBeLessThanOrEqual(f.right + 0.5);
+      await sec(page, T.kpiLow).getByRole("button", { name: "+2 notes", exact: true }).click();
+      await expect.poll(() => popText(page)).not.toBeNull();
+      const lines = (await popText(page))!;
+      expect(lines.length).toBe(3);
+      expect(lines[0]).toBe(REASON);
+      expect(lines[1]).toMatch(NON_POS);
+      expect(lines[2]).toMatch(MISSING_SCORE);
       expect(Math.round((await probe(page, T.kpiLow)).box.height)).toBe(160);
+      await page.keyboard.press("Escape");
+      await expect.poll(() => popText(page)).toBeNull();
     }, 90_000);
   }
 
@@ -622,37 +609,6 @@ describe("a KPI's badge and notes are one line (kpi-card, data-notes)", () => {
     const p = await probe(await at("880i"), T.kpiLow);
     expect(p.box.width).toBeGreaterThan(195);
     expect(p.box.width).toBeLessThan(220);
-  }, 60_000);
-
-  it("Tab reaches the line; its tooltip lists the hint, then each note, on its own line; aria-describedby points at it; Esc closes it and keeps the focus", async () => {
-    const page = await at("1040");
-    await kpiLine(page, T.kpiLow, true);
-    expect(await tabTo(page, "[data-tfit-line=k]"), "Tab reaches the line").toBe(true);
-    await waitTip(page, true);
-    const lines = await tipLines(page);
-    expect(lines.length).toBe(3);
-    expect(lines[0]).toBe(HINT);
-    expect(lines[1]).toMatch(NON_POS);
-    expect(lines[2]).toMatch(MISSING_SCORE);
-    const d = await page.evaluate(() => {
-      const a = document.activeElement as HTMLElement | null;
-      const holder = a?.closest("[aria-describedby]") ?? a?.querySelector("[aria-describedby]");
-      const id = holder?.getAttribute("aria-describedby") ?? "";
-      return { id, text: id ? (document.getElementById(id)?.textContent ?? "") : "" };
-    });
-    expect(d.id, "aria-describedby").not.toBe("");
-    expect(d.text).toContain("Check the query before relying on it.");
-    await page.keyboard.press("Escape");
-    await waitTip(page, false);
-    expect(await page.evaluate(() => document.querySelector("[data-tfit-line=k]")?.contains(document.activeElement) || document.activeElement?.contains(document.querySelector("[data-tfit-line=k]"))), "focus kept").toBe(true);
-  }, 90_000);
-
-  it("for assistive technology the card reads 'Low confidence' and both notes whole, with the tooltip closed", async () => {
-    const page = await at("880i");
-    const snap = ((await sec(page, T.kpiLow).ariaSnapshot()) as string).replace(/\s+/g, " ");
-    expect(snap).toContain("Low confidence");
-    expect(snap).toMatch(/\d+ \w[\w ]* have \w+ of 0 or less/);
-    expect(snap).toMatch(/\d+ of 40 rows have no score/);
   }, 60_000);
 
   it("one short note and no badge: a KPI line that is whole is plain text, with no tab stop and no tooltip", async () => {

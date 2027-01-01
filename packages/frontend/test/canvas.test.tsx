@@ -260,6 +260,17 @@ describe("progressive loading", () => {
     expect(alert.textContent).not.toContain("whatever");
   });
 
+  it("a widget stored 3 rows high and drawn 2 shows no error code", async () => {
+    const api = fakeApi();
+    api.on("POST", run("leads-total"), { status: 500, body: {} });
+    const kpi = D.widgets.find((x) => x.id === "leads-total")!;
+    const at = (id: string, col: number, h: number) => ({ ...kpi, id, layout: { col, row: 0, w: 6, h } });
+    // two heights in one row: both are drawn at the default, 2 rows
+    renderCanvas(api, { dashboard: withWidgets([{ ...at("other", 0, 2), props: { title: "Other" } } as typeof kpi, at("leads-total", 6, 3)]) });
+    const alert = await within(section("Leads")).findByRole("alert");
+    expect(alert.querySelector(".pl-state__code")).toBeNull();
+  });
+
   it("an error never shows raw text, only a code and a sentence", async () => {
     const api = fakeApi();
     answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeQuery, emptyTitle, periodFilterIndex, periodOf, queryDetails, type QuerySpec } from "../src/index.js";
+import { describeQuery, emptyTitle, periodFilterIndexes, periodOf, queryDetails, type QuerySpec } from "../src/index.js";
 
 const q = (over: Record<string, unknown>): QuerySpec =>
   ({ source: "crm", table: "orders", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10, ...over }) as QuerySpec;
@@ -54,7 +54,7 @@ describe("describeQuery with joins", () => {
     it("a bucket on the base and a between on a joined field are not one period (non-date bounds)", () => {
       const query = q({ joins, dimensions: [bucket()], filters: [{ field: "created_at", table: "customers", op: "between", value: [1, 9] }] });
       expect(queryDetails(query).period).toBeNull();
-      expect(periodFilterIndex(query)).toBe(-1);
+      expect(periodFilterIndexes(query)).toEqual([]);
     });
     it("same table is one period; the joined name shows in the line and in periodOf", () => {
       const query = q({ joins, dimensions: [bucket("customers")], filters: [{ field: "created_at", table: "customers", op: "between", value: [1, 9] }] });

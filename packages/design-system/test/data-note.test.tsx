@@ -85,6 +85,17 @@ describe("notesBlockHeight and noteRoom", () => {
   });
 });
 
+describe("DataNote cut", () => {
+  it("a summary that does not fit takes the focus and its tooltip has it whole", async () => {
+    const { userEvent } = await import("@testing-library/user-event");
+    const width = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(500);
+    render(<DataNote summary="948 of 3,044 rows are not counted" />);
+    await userEvent.setup().tab();
+    expect((await screen.findByRole("tooltip")).textContent).toBe("948 of 3,044 rows are not counted");
+    width.mockRestore();
+  });
+});
+
 describe("DataNote detail", () => {
   it("a collapsed line is focusable and its tooltip lists each note", async () => {
     const { userEvent } = await import("@testing-library/user-event");

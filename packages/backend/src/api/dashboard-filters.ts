@@ -1,4 +1,4 @@
-import { formatDay, periodFilterIndex, type Widget } from "@paneloom/catalog";
+import { formatDay, periodFilterIndexes, type Widget } from "@paneloom/catalog";
 import { isHiddenColumn, type Schema } from "@paneloom/data";
 import { ApiError, type Issue } from "./util.js";
 
@@ -131,15 +131,15 @@ export function applyFilters(widget: Widget, filters: readonly ParsedFilter[], s
     const targets = f.widget.props.targets;
     const field = f.widget.query.dimensions[0]?.field ?? "";
     // a date range replaces the widget's own period: it is applied on the widget's period column, and the period leaves the query
-    const pi = f.value.control === "date_range" ? periodFilterIndex({ ...widget.query, filters: kept }, true) : -1;
-    const periodFilter = pi >= 0 ? kept[pi] : undefined;
+    const at = f.value.control === "date_range" ? periodFilterIndexes({ ...widget.query, filters: kept }, true) : [];
+    const periodFilter = at.length > 0 ? kept[at[0]!] : undefined;
     const column = table?.columns.find((c) => c.name === (periodFilter ? periodFilter.field : field));
     if (targets && !targets.includes(widget.id)) { skip("not_a_target"); continue; }
     if (!table || !column) { skip("column_not_in_table"); continue; }
     if (isHiddenColumn(table.name, column.name, hidden)) { skip("column_hidden"); continue; }
     const b = bound(column.name, column.type, f.value);
     if (!b) { skip("type_mismatch", column.type === "timestamp" ? "date" : column.type); continue; }
-    if (periodFilter) kept = kept.filter((_, i) => i !== pi);
+    if (periodFilter) kept = kept.filter((_, i) => !at.includes(i));
     extra.push(b);
     const v = f.value;
     const range = v.control === "date_range" && v.from !== undefined && v.to !== undefined ? { field: column.name, from: v.from, to: v.to } : undefined;

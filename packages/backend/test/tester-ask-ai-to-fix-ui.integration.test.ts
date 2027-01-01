@@ -107,7 +107,7 @@ beforeAll(async () => {
     widget(src, "chg", "Amount sum", SUM("amount")),
     widget(src, "ok", "Orders", COUNT),
     widget(src, "to2", "Timeout two", COUNT, 3, 2),
-    widget(src, "to4", "Timeout three rows", COUNT, 3, 3),
+    widget(src, "to4", "Timeout three rows", COUNT, 12, 3),
     widget(src, "heavy", "Heavy card", COUNT, 3, 2),
     widget(src, "wide", "Wide amount", SUM("amount"), 4, 3),
   ]);

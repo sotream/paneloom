@@ -39,6 +39,8 @@ export type Naming = {
   measure: (m: QuerySpec["measures"][number], bucket?: string) => string;
   dim: (d: QuerySpec["dimensions"][number]) => string;
   period: (field: string, from: string, to: string) => string;
+  /** Also read a period written as bounds (see `periodFilterIndexes`); the keyed lines list those as conditions, as stored. */
+  bounds?: boolean;
   /** A value of a condition as the lines write it: as stored, or in words (a date). */
   value: (v: Scalar) => string;
   sort: (o: QuerySpec["orderBy"][number], isMeasure: boolean) => string;
@@ -79,6 +81,7 @@ export const readableNaming = (query: QuerySpec, sort: Naming["sort"], label?: (
     dim: (d) => (d.bucket !== undefined ? `${humanField(d.bucket)} of ${field(d)}` : field(d)),
     // the range alone: the column is its own row (`dateColumn`)
     period: (_f, a, b) => formatRange(a, b),
+    bounds: true,
     value: readableValue,
     sort,
     join: (j) => (j.as !== undefined && j.as !== j.table ? `${humanField(j.table)} (as ${humanField(j.as)})` : humanField(j.table)),
@@ -126,8 +129,14 @@ function parts(query: QuerySpec, n: Naming = keyNaming(query)) {
   const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => fieldKey(query, d)));
   const periods: string[] = [];
   const isPeriod = new Set<Condition>();
+  const main = n.bounds ? periodFilterIndexes(query).map((i) => query.filters[i]!) : [];
+  if (main.length > 0) {
+    const p = periodOf(query)!;
+    periods.push(n.period(n.field(p), p.from, p.to));
+    for (const f of main) isPeriod.add(f);
+  }
   for (const f of query.filters) {
-    if (f.op !== "between") continue;
+    if (f.op !== "between" || isPeriod.has(f)) continue;
     const [a, b] = f.value;
     if (isPeriodFilter(query, f, bucketed)) {
       periods.push(n.period(n.field(f), show(a!), show(b!)));
@@ -176,22 +185,54 @@ export function queryDetails(query: QuerySpec, naming?: Naming): QueryDetails {
 
 // ---- the empty state's wording
 
-/** The period of a query: its first filter that `isPeriodFilter` accepts, or null. */
-export function periodOf(query: QuerySpec): { field: string; table?: string; from: string; to: string } | null {
-  const i = periodFilterIndex(query);
-  const f = i < 0 ? undefined : query.filters[i];
-  if (!f || f.op !== "between") return null;
-  const table = tableKey(query, f);
-  return { field: f.field, ...(table === "" ? {} : { table }), from: show(f.value[0]!), to: show(f.value[1]!) };
-}
+const BOUND_OPS: ReadonlySet<string> = new Set(["gt", "gte", "lt", "lte"]);
+/** A `gt`, `gte`, `lt` or `lte` on a date, where a `between` would count: the base table, or a bucketed field. */
+const isDateBound = (query: QuerySpec, f: Condition, bucketed: ReadonlySet<string>): boolean =>
+  BOUND_OPS.has(f.op) && "value" in f && typeof f.value === "string" && DATE_ONLY.test(f.value) && (bucketed.has(fieldKey(query, f)) || tableKey(query, f) === "");
 
 /**
- * The position in `query.filters` of the filter that is the query's period (see `periodOf`), or -1. With `baseOnly` a condition that names a joined table is never
- * the period: a dashboard filter replaces the period of the base table's column and must not touch a joined one.
+ * The positions in `query.filters` of the conditions that are the query's period, or none. The period's column is that of the first `between` that
+ * `isPeriodFilter` accepts, else of the first date bound whose column has both a lower and an upper one (a bucketed column first); every `between` and bound on
+ * that column is part of it. A lone bound is a plain filter. With `baseOnly` a condition that names a joined table is never the period: a dashboard filter
+ * replaces the period of the base table's column and must not touch a joined one.
  */
-export function periodFilterIndex(query: QuerySpec, baseOnly = false): number {
+export function periodFilterIndexes(query: QuerySpec, baseOnly = false): number[] {
   const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => fieldKey(query, d)));
-  return query.filters.findIndex((f) => (!baseOnly || tableKey(query, f) === "") && isPeriodFilter(query, f, bucketed));
+  const usable = query.filters.filter((f) => !baseOnly || tableKey(query, f) === "");
+  const dateBounds = usable.filter((f) => isDateBound(query, f, bucketed));
+  const ends = (lower: boolean) => new Set(dateBounds.filter((f) => f.op.startsWith("g") === lower).map((f) => fieldKey(query, f)));
+  const [lower, upper] = [ends(true), ends(false)];
+  const bounds = dateBounds.filter((f) => lower.has(fieldKey(query, f)) && upper.has(fieldKey(query, f)));
+  const first = usable.find((f) => isPeriodFilter(query, f, bucketed)) ?? bounds.find((f) => bucketed.has(fieldKey(query, f))) ?? bounds[0];
+  if (!first) return [];
+  const key = fieldKey(query, first);
+  return query.filters.flatMap((f, i) => (fieldKey(query, f) === key && (isPeriodFilter(query, f, bucketed) || isDateBound(query, f, bucketed)) ? [i] : []));
+}
+
+const shiftDay = (day: string, by: number): string => new Date(Date.parse(`${day.slice(0, 10)}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
+
+/** The first and last day (or stored value) a period condition lets in. A date alone names its whole day, on a timestamp column too (as the compiled SQL reads it). */
+function endsOf(f: Condition): { from?: string; to?: string } {
+  if (f.op === "between") return { from: show(f.value[0]!), to: show(f.value[1]!) };
+  const v = show((f as { value: Scalar }).value);
+  const dayOnly = v.length === 10;
+  if (f.op === "gte") return { from: v };
+  if (f.op === "lte") return { to: v };
+  if (f.op === "gt") return { from: dayOnly ? shiftDay(v, 1) : v };
+  // `lt` leaves its bound out: a date, or a midnight, ends the day before
+  return { to: dayOnly || /^.{10}[T ]00:00(:00(\.0+)?)?(Z|\+00(:?00)?)?$/.test(v) ? shiftDay(v, -1) : v };
+}
+
+/** The period of a query (see `periodFilterIndexes`): the narrowest ends of its conditions, or null. */
+export function periodOf(query: QuerySpec): { field: string; table?: string; from: string; to: string } | null {
+  const found = periodFilterIndexes(query).map((i) => query.filters[i]!);
+  if (found.length === 0) return null;
+  const ends = found.map(endsOf);
+  // a period has a `between` or a bound of each side, so both ends exist
+  const from = ends.flatMap((e) => e.from ?? []).sort().at(-1)!;
+  const to = ends.flatMap((e) => e.to ?? []).sort()[0]!;
+  const table = tableKey(query, found[0]!);
+  return { field: found[0]!.field, ...(table === "" ? {} : { table }), from, to };
 }
 
 const ymd = ymdOf;
@@ -273,13 +314,14 @@ const sentenceField = (query: QuerySpec, r: Ref): string =>
   tableKey(query, r) === "" ? inSentence(humanColumn(r.field)) : `${inSentence(humanColumn(r.field))} (${inSentence(humanField(tableKey(query, r)))})`;
 
 /** One condition of a query inside a sentence ("stage is won", "vat included is false"). */
-export const conditionText = (query: QuerySpec, f: Condition): string => conditionLine(query, f, (r) => sentenceField(query, r), readableValue);
+export const conditionText = (query: QuerySpec, f: Condition): string =>
+  conditionLine(query, f, (r) => `${sentenceField(query, r)}${f.op === "between" ? " is" : ""}`, readableValue);
 
 /** The title of an empty widget: what was asked, from the query alone ("No leads from 1 to 28 Feb 2025 where stage is won"). */
 export function emptyTitle(query: QuerySpec): string {
   const period = periodOf(query);
-  const periodFilter = period ? query.filters[periodFilterIndex(query)] : undefined;
-  const others = query.filters.filter((f) => f !== periodFilter).map((f) => conditionText(query, f));
+  const periodAt = new Set(periodFilterIndexes(query));
+  const others = query.filters.filter((_, i) => !periodAt.has(i)).map((f) => conditionText(query, f));
   let title = `No ${tableNoun(query.table)}`;
   if (period) title += ` ${shortDateRange(period.from, period.to)}`;
   others.slice(0, 2).forEach((c, i) => (title += `${i === 0 ? " where " : " and "}${c}`));
