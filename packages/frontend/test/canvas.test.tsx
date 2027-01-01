@@ -356,9 +356,9 @@ describe("progressive loading", () => {
     widgets[0]!.confidence = 0.5;
     widgets[1]!.confidence = 0.6;
     renderCanvas(api, { dashboard: withWidgets(widgets) });
-    // a KPI has the badge in its one line and no footer hint (its tooltip holds the hint); every other widget keeps the footer hint
+    // a KPI has low confidence in its note, with the reason, and no footer hint; every other widget keeps the footer hint
     const cue = await within(section("Leads")).findByText(/Low confidence/);
-    expect(cue.closest(".pl-kpi__line")).not.toBeNull();
+    expect(cue.closest(".pl-kpi__note")).not.toBeNull();
     expect(section("Leads").querySelector(".pl-shell__footer--hint")).toBeNull();
     expect(section("Leads").querySelector("[data-state]")?.getAttribute("data-state")).toBe("low_confidence");
     expect(section("Leads per month").querySelector("[data-state]")?.getAttribute("data-state")).not.toBe("low_confidence");
@@ -374,7 +374,7 @@ describe("progressive loading", () => {
     api.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, rows: [], rowCount: 1 } });
     renderCanvas(api, { dashboard: withWidgets(widgets) });
     expect(await within(section("Leads")).findByText("No data for this widget.")).toBeTruthy();
-    expect(section("Leads").querySelector(".pl-kpi__line")).toBeNull();
+    expect(section("Leads").querySelector(".pl-kpi__note")).toBeNull();
     expect(section("Leads").querySelector(".pl-shell__footer--hint")?.textContent).toContain("The model was unsure about this widget");
   });
 

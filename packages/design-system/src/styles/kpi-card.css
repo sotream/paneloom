@@ -16,19 +16,27 @@
   .pl-kpi__main { flex: 0 1 auto; }
   .pl-kpi__inline > .pl-spark { display: block; flex: 1 1 0; width: auto; min-width: 0; min-height: 0; }
 }
-.pl-kpi__footnote { flex: none; margin: 0; color: var(--color-text-subtle); overflow-wrap: anywhere; }
-.pl-kpi__row { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); overflow: clip; }
-/* The line (badge, then notes) is one line that gives way to the change beside it: cut with an ellipsis at the end (its tooltip is the whole text), never wrapped, never past the card. */
-.pl-kpi__row > .pl-tooltip-anchor, .pl-meter__row > .pl-tooltip-anchor { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; }
-.pl-kpi__line { display: flex; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--color-text-subtle); }
-/* with a badge the line keeps room for it whole ("Low confidence · "): the change beside it is cut before the badge is */
-.pl-kpi__row > .pl-tooltip-anchor:has(> .pl-kpi__line--badge), .pl-meter__row > .pl-tooltip-anchor:has(> .pl-kpi__line--badge) { overflow: visible; }
-.pl-kpi__line--badge, .pl-kpi__row > .pl-tooltip-anchor:has(> .pl-kpi__line--badge), .pl-meter__row > .pl-tooltip-anchor:has(> .pl-kpi__line--badge) { min-width: calc(var(--typography-caption-font-size) * 8.5); }
-.pl-kpi__badge { flex: none; min-width: max-content; white-space: pre; color: var(--color-text-default); }
-.pl-kpi__note { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* The change is never cut: the line takes the width left beside it, at the right, and goes to its own line when less than 8.5 caption sizes are left. */
-.pl-kpi__row { flex-wrap: wrap; row-gap: 0; }
+/* The sparkline under 48 px of room is not drawn, line and dot (the container is its own box, beside the value and the change). */
+.pl-kpi__inline > .pl-spark { container: kpi-spark / inline-size; }
+@container kpi-spark (max-width: 47.98px) {
+  .pl-spark__plot { display: none; }
+}
+/* The change is never cut: the notes button is space-2 after it, and goes to its own line when it does not fit. */
+.pl-kpi__row { flex: none; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); row-gap: 0; }
 .pl-kpi__row > .pl-delta { flex: none; }
+.pl-kpi__more { position: relative; display: inline-flex; flex: none; }
+.pl-kpi__button { position: relative; margin: 0; padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: var(--color-text-muted); white-space: nowrap; cursor: pointer; text-decoration: underline; text-decoration-thickness: from-font; text-underline-position: from-font; }
+/* a target 24 px high around the 16 px line of text */
+.pl-kpi__button::before { content: ""; position: absolute; inset: calc(var(--space-1) * -1) 0; }
+.pl-kpi__button:hover { color: var(--color-text-default); }
+.pl-kpi__button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring-offset, var(--color-surface-default)), 0 0 0 4px var(--color-text-default); }
+/* The note under the change or the meter: space-1 below it (the card's gap is space-2), two lines, then an ellipsis. */
+.pl-kpi__note { flex: none; margin: calc(var(--space-1) * -1) 0 0; color: var(--color-text-subtle); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.pl-kpi__note--one { -webkit-line-clamp: 1; line-clamp: 1; }
+.pl-kpi__note--full { display: block; }
+.pl-kpi__low { color: var(--color-text-default); }
+
+.pl-delta { flex: none; }
 .pl-kpi__row > .pl-tooltip-anchor { flex: 1 1 calc(var(--typography-caption-font-size) * 8.5); }
 .pl-kpi__row .pl-kpi__line { justify-content: flex-end; }
 .pl-kpi__line:focus-visible { outline: none; border-radius: var(--radius-control); box-shadow: inset 0 0 0 2px var(--color-text-default); }
@@ -56,9 +64,9 @@
 .pl-meter__fill { background: var(--data-semantic-neutral); }
 .pl-meter--above .pl-meter__fill { background: var(--data-semantic-threshold); }
 .pl-meter__marker { position: absolute; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); background: var(--color-icon-default); }
-.pl-meter__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); overflow: clip; }
-.pl-meter__status { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-text-subtle); white-space: nowrap; }
+.pl-meter__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.pl-meter__status { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); color: var(--color-text-subtle); white-space: nowrap; }
 .pl-meter--above .pl-meter__status { color: var(--data-semantic-threshold); }
-.pl-meter__limit { color: var(--color-text-subtle); white-space: nowrap; }
+.pl-meter__limit { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; color: var(--color-text-subtle); white-space: nowrap; }
 /* A value with a tooltip is focusable: the ring is the one of the controls, with the surface behind it as the gap. */
 .pl-kpi__value[tabindex]:focus-visible { outline: none; border-radius: var(--radius-control); box-shadow: 0 0 0 2px var(--ring-offset, var(--color-surface-default)), 0 0 0 4px var(--color-text-default); }

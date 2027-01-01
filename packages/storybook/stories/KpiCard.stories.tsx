@@ -48,12 +48,12 @@ export const Polarity: Story = {
 };
 
 export const WithNote: Story = {
-  render: () => card("Revenue", <KpiCard value="92k" current={92} previous={88} polarity="higher_is_better" comparison="vs Sep" note="no data Aug" series={[40, 44, null, 50, 52, 49, 58, 61]} />),
+  render: () => card("Revenue", <KpiCard value="92k" current={92} previous={88} polarity="higher_is_better" comparison="vs Sep" notes={["no data Aug"]} series={[40, 44, null, 50, 52, 49, 58, 61]} />),
 };
 
 const NOTES = ["9 of 3,436 rows have no Amount", "Ticket no repeats: 400 rows, 380 distinct"];
-const HINT = "Low confidence. The model was unsure about this widget. Check the query before relying on it.";
-const line = <KpiCard variant="inline" value="$184,260" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={series} lowConfidence lowConfidenceHint={HINT} notes={NOTES} />;
+const REASON = "The model was unsure about this widget. Check the query before relying on it.";
+const line = <KpiCard variant="inline" value="$184,260" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={series} notes={[{ text: REASON, lowConfidence: true }, ...NOTES]} />;
 const lowCard = (cols: number, narrow = false) => (
   <Frame cols={cols} rows={2}>
     <div style={narrow ? { width: 207, height: "100%" } : { height: "100%" }}>
@@ -62,8 +62,32 @@ const lowCard = (cols: number, narrow = false) => (
   </Frame>
 );
 
-/** The badge and both notes are one line in the change row: a 3 x 2 card is 160 px high, with no footer hint; at 207 px the line is cut with an ellipsis and its tooltip holds the whole text. Layout-checked in light and dark. */
+/** Low confidence and two notes: the reason is under the change, "+2 notes" opens all three; a 3 x 2 card is 160 px high, with no footer hint, also at 207 px. */
 export const BadgeAndNotes: Story = { render: () => <Row>{lowCard(3)}{lowCard(3, true)}</Row> };
+
+/** A 160 px high widget `width` px wide. */
+const two = (title: string, body: ReactNode, width: number, low = false) => (
+  <div key={title} style={{ width, height: 160 }}>
+    <WidgetShell title={title} body={body} columns={3} {...(low && { state: "low_confidence" as const })} />
+  </div>
+);
+const SEVERAL = ["3 tickets dated after today excluded", "Partial month · data until 2 Dec", "52 of 79 rows have no CSAT score"];
+const LONG = "948 of 3,044 rows with VAT are not counted · data until 31 Aug 2026, sales after this date are recorded with VAT";
+
+/** The cases of Figma 1141:20799: one note that fits, several (press the button), a note longer than two lines, low confidence, beside a sparkline; then a meter and a 160 px wide card. */
+export const Notes: Story = {
+  render: () => (
+    <Row>
+      {two("Number of tickets", <KpiCard variant="inline" value="8,960" notes={[{ text: SEVERAL[0]!, leftOut: true }]} />, 248)}
+      {two("Average CSAT score", <KpiCard variant="inline" value="3.76" notes={[{ text: SEVERAL[0]!, leftOut: true }, ...SEVERAL.slice(1)]} />, 248)}
+      {two("Total sales", <KpiCard variant="inline" value="14,597,786" notes={[{ text: LONG, leftOut: true }]} />, 248)}
+      {two("Total sales, as stored", <KpiCard variant="inline" value="21,749,341" notes={[{ text: "The amounts are added with and without VAT", lowConfidence: true }, "52 of 79 rows have no Amount"]} />, 248, true)}
+      {two("Average first response time", <KpiCard variant="inline" value="242 min" current={104.2} previous={100} polarity="lower_is_better" comparison="vs Oct" series={series} notes={[{ text: "4 values of 99,999 excluded", leftOut: true }, SEVERAL[1]!]} />, 336)}
+      {two("Disk used", <KpiCard variant="inline" value="91%" current={91} threshold={{ limit: 80 }} notes={[LONG, SEVERAL[1]!]} />, 248)}
+      {two("Average CSAT score, narrow", <KpiCard variant="inline" value="3.76" current={104.6} previous={100} comparison="vs Sep" notes={SEVERAL} />, 160)}
+    </Row>
+  ),
+};
 
 export const NoComparison: Story = { render: () => card("Revenue", <KpiCard value="92k" series={series} />) };
 
@@ -137,7 +161,7 @@ export const DefaultFourRows: Story = {
   render: () => <Row>{card("Leads (4 rows)", <KpiCard value="1,284" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={series} />, 3, 4)}</Row>,
 };
 
-const longNote = <KpiCard variant="inline" value="$184,260" current={184260} previous={160784} polarity="higher_is_better" comparison="vs Sep" notes={["9 of 3,436 rows have no Amount"]} />;
+const longNote = <KpiCard variant="inline" value="$184,260" current={184260} previous={160784} polarity="higher_is_better" comparison="vs Sep" notes={["9 of 3,436 rows have no Amount", "Ticket no repeats: 400 rows, 380 distinct"]} />;
 
-/** The change is never cut by the note: beside it in a 360 px card, on its own line under it in a 210 px one, all inside a card two rows high. */
-export const LongNote: Story = { render: () => <Row>{sized("Won amount (360 px)", longNote, 360, 2)}{sized("Won amount (210 px)", longNote, 210, 2)}</Row> };
+/** The change is never cut: "+1 note" is beside it in a 248 px card and on its own line under it in a 160 px one, where the note takes one line. */
+export const LongNote: Story = { render: () => <Row>{sized("Won amount (248 px)", longNote, 248, 2)}{sized("Won amount (160 px)", longNote, 160, 2)}</Row> };

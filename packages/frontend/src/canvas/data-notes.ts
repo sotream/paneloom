@@ -1,5 +1,6 @@
 /** The notes under a widget that come from the run result's data facts. Pure: no React, no DOM. */
 import type { Widget } from "@paneloom/catalog";
+import type { KpiNote } from "@paneloom/design-system";
 import { humanColumn, inSentence } from "@paneloom/catalog/describe-query";
 import { labelOfField } from "@paneloom/catalog/reading";
 import { leftOutNote, missingNote, nonPositiveNote, partialNote, repeatsNote } from "../messages.js";
@@ -58,11 +59,32 @@ export function nonPositiveNotes(widget: Widget, result: RunResult): string[] {
 /** At most two data-quality notes per widget, the left-out ones first; then for an avg non-positive, missing, repeats (its nulls are left out of the average, its 0-or-less rows skew it); otherwise missing, repeats, non-positive. */
 const MAX_QUALITY = 2;
 
+/** The data-quality notes that are not about rows left out, in order. */
+function otherQualityNotes(widget: Widget, result: RunResult): string[] {
+  const [missing, repeats, bad] = [missingNotes(widget, result), repeatsNotes(result), nonPositiveNotes(widget, result)];
+  return result.nonPositive?.negativeOnly === false ? [...bad, ...missing, ...repeats] : [...missing, ...repeats, ...bad];
+}
+
+/**
+ * Every note of a KPI card in one list, without a limit: rows left out (one group), low confidence with its `reason`, the partial period, unusual rows,
+ * then the other data-quality notes. The card shows the first and keeps the rest in a popover.
+ */
+export function kpiNotes(widget: Widget, result: RunResult, reason?: string): KpiNote[] {
+  const unusual = unusualNotes(widget, result);
+  const excluded = (_: string, i: number) => result.unusual![i]!.leftOut === true;
+  const partial = partialBucketsNote(widget, result);
+  return [
+    ...[...leftOutNotes(widget, result), ...unusual.filter(excluded)].map((text) => ({ text, leftOut: true })),
+    ...(reason !== undefined ? [{ text: reason, lowConfidence: true }] : []),
+    ...(partial ? [partial] : []),
+    ...unusual.filter((n, i) => !excluded(n, i)),
+    ...otherQualityNotes(widget, result),
+  ];
+}
+
 /** Every note of a widget, in the order they are shown: the partial-buckets note, the unusual rows, then up to two data-quality notes. */
 export function dataNotes(widget: Widget, result: RunResult): string[] {
   const partial = partialBucketsNote(widget, result);
-  const [missing, repeats, bad] = [missingNotes(widget, result), repeatsNotes(result), nonPositiveNotes(widget, result)];
-  const rest = result.nonPositive?.negativeOnly === false ? [...bad, ...missing, ...repeats] : [...missing, ...repeats, ...bad];
-  const quality = [...leftOutNotes(widget, result), ...rest].slice(0, MAX_QUALITY);
+  const quality = [...leftOutNotes(widget, result), ...otherQualityNotes(widget, result)].slice(0, MAX_QUALITY);
   return [...(partial ? [partial] : []), ...unusualNotes(widget, result), ...quality];
 }
