@@ -204,3 +204,22 @@ describe("the wrapped question (output-parsing, A chat question that carries its
     expect(parseModelOutput(w, { wrapped: true })).toEqual({ ok: true, kind: "clarification", clarification: { question: "Which?", options: ["A", "B"] } });
   });
 });
+
+describe("the rows of a chat question (output-parsing, A chat question can carry the rows of its options)", () => {
+  const filters = [[{ field: "paid", op: "eq", value: true }], [{ field: "paid", op: "eq", value: false }], []];
+  const question = { question: "Which?", options: ["A", "B", "C"] };
+  const body = (rows: unknown, extra: object = {}) => ({ ...question, rows, ...extra });
+  const chat = (c: object, wrap = false) => parseModelOutput(JSON.stringify({ ...(wrap && { outcome: "clarification" }), clarification: c }), { wrapped: true });
+  it("are kept in the plain and the wrapped form", () => {
+    const rows = { table: "bills", filters };
+    for (const wrap of [false, true]) expect(chat(body(rows), wrap)).toEqual({ ok: true, kind: "clarification", clarification: { ...question, rows } });
+  });
+  it("of any other shape are dropped and the question stays", () => {
+    for (const rows of [null, 5, [], {}, { table: "bills" }, { table: 1, filters }, { table: "bills", filters: filters.slice(1) }, { table: "bills", filters: [...filters, []] }, { table: "bills", filters: [[], [], {}] }, { table: "bills", filters: [[], [], [5]] }, { table: "bills", filters: [[], [], [{ op: "eq" }]] }, { table: "bills", filters, more: 1 }])
+      expect(chat(body(rows)), JSON.stringify(rows)).toEqual({ ok: true, kind: "clarification", clarification: question });
+  });
+  it("do not excuse another key, and are refused outside the chat", () => {
+    expect(chat(body({ table: "bills", filters }, { more: 1 }))).toMatchObject({ ok: false, error: { code: "invalid_clarification" } });
+    expect(parseModelOutput(JSON.stringify({ clarification: body({ table: "bills", filters }) }))).toMatchObject({ ok: false, error: { code: "invalid_clarification" } });
+  });
+});

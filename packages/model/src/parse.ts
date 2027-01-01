@@ -1,4 +1,4 @@
-import type { Clarification } from "./types.js";
+import type { Clarification, ClarificationRows } from "./types.js";
 
 export type ParseErrorCode =
   | "empty_output"
@@ -179,6 +179,14 @@ function objectsIn(text: string, mend: boolean): { objects: unknown[]; sawBrace:
   return { objects, sawBrace, detail };
 }
 
+/** The `rows` of a chat question with `n` options; any other shape is dropped, never repaired. The columns are checked by the code that counts. */
+function rowsOf(r: unknown, n: number): ClarificationRows | undefined {
+  if (!isObject(r) || Object.keys(r).length !== 2 || typeof r["table"] !== "string" || !Array.isArray(r["filters"])) return undefined;
+  const filters: unknown[] = r["filters"];
+  const ok = filters.length === n && filters.every((l) => Array.isArray(l) && l.every((f) => isObject(f) && typeof f["field"] === "string" && typeof f["op"] === "string"));
+  return ok ? { table: r["table"], filters: filters as ClarificationRows["filters"] } : undefined;
+}
+
 /** An invalid clarification names its cause (a count or a place, never a piece of the text), so the repair can fix it. */
 function clarificationOf(obj: Record<string, unknown>, wrapped = false): ParseResult | undefined {
   const keys = Object.keys(obj);
@@ -188,7 +196,8 @@ function clarificationOf(obj: Record<string, unknown>, wrapped = false): ParseRe
   const c = obj["clarification"];
   const bad = (why: string) => fail("invalid_clarification", why);
   if (!isObject(c)) return bad("clarification is not an object");
-  const ck = Object.keys(c);
+  // `wrapped` is set for a chat turn only, and only there a question may carry `rows`
+  const ck = Object.keys(c).filter((k) => !(wrapped && k === "rows"));
   if (ck.length !== 2 || !ck.includes("question") || !ck.includes("options")) return bad("it needs exactly the keys question and options");
   const q = c["question"];
   const o = c["options"];
@@ -210,7 +219,8 @@ function clarificationOf(obj: Record<string, unknown>, wrapped = false): ParseRe
     if (options.includes(t)) return bad(`option ${n} repeats an earlier option`);
     options.push(t);
   }
-  return { ok: true, kind: "clarification", clarification: { question, options } };
+  const rows = wrapped ? rowsOf(c["rows"], options.length) : undefined;
+  return { ok: true, kind: "clarification", clarification: { question, options, ...(rows && { rows }) } };
 }
 
 function classify(value: unknown, from: "plain" | "fence", wrapped = false): ParseResult {

@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  buildPrompt, buildSelectionPrompt, clarifyJoinPromptVersions, clarifyPromptVersions, clarifySignalJoinPromptVersions, clarifySignalPromptVersions, describeCatalog,
+  buildPrompt, buildSelectionPrompt, chatRoom, promptLimits, clarifyJoinPromptVersions, clarifyPromptVersions, clarifySignalJoinPromptVersions, clarifySignalPromptVersions, describeCatalog,
   joinPromptVersions, parseModelOutput, promptVersions, signalJoinPromptVersions, signalPromptVersions, type BuildPromptInput, type SchemaInput,
 } from "../src/index.js";
-import { ASK_LINES, BASIS_LINES, MERGED_LINES, SNAPSHOT_LINE, CHAT_CLARIFY_LINE, CHAT_SIZE_LINE, CHAT_FILTER_ONLY_LINE, CHAT_FORECAST_LINE, CHAT_MISSING, CLARIFY_LINE, FILTER_LINE, FILTER_ONLY_LINE, FORECAST_LINE, SIGNAL_LINES, TABLE_LINES, VIEW_LINE } from "./prompt-lines.js";
+import { ASK_LINES, BASIS_LINES, MERGED_LINES, SNAPSHOT_LINE, CHAT_CLARIFY_LINE, CHAT_SIZE_LINE, CHAT_ROWS_LINE, CHAT_FILTER_ONLY_LINE, CHAT_FORECAST_LINE, CHAT_MISSING, CLARIFY_LINE, FILTER_LINE, FILTER_ONLY_LINE, FORECAST_LINE, SIGNAL_LINES, TABLE_LINES, VIEW_LINE } from "./prompt-lines.js";
 
 /** The question lines (with the size of a question in the clarification shape), and the view and DataTable lines, with their ids (prompt-diet texts). */
 const widget = { id: "w1", component: "BarChart", props: {}, query: { source: "s", table: "t", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10 } };
@@ -43,10 +43,10 @@ describe("the version tables", () => {
     expect(joinPromptVersions).toEqual({ generate: 212, repair: 212, edit: 212, "edit-repair": 212, chat: 214, "chat-repair": 214 });
     expect(signalPromptVersions).toEqual({ generate: 213, repair: 213, edit: 213, "edit-repair": 213, chat: 215, "chat-repair": 215 });
     expect(signalJoinPromptVersions).toEqual({ generate: 214, repair: 214, edit: 214, "edit-repair": 214, chat: 216, "chat-repair": 216 });
-    expect(clarifyPromptVersions).toEqual({ generate: 215, repair: 215, edit: 215, "edit-repair": 215, chat: 217, "chat-repair": 217 });
-    expect(clarifyJoinPromptVersions).toEqual({ generate: 216, repair: 216, edit: 216, "edit-repair": 216, chat: 218, "chat-repair": 218 });
-    expect(clarifySignalPromptVersions).toEqual({ generate: 217, repair: 217, edit: 217, "edit-repair": 217, chat: 219, "chat-repair": 219 });
-    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 218, repair: 218, edit: 218, "edit-repair": 218, chat: 220, "chat-repair": 220 });
+    expect(clarifyPromptVersions).toEqual({ generate: 215, repair: 215, edit: 215, "edit-repair": 215, chat: 221, "chat-repair": 221 });
+    expect(clarifyJoinPromptVersions).toEqual({ generate: 216, repair: 216, edit: 216, "edit-repair": 216, chat: 222, "chat-repair": 222 });
+    expect(clarifySignalPromptVersions).toEqual({ generate: 217, repair: 217, edit: 217, "edit-repair": 217, chat: 223, "chat-repair": 223 });
+    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 218, repair: 218, edit: 218, "edit-repair": 218, chat: 224, "chat-repair": 224 });
   });
   it("skip 11 to 14 (chat 9 to 12)", () => {
     for (const [, , a, b] of FAMILIES)
@@ -134,5 +134,22 @@ describe("the lines", () => {
     expect(b.stats.truncated).toBe(true);
     expect(b.id).toBe("generate@215");
     expect(JSON.parse(b.messages[1]!.content.split("<schema>\n")[1]!.split("\n</schema>")[0]!).omittedTables).toBe(b.stats.tablesOmitted);
+  });
+});
+
+describe("the line of answer-coverage", () => {
+  const big: SchemaInput = { tables: Array.from({ length: 60 }, (_, i) => ({ name: `t${i}`, columns: Array.from({ length: 12 }, (_, k) => ({ name: `column_${k}`, type: "number" as const })) })) };
+  const turn = (priorClarifications: number, schema = big) => buildPrompt({ kind: "chat", request: "x", history: [], dashboardTitle: "D", widgets: [], schema, source: "s", priorClarifications });
+  it("adds its own length to the room of a chat prompt with a question allowed, and nothing to one without", () => {
+    const extra = CHAT_ROWS_LINE.length + 1;
+    expect(chatRoom.rowsLineChars).toBe(extra);
+    const asked = turn(0);
+    expect(asked.stats.chars).toBeGreaterThan(promptLimits.chatBudgetChars);
+    expect(asked.stats.chars).toBeLessThanOrEqual(promptLimits.chatBudgetChars + extra);
+    expect(turn(2).stats.chars).toBeLessThanOrEqual(promptLimits.chatBudgetChars);
+    expect(turn(2).messages[0]!.content).not.toContain(CHAT_ROWS_LINE);
+  });
+  it("stands right after the line on the size of a question", () => {
+    expect(turn(0).messages[0]!.content).toContain(`${CHAT_SIZE_LINE}\n${CHAT_ROWS_LINE}\n`);
   });
 });
