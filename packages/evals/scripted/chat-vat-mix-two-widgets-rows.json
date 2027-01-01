@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"outcome\":\"clarification\",\"clarification\":{\"question\":\"Some amounts include VAT and some do not. Which basis should the sales use?\",\"options\":[\"Only amounts without VAT\",\"Only amounts with VAT\",\"Add them as stored\"],\"rows\":{\"table\":\"invoices\",\"filters\":[[{\"field\":\"vat_included\",\"op\":\"eq\",\"value\":false}],[{\"field\":\"vat_included\",\"op\":\"eq\",\"value\":true}],[]]}}}"
+  ]
+}

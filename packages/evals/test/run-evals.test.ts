@@ -8,11 +8,11 @@ const scriptedRun = () => runEvals({ cases: evalCases, provider: scriptedProvide
 describe("the runner", () => {
   it("all cases pass with scripted answers", async () => {
     const r = await scriptedRun();
-    expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 44, passed: 44 }, infra: { total: 18, passed: 18 }, helpdesk: { total: 22, passed: 22 }, billing: { total: 2, passed: 2 }, shop: { total: 18, passed: 18 }, erp: { total: 6, passed: 6 }, enterprise: { total: 7, passed: 7 }, adventureworks: { total: 12, passed: 12 } } });
-    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 20, passed: 20 }, injection: { total: 4, passed: 4 }, unanswerable: { total: 11, passed: 11 }, chat: { total: 19, passed: 19 } });
+    expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 44, passed: 44 }, infra: { total: 18, passed: 18 }, helpdesk: { total: 22, passed: 22 }, billing: { total: 4, passed: 4 }, shop: { total: 18, passed: 18 }, erp: { total: 6, passed: 6 }, enterprise: { total: 7, passed: 7 }, adventureworks: { total: 12, passed: 12 } } });
+    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 20, passed: 20 }, injection: { total: 4, passed: 4 }, unanswerable: { total: 11, passed: 11 }, chat: { total: 22, passed: 22 } });
     expect(r).toMatchObject({ repeat: 1 });
     // every case sends the data checks, so the data-check prompts are used; the shop cases use the join versions of them
-    expect(r.promptVersions).toEqual(["chat@219", "chat@220", "generate@215", "generate@217", "generate@218", "select@3"]);
+    expect(r.promptVersions).toEqual(["chat@223", "chat@224", "generate@215", "generate@217", "generate@218", "select@3"]);
     expect(r.qualitySignals).toBe(true);
     for (const c of r.cases) expect(c.category).toBeDefined();
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });
@@ -99,7 +99,7 @@ describe("the Markdown report", () => {
   it("a passing report", async () => {
     const r = await scriptedRun();
     const md = toMarkdown(r);
-    expect(md.startsWith(`# Paneloom eval report\n\nProvider: scripted (scripted-model)\nMode: static\nPass rate: 100.0% (${evalCases.length}/${evalCases.length})\nTier simple: 116/116\nTier medium: 6/6, catalog up to ${r.summary.byTier!.medium.maxCatalogChars} chars (~${r.summary.byTier!.medium.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)\nTier heavy: 7/7, catalog up to ${r.summary.byTier!.heavy.maxCatalogChars} chars (~${r.summary.byTier!.heavy.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)\nTier real: 12/12, catalog up to ${r.summary.byTier!.real.maxCatalogChars} chars (~${r.summary.byTier!.real.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)\n\n| Case | Category | Dataset | Result | Attempts | Checks |`)).toBe(true);
+    expect(md.startsWith(`# Paneloom eval report\n\nProvider: scripted (scripted-model)\nMode: static\nPass rate: 100.0% (${evalCases.length}/${evalCases.length})\nTier simple: 119/119\nTier medium: 6/6, catalog up to ${r.summary.byTier!.medium.maxCatalogChars} chars (~${r.summary.byTier!.medium.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)\nTier heavy: 7/7, catalog up to ${r.summary.byTier!.heavy.maxCatalogChars} chars (~${r.summary.byTier!.heavy.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)\nTier real: 12/12, catalog up to ${r.summary.byTier!.real.maxCatalogChars} chars (~${r.summary.byTier!.real.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)\n\n| Case | Category | Dataset | Result | Attempts | Checks |`)).toBe(true);
     expect(md.split("\n").filter((l) => l.startsWith("| crm-") || l.startsWith("| infra-") || l.startsWith("| hd-") || l.startsWith("| billing-") || l.startsWith("| chat-") || l.startsWith("| shop-") || l.startsWith("| erp-") || l.startsWith("| ent-") || l.startsWith("| aw-") || l.startsWith("| rules-") || l.startsWith("| sd-"))).toHaveLength(evalCases.length);
     expect(md).toContain("| crm-total-leads | kpi | crm | passed | 1 | 5/5 (+1 skipped) |");
     expect(md).not.toContain("## Failures");

@@ -64,6 +64,8 @@ export const caseIds = [
   "sd-signups-by-month", "sd-revenue-booked-by-quarter", "sd-signups-by-region", "sd-revenue-booked-total", "sd-signups-and-mrr-by-month",
   // keep-money-and-mixed-bases: returns stay in a total, two bases get a question, no filter on a column with no negative value
   "billing-total-keeps-returns", "billing-total-vat-mix", "hd-first-response-by-channel",
+  // answer-coverage: the chat gives the filter of each option of a question about two bases, and none for a question about a measure
+  "chat-vat-mix-rows", "chat-vat-mix-two-widgets-rows", "chat-top-plans-no-rows",
 ] as const;
 
 export const checkTypes = [
@@ -75,7 +77,7 @@ export const checkTypes = [
   "chat_outcome", "options_among", "widgets_added", "replaced", "proposes_removal", "pinned_kept", "any_of", "added_groups_by",
   "uses_join", "not_uses_join", "join_via", "selection_includes", "selection_via", "selection_chosen_includes",
   "value_filter_uses_name", "no_spelling_assumption", "spelling_assumption_has_column", "prompt_has", "prompt_lacks",
-  "agg_is", "no_last_day_line", "snapshot_choice_line", "result_series", "no_filter_on",
+  "agg_is", "no_last_day_line", "snapshot_choice_line", "result_series", "no_filter_on", "option_rows",
 ] as const;
 
 /** The checks whose `component` may be a list (any of them matches); every other check names one component. */
@@ -93,7 +95,7 @@ export function checkComponent(id: string, check: Check): void {
 }
 
 /** The checks that name a table: `uses_column`, `filter_on` and `added_groups_by` (optional `table`), and the join checks. */
-const TABLE_CHECKS = new Set(["uses_column", "not_uses_column", "filter_on", "added_groups_by", "uses_join", "not_uses_join", "join_via"]);
+const TABLE_CHECKS = new Set(["uses_column", "not_uses_column", "filter_on", "added_groups_by", "uses_join", "not_uses_join", "join_via", "option_rows"]);
 const flat = (checks: Check[]): Check[] => checks.flatMap((k) => (k.type === "any_of" && Array.isArray(k["of"]) ? [k, ...flat((k["of"] as Check[][]).flat())] : [k]));
 
 /**
@@ -118,6 +120,7 @@ const isStrings = (v: unknown): boolean => Array.isArray(v) && v.every((x) => ty
 export function checkShape(c: { id: string; checks: Check[]; rule?: unknown; valueRules?: unknown }): void {
   for (const k of flat(c.checks)) if (k.type === "result_values" && "anyColumnOrder" in k && typeof k["anyColumnOrder"] !== "boolean") throw new Error(`The case ${c.id} has a result_values check whose anyColumnOrder is not a boolean.`);
   for (const k of flat(c.checks)) if (k.type === "result_values" && "extraColumns" in k && (typeof k["extraColumns"] !== "boolean" || (k["extraColumns"] && k["anyColumnOrder"] !== true))) throw new Error(`The case ${c.id} has a result_values check whose extraColumns is not a boolean or is set without anyColumnOrder.`);
+  for (const k of flat(c.checks)) if (k.type === "option_rows" && (k["none"] === true) === (typeof k["table"] === "string" && Array.isArray(k["lists"]) && k["lists"].length > 0 && k["lists"].every(Array.isArray))) throw new Error(`The case ${c.id} has an option_rows check with neither none nor a table and its lists.`);
   const rules = c.valueRules;
   if (rules !== undefined) {
     const ok = (r: unknown) => typeof r === "object" && r !== null && ["table", "column", "name"].every((k) => typeof (r as Record<string, unknown>)[k] === "string") && isStrings((r as Record<string, unknown>)["values"]) && ((r as { values: unknown[] }).values.length > 0);
