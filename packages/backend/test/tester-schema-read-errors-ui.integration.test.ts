@@ -65,7 +65,7 @@ async function setup() {
   const src = await s.api("POST", "/api/v1/sources", { name: `UI errors ${n}`, key: k, type: "postgres", host: "127.0.0.1", port: fake.port, database: "pa_src", user: "pa_reader", password: "reader-test-only", schema: "crm", sslmode: "disable" });
   expect(src.status, JSON.stringify(src.body)).toBe(201);
   // a tall widget: the code shows beside the sentence from the third row of height on
-  const widget = { ...KPI, query: { ...KPI.query, source: k }, layout: { col: 0, row: 0, w: 4, h: 4 } };
+  const widget = { ...KPI, query: { ...KPI.query, source: k }, layout: { col: 0, row: 0, w: 12, h: 4 } };
   const d = await s.api("POST", "/api/v1/dashboards", { sourceId: src.body.id, dashboard: { ...D, title: `UI errors ${n}`, widgets: [widget] } });
   expect(d.status, JSON.stringify(d.body).slice(0, 300)).toBe(201);
   return { name: `UI errors ${n}`, sourceId: src.body.id as string, dashboardId: d.body.id as string };

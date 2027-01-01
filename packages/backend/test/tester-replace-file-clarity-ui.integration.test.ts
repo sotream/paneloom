@@ -284,6 +284,7 @@ describe("replace-file-clarity in the browser", () => {
       const src = await upload(uniq("bwother"));
       const wd = widget(src, "w", "Amount sum", SUM("amount"));
       wd.layout.h = 3; // 2 rows or fewer show no code line (ask-ai-to-fix)
+      wd.layout.w = 12; // a row that does not add up to 12 is drawn at the default height (layout-rules)
       const d = await dash(src, "Other", [wd]);
       const cur = (await s.api("GET", "/api/v1/settings")).body;
       await s.api("PUT", "/api/v1/settings", { includeSamples: cur.includeSamples, redactColumns: ["amount"] });
