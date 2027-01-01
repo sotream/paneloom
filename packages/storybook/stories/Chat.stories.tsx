@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState, type ReactNode } from "react";
 import { ForcedStates } from "./forced.js";
 import { Stack } from "./frame.js";
-import { IdeasMenu, type IdeaRow, type IdeasSection, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatRemoveRow, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, ChevronRightIcon, FindingActions, FindingCard, FindingLine, FindingSummary, RowFindingCard, ValueCard, MessageBox, PencilIcon, ScopeChip, SparklesIcon, differenceNote } from "@paneloom/design-system";
+import { IdeasMenu, type IdeaRow, type IdeasSection, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOption, ChatOptions, ChatPanel, ChatRemoveRow, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, ChevronRightIcon, FindingActions, FindingCard, FindingLine, FindingSummary, RowFindingCard, ValueCard, MessageBox, PencilIcon, ScopeChip, SparklesIcon, differenceNote } from "@paneloom/design-system";
 
 const meta = { title: "Product/Chat", id: "chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
 export default meta;
@@ -88,6 +88,39 @@ export const ClarifyLongOption: Story = {
       </ChatMessage>
     </div>
   ),
+};
+
+/** Answers that cover different rows: every one is a `ChatOption` with its coverage on the second line, one under the other, as wide as the chat. */
+export const AnswersWithCoverage: Story = {
+  render: () => (
+    <div style={{ width: 340, padding: "var(--space-4)", boxSizing: "border-box" }}>
+      <ChatMessage from="assistant">
+        <span>The amount column mixes sales with and without VAT. Which basis should the sales use?</span>
+        <ChatOptions
+          options={["Only amounts without VAT", "Only amounts with VAT", "Add them as stored"]}
+          notes={["2,096 of 3,044 rows, Jan–Aug", "948 of 3,044 rows, Sep–Dec", "All 3,044 rows, mixed"]}
+          onPick={() => {}}
+        />
+      </ChatMessage>
+    </div>
+  ),
+  globals: { theme: "side-by-side" },
+};
+
+/** `ChatOption` at rest, with the pointer over it, with the focus ring, and with texts that wrap (never cut). Hover and focus are forced with a class; the real rules are those of a secondary `Button`. */
+export const AnswerStates: Story = {
+  render: () => (
+    <div style={{ width: 340, padding: "var(--space-4)", boxSizing: "border-box" }}>
+      <ForcedStates />
+      <Stack>
+        <div style={{ width: "100%" }}><ChatOption label="Only amounts without VAT" note="2,096 of 3,044 rows, Jan–Aug" onPick={() => {}} /></div>
+        <div style={{ width: "100%" }} className="force-hover"><ChatOption label="Only amounts without VAT" note="2,096 of 3,044 rows, Jan–Aug" onPick={() => {}} /></div>
+        <div style={{ width: "100%" }} className="force-focus"><ChatOption label="Only amounts without VAT" note="2,096 of 3,044 rows, Jan–Aug" onPick={() => {}} /></div>
+        <div style={{ width: "100%" }}><ChatOption label="Only amounts of invoices that were issued without VAT to customers abroad" note="1,204,096 of 13,044,218 rows, Nov 2025–Feb 2026" onPick={() => {}} /></div>
+      </Stack>
+    </div>
+  ),
+  globals: { theme: "side-by-side" },
 };
 
 const ChangeSource = () => <SearchableSelect label="Data source" options={[{ value: "a", label: "Shop" }]} value="a" onChange={() => {}} searchLabel="Search sources" noMatch="No sources" trigger="button" triggerName="Change source" valueText={() => "Change source"} />;

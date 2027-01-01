@@ -87,6 +87,7 @@ const SHOWN_IN: Record<string, string> = {
   ChatNote: "Chat",
   ChatActions: "Chat",
   ChatTurn: "Chat",
+  ChatOption: "Chat",
   ChatOptions: "Chat",
   ScopeChip: "Chat",
   MessageBox: "Chat",

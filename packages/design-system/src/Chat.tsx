@@ -317,11 +317,22 @@ export function ChatRemoveRow({ children }: { children: ReactNode }) {
   return <div className="pl-remove-row">{children}</div>;
 }
 
-/** The answers a clarifying question offers: 2 or 3 buttons. With `onMoreIdeas` a ghost "More ideas" (`lightbulb`) follows them: it types "/" in the field and opens the ideas menu. */
-export function ChatOptions({ options, onPick, disabled, onMoreIdeas }: { options: readonly string[]; onPick(option: string): void; disabled?: boolean; onMoreIdeas?(): void }) {
+/** An answer that says which rows it covers: the answer, and under it the coverage (`note`, written by the app from counted facts). Full width; both lines wrap and are never cut. */
+export function ChatOption({ label, note, onPick, disabled }: { label: string; note: string; onPick(): void; disabled?: boolean | undefined }) {
+  return (
+    <button type="button" className="pl-button pl-button--secondary pl-chat-option" disabled={disabled} onClick={onPick}>
+      <span className="pl-t-control">{label}</span>{" "}
+      <span className="pl-chat-option__note pl-t-label">{note}</span>
+    </button>
+  );
+}
+
+/** The answers a clarifying question offers: 2 or 3 buttons. With `notes` (one per option, in order) every answer is a `ChatOption`, one under the other. With `onMoreIdeas` a ghost "More ideas" (`lightbulb`) follows them: it types "/" in the field and opens the ideas menu. */
+export function ChatOptions({ options, notes, onPick, disabled, onMoreIdeas }: { options: readonly string[]; notes?: readonly string[] | undefined; onPick(option: string): void; disabled?: boolean; onMoreIdeas?(): void }) {
   return (
     <div className="pl-options" role="group" aria-label="Answers">
-      {options.map((o) => (
+      {notes && options.map((o, i) => <ChatOption key={o} label={o} note={notes[i] ?? ""} disabled={disabled} onPick={() => onPick(o)} />)}
+      {!notes && options.map((o) => (
         <Button key={o} size="s" disabled={disabled} onClick={() => onPick(o)}>
           {o}
         </Button>

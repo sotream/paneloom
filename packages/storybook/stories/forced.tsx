@@ -15,6 +15,8 @@ export function ForcedStates() {
       .force-hover .pl-scard::after { content: ""; position: absolute; inset: 0; z-index: 2; box-sizing: border-box; padding: var(--pl-rim-width); border-radius: inherit; pointer-events: none; background: conic-gradient(from var(--pl-rim-angle), var(--pl-steel), var(--pl-shine) var(--pl-rim-p1), var(--pl-steel) var(--pl-rim-p3), var(--pl-shine) var(--pl-rim-p5), var(--pl-steel)); -webkit-mask: linear-gradient(var(--color-text-default) 0 0) content-box, linear-gradient(var(--color-text-default) 0 0); -webkit-mask-composite: xor; mask: linear-gradient(var(--color-text-default) 0 0) content-box exclude, linear-gradient(var(--color-text-default) 0 0); }
       .force-hover .pl-dcard__menu .pl-menu__button, .force-focus .pl-dcard__menu .pl-menu__button { background: var(--color-surface-default); border-color: var(--color-border-default); }
       .force-hover .pl-dcard__menu .pl-menu__button, .force-focus .pl-dcard__menu .pl-menu__button, .force-hover .pl-scard__menu .pl-menu__button, .force-focus .pl-scard__menu .pl-menu__button { color: var(--color-icon-muted); }
+      .force-hover .pl-chat-option { background: var(--color-surface-hover); }
+      .force-focus .pl-chat-option { box-shadow: var(--pl-ring); }
       .force-hover .pl-msgbox__send:not([aria-disabled="true"]) { background: var(--color-surface-inverse-hover); }
       .force-focus .pl-msgbox__send { box-shadow: var(--pl-ring); }
       .force-focus .pl-searchable__trigger { box-shadow: var(--pl-ring); }

@@ -76,7 +76,7 @@ export { SourceChoiceCard, type SourceChoiceCardProps } from "./SourceChoiceCard
 export { EmptyState, type EmptyStateProps } from "./EmptyState.js";
 export { DashboardCard, type DashboardCardProps } from "./DashboardCard.js";
 export { SourceCard, SOURCE_TYPES, sourceTypeLabel, type SourceCardProps, type SourceTypeEntry } from "./SourceCard.js";
-export { ChatPanel, ChatLog, ChatMessage, ChatSummary, ChatNote, ChatActions, ChatTurn, ChatOptions, ChatRemoveRow, ChatSourceLine, ScopeChip, MessageBox, sendDisabledReason, MAX_LINES, ChatWorkingDots, ChatWorkingMark, ChatTypeIcon, ChatWorking, ChatEnded, formatElapsed, WORKING_COUNTER_FROM, WORKING_LOCAL_FROM, type ChatWorkingProps, type ChatEndedProps, type ChatPanelProps, type ChatChangeRow, type MessageBoxProps } from "./Chat.js";
+export { ChatPanel, ChatLog, ChatMessage, ChatSummary, ChatNote, ChatActions, ChatTurn, ChatOption, ChatOptions, ChatRemoveRow, ChatSourceLine, ScopeChip, MessageBox, sendDisabledReason, MAX_LINES, ChatWorkingDots, ChatWorkingMark, ChatTypeIcon, ChatWorking, ChatEnded, formatElapsed, WORKING_COUNTER_FROM, WORKING_LOCAL_FROM, type ChatWorkingProps, type ChatEndedProps, type ChatPanelProps, type ChatChangeRow, type MessageBoxProps } from "./Chat.js";
 export { JobState, JOB_STATE_WORDS, type JobStateKind, type JobStateProps } from "./JobState.js";
 export { AlertBell, type AlertBellProps } from "./AlertBell.js";
 export { Disclosure, type DisclosureProps } from "./Disclosure.js";
