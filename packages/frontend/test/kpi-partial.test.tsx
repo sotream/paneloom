@@ -43,7 +43,7 @@ describe("a KPI with a partial last bucket", () => {
   });
   it("only a partial bucket: its value, no comparison, the note", () => {
     const r = result([{ month: "2026-11-01", total: 44 }]);
-    const { container } = render(<KpiCard widget={widget} result={r} note={dataNotes(widget, r)[0]} />);
+    const { container } = render(<KpiCard widget={widget} result={r} />);
     expect(container.querySelector(".pl-kpi__value")!.textContent).toBe("44");
     expect(container.textContent).toContain("No comparison");
     expect(container.textContent).toContain("Partial month · data until 16 Nov");

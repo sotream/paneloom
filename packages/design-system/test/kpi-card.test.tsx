@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Delta, KpiCard, Sparkline, ThresholdMeter, WidgetShell, computeDelta, computeMeter, sparklineGeometry } from "../src/index.js";
 import { readStyle } from "./helpers.js";
 
@@ -317,10 +317,10 @@ describe("KpiCard", () => {
     expect(() => render(<KpiCard value="x" threshold={{ limit: 85 }} />)).toThrow("KpiCard: threshold needs current");
   });
 
-  it("the note sits beside the delta, and a gap in the series breaks the line", () => {
-    const { container } = render(<KpiCard value="1" current={2} previous={1} note="no data Aug" series={[1, 2, null, 4, 5]} />);
+  it("the note sits under the delta, and a gap in the series breaks the line", () => {
+    const { container } = render(<KpiCard value="1" current={2} previous={1} notes={["no data Aug"]} series={[1, 2, null, 4, 5]} />);
     const row = container.querySelector(".pl-kpi__row") as HTMLElement;
-    expect(within(row).getByText("no data Aug")).toBeTruthy();
+    expect(row.nextElementSibling!.textContent).toBe("no data Aug");
     expect(within(row).getByText("+100.0%")).toBeTruthy();
     expect(container.querySelectorAll("polyline")).toHaveLength(2);
   });
@@ -422,55 +422,115 @@ describe("KpiCard valueTitle", () => {
   });
 });
 
-describe("the line of badge and notes of a KPI card", () => {
-  const hint = "Low confidence. Check the query.";
-  it("is one line that gives way to the change: a block with an ellipsis", () => {
-    const css = readStyle("kpi-card.css");
-    expect(css).toMatch(/\.pl-kpi__line \{[^}]*display: flex[^}]*min-width: 0[^}]*overflow: hidden[^}]*white-space: nowrap/);
-    expect(css).toMatch(/\.pl-kpi__note \{[^}]*min-width: 0[^}]*overflow: hidden[^}]*text-overflow: ellipsis/);
-    expect(css).toMatch(/\.pl-kpi__row > \.pl-delta \{ flex: none; \}/);
-    expect(css).toMatch(/\.pl-kpi__row \{ flex-wrap: wrap; row-gap: 0; \}/);
-  });
-  it("a short note with no badge is plain text: no tab stop, no tooltip", () => {
-    const { container } = render(<KpiCard value="$1.2M" current={5} previous={undefined} note="110 of 200 leads have an amount" />);
-    const line = container.querySelector(".pl-kpi__line")!;
-    expect(line.textContent).toBe("110 of 200 leads have an amount");
-    expect(line.getAttribute("tabindex")).toBeNull();
-  });
-  it("the badge comes first, then the notes joined with a dot; one tab stop, and the whole text is in the page", () => {
-    const { container } = render(<KpiCard value="1" current={2} previous={1} lowConfidence lowConfidenceHint={hint} notes={["9 of 3,436 rows have no Amount", "Ticket no repeats: 400 rows, 380 distinct"]} />);
-    const line = container.querySelector(".pl-kpi__line")!;
-    expect(line.textContent).toBe("Low confidence · 9 of 3,436 rows have no Amount · Ticket no repeats: 400 rows, 380 distinct");
-    expect(line.firstElementChild!.className).toBe("pl-kpi__badge");
-    expect(line.getAttribute("tabindex")).toBe("0");
-  });
-  it("its tooltip lists the hint and then each note on its own line, and Esc closes it", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<KpiCard value="1" current={2} previous={1} lowConfidence lowConfidenceHint={hint} notes={["one", "two"]} />);
-    await user.tab();
-    const line = container.querySelector(".pl-kpi__line") as HTMLElement;
-    expect(document.activeElement).toBe(line);
-    const tip = await screen.findByRole("tooltip");
-    expect([...tip.children].map((c) => c.textContent)).toEqual([hint, "one", "two"]);
-    expect(line.getAttribute("aria-describedby")).toBe(tip.id);
-    await user.keyboard("{Escape}");
-    expect(document.activeElement).toBe(line);
-    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
-  });
-  it("a badge alone is a line too, and a meter carries it in its status row", () => {
-    const { container } = render(<KpiCard value="1" current={90} threshold={{ limit: 85 }} lowConfidence notes={["n"]} />);
-    expect(container.querySelector(".pl-meter__row .pl-kpi__line")!.textContent).toBe("Low confidence · n");
-  });
-  it("a line that is cut is a tab stop even with no badge", () => {
-    const sw = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollWidth");
-    Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get: () => 300 });
+describe("the notes of a KPI card", () => {
+  const notes = ["3 tickets dated after today excluded", "Partial month · data until 2 Dec", "52 of 79 rows have no CSAT score"];
+  const card = (props: Partial<Parameters<typeof KpiCard>[0]>) => <KpiCard value="3.76" {...(props as object)} />;
+  const note = (c: HTMLElement) => c.querySelector(".pl-kpi__note");
+  /** A note that needs `full` px where the clamp gives 28. */
+  function tall(full: number, run: () => void) {
+    const saved = ["clientHeight", "scrollHeight"].map((k) => [k, Object.getOwnPropertyDescriptor(HTMLElement.prototype, k)] as const);
+    const set = (k: string, v: number) => Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get() { return (this as HTMLElement).classList.contains("pl-kpi__note") ? v : 0; } });
+    set("clientHeight", 28);
+    set("scrollHeight", full);
     try {
-      const { container } = render(<KpiCard value="1" current={2} previous={1} note="a long note" />);
-      expect(container.querySelector(".pl-kpi__line")!.getAttribute("tabindex")).toBe("0");
+      run();
     } finally {
-      if (sw) Object.defineProperty(HTMLElement.prototype, "scrollWidth", sw);
-      else delete (HTMLElement.prototype as unknown as Record<string, unknown>)["scrollWidth"];
+      for (const [k, d] of saved) {
+        if (d) Object.defineProperty(HTMLElement.prototype, k, d);
+        else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[k];
+      }
     }
+  }
+
+  it("one note that fits is plain text under the change: no button, no tab stop", () => {
+    const { container } = render(card({ notes: [notes[0]!] }));
+    expect(note(container)!.textContent).toBe(notes[0]);
+    expect(note(container)!.previousElementSibling!.className).toBe("pl-kpi__row");
+    expect(note(container)!.getAttribute("tabindex")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("several notes: the first shows, the button counts the others and opens all of them; Escape gives the focus back", async () => {
+    const user = userEvent.setup();
+    const { container } = render(card({ notes }));
+    expect(note(container)!.textContent).toBe(notes[0]);
+    const button = screen.getByRole("button", { name: "+2 notes" });
+    expect(container.querySelector(".pl-kpi__row")!.contains(button)).toBe(true);
+    await user.tab();
+    expect(document.activeElement).toBe(button);
+    expect(screen.queryByRole("group", { name: "Notes" })).toBeNull();
+    await user.keyboard("{Enter}");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect([...screen.getByRole("group", { name: "Notes" }).children].map((c) => c.textContent)).toEqual(notes);
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(button);
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Notes" })).toBeNull());
+  });
+
+  it("a second press, a press outside and focus leaving close it; a press in it does not, and reaches nothing around the card", async () => {
+    const user = userEvent.setup();
+    const around = vi.fn();
+    render(
+      <div onClick={around}>
+        {card({ notes })}
+        <button type="button">next</button>
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "+2 notes" });
+    const closed = () => waitFor(() => expect(screen.queryByRole("group", { name: "Notes" })).toBeNull());
+    await user.click(button);
+    await user.click(screen.getByText(notes[2]!));
+    expect(screen.getByRole("group", { name: "Notes" })).toBeTruthy();
+    expect(around).not.toHaveBeenCalled();
+    await user.click(button);
+    await closed();
+    await user.click(button);
+    await user.click(document.body);
+    await closed();
+    await user.click(button);
+    await user.tab();
+    await closed();
+  });
+
+  it("the leading notes about rows left out show together and count as shown", () => {
+    const { container } = render(card({ notes: [{ text: "54 rows excluded", leftOut: true }, { text: "4 values excluded", leftOut: true }, "Partial month"] }));
+    expect(note(container)!.textContent).toBe("54 rows excluded · 4 values excluded");
+    expect(screen.getByRole("button", { name: "+1 note" })).toBeTruthy();
+  });
+
+  it("low confidence says its reason", () => {
+    const { container } = render(card({ notes: [{ text: "With and without VAT", lowConfidence: true }] }));
+    expect(note(container)!.textContent).toBe("Low confidence · With and without VAT");
+    expect(note(container)!.querySelector(".pl-kpi__low")!.textContent).toBe("Low confidence");
+  });
+
+  it("a single note longer than two lines has the button Full note", () => {
+    tall(42, () => {
+      render(card({ notes: ["a long note"] }));
+      expect(screen.getByRole("button", { name: "Full note" })).toBeTruthy();
+    });
+  });
+
+  it("with a meter the button ends its row and the note is one line under it", () => {
+    const { container } = render(card({ current: 90, threshold: { limit: 85 }, notes: ["one", "two"] }));
+    expect(container.querySelector(".pl-meter__row")!.lastElementChild!.textContent).toBe("+1 note");
+    expect(note(container)!.className).toContain("pl-kpi__note--one");
+    expect(container.querySelector(".pl-meter")!.nextElementSibling).toBe(note(container));
+  });
+
+  it("the note of an inline card with a sparkline is under both", () => {
+    const { container } = render(card({ variant: "inline", series: [1, 2], notes: ["n"] }));
+    expect(container.querySelector(".pl-kpi__inline")!.nextElementSibling).toBe(note(container));
+  });
+
+  it("two lines, the change whole, the smallest sparkline", () => {
+    const css = readStyle("kpi-card.css");
+    expect(css).toMatch(/\.pl-kpi__note \{[^}]*-webkit-line-clamp: 2/);
+    expect(css).toMatch(/\.pl-kpi__row > \.pl-delta \{ flex: none; \}/);
+    expect(css).toMatch(/@container kpi-spark \(max-width: 47\.98px\) \{\s*\.pl-spark__plot \{ display: none; \}/);
+    expect(readStyle("widget-shell.css")).toMatch(/:has\(> \.pl-shell__slot > :is\(\.pl-kpi--inline, \.pl-kpi--two-rows\)\) \{ padding-top: 0; padding-bottom: var\(--space-3\); \}/);
+    expect(render(card({ twoRows: true, variant: "compact" })).container.querySelector(".pl-kpi--two-rows")).not.toBeNull();
+    expect(render(card({})).container.querySelector(".pl-kpi--two-rows")).toBeNull();
   });
 });
 

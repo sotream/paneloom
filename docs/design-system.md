@@ -86,6 +86,8 @@ The focus ring is one shape: a 2 px gap in the colour of the surface behind the 
 | `value` | The number as text, formatted by the caller (`format`, `unit`, `decimals`). Never coloured, one line, never cut with an ellipsis. The card is a size container: under a card width of 260 px a `kpi-xl` value takes the `kpi-m` size. |
 | `shortValue` | The value abbreviated by the caller ("$184.3K"), shown only when `value` does not fit the card even at `kpi-m`; the full text (`valueTitle`, else `value`) is then the tooltip of the value, which takes the keyboard focus. |
 | `variant` | `default`: big value (`kpi-xl`) and a sparkline. `compact`: smaller value (`kpi-m`), no sparkline. |
+| `notes` | Every note, the most important first. A note is a string, or `{ text, leftOut }` (rows left out: the leading ones show together, joined with " · ") or `{ text, lowConfidence }` (`text` is the reason, drawn after "Low confidence" in `text-default`). |
+| `twoRows` | The widget is 2 grid rows high (`inline` implies it): the shell body has no top padding and `space-3` below. |
 | `current`, `previous`, `polarity` | For the change. `polarity` is `higher_is_better`, `lower_is_better` or `neutral` (default): churn going down is favourable. |
 | `comparison` | Text for the previous period, for example "vs Sep". |
 | `threshold` | `{ limit, max?, unit?, limitText? }`: shows a `ThresholdMeter` instead of the change; needs `current`. The track runs from 0 to `max`: default 100 for the unit `%`; for any other `unit`, `max` is required. A value over `max` stops at 100 % and stays above. |
@@ -94,6 +96,8 @@ The focus ring is one shape: a 2 px gap in the colour of the surface behind the 
 The component computes everything it shows from these numbers. The change is `(current - previous) / |previous|`, one decimal, signed. No previous period shows "No comparison". A previous of 0 has no percentage, so the signed absolute change is shown with `unit` (for example "+12 vs Sep"). A change under 0.5 % is flat: grey, a right arrow, still signed. Otherwise the colour says good or bad by `polarity` and the arrow says the direction; with polarity `neutral` the colour is grey and the arrow is up or down. The meter is above the limit only when `current` is greater than `limit`; the threshold colour appears only then, and the words say the same. `Delta`, `Sparkline` and `ThresholdMeter` are exported for other components (a table cell uses `Delta` with `showComparison={false}`).
 
 Sizes: the height gives the variant (2 rows `compact`, 3 rows `default`), the width is 3 or 4 columns and 4 is the same card, wider. There is no 2x2.
+
+Notes sit under the change or the meter, `space-1` below it, as wide as the card, in `caption` / `text-subtle`: the first one, up to two lines (one with a `threshold`), cut with an ellipsis. The change row ends with a text button (`label`, `text-muted`, underlined, 24 px target) "+1 note" / "+n notes" for the notes not shown, or "Full note" when all are shown but the text is cut. It opens the `Popover` with every note, one per line, 248 px wide; Esc, a press outside, a second press or focus leaving close it. When the button does not fit beside the change it takes its own line and the note one line. In a meter's row the button is last and the limit text gives way. Beside the value and the change, the `inline` sparkline is not drawn with less than 48 px left.
 
 The pure rules are exported as `computeDelta`, `computeMeter` and `sparklineGeometry`.
 

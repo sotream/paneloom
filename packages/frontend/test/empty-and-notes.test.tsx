@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@paneloom/catalog";
 import { D, fakeApi } from "./helpers.js";
 import { answerAll, renderCanvas, RUN, viewport } from "./canvas-helpers.js";
-import { dataNotes, leftOutNotes, missingNotes, nonPositiveNotes, partialBucketsNote, repeatsNotes } from "../src/canvas/data-notes.js";
+import { dataNotes, kpiNotes, leftOutNotes, missingNotes, nonPositiveNotes, partialBucketsNote, repeatsNotes } from "../src/canvas/data-notes.js";
 import { afterTodayNote, partialNote } from "../src/messages.js";
 
 const real = window.matchMedia;
@@ -236,4 +236,36 @@ describe("data notes on the canvas", () => {
 it("the one-row after-today note says the singular of the table name", () => {
   const cases = { tickets: "ticket", categories: "category", addresses: "address", boxes: "box", batches: "batch", order_statuses: "order_status", buses: "bus", warehouses: "warehouse", houses: "house", caches: "cache" };
   for (const [table, one] of Object.entries(cases)) expect(afterTodayNote(1, table)).toBe(`1 ${one} is dated after today`);
+});
+
+describe("the notes of a KPI card, in order and without a limit", () => {
+  const widget = (component: string): never => ({ id: "w", component, props: {}, query: { table: "tickets", filters: [], dimensions: [], measures: [] } }) as never;
+  const result = (over: object): never => ({ columns: [], rows: [], rowCount: 1, truncated: false, durationMs: 1, sql: "", params: [], ...over }) as never;
+  const base = {
+    rows: [{ amount: 1 }], rowCount: 1,
+    leftOut: [{ field: "a", count: 2 }],
+    unusual: [{ kind: "after_today", column: "created_at", count: 3, leftOut: true }, { kind: "nines", column: "a", value: 99999, count: 4, agg: "avg" }],
+    missing: [{ field: "a", missing: 1, total: 2 }],
+    repeats: [{ column: "ticket_no", rows: 4, distinct: 3 }],
+  };
+  const texts = (r: object) => kpiNotes({ ...(widget("KpiCard") as object), query: { table: "tickets", dimensions: [{ field: "d", alias: "m", bucket: "month" }], measures: [], filters: [] } } as never, result(r), "why").map((n) => (typeof n === "string" ? n : n.text));
+
+  it("rows left out, low confidence, partial, unusual, missing, repeats, then rows of 0 or less for a sum", () => {
+    const r = { ...base, rows: [{ amount: 1 }], partialBuckets: { first: false, last: true }, nonPositive: { field: "a", count: 2, negativeOnly: true } };
+    expect(texts(r)).toEqual([
+      "2 rows with a negative a excluded",
+      "3 tickets dated after today excluded",
+      "why",
+      "Partial month",
+      "4 values of 99,999 raise the averages",
+      "1 of 2 rows has no a",
+      "Ticket no repeats: 4 rows, 3 distinct",
+      "2 rows have a negative a",
+    ]);
+  });
+
+  it("rows of 0 or less come before missing for an avg", () => {
+    const t = texts({ ...base, nonPositive: { field: "a", count: 2, negativeOnly: false } });
+    expect(t.indexOf("2 rows have a of 0 or less")).toBeLessThan(t.indexOf("1 of 2 rows has no a"));
+  });
 });

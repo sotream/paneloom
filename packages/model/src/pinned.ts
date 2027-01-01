@@ -25,11 +25,12 @@ const segments = (path: string): [string, string] => {
   return [parent, key];
 };
 
-/** A copy of the widget without `pinned`: the model never writes pins. */
+/** A copy of the widget without `pinned` and `unasked`: the model never writes either (`unasked` is the code's own mark, `asked-filters`). */
 export function stripPinned<T>(widget: T): T {
-  if (!isObj(widget) || !("pinned" in widget)) return widget;
-  const { pinned: _drop, ...rest } = widget;
-  void _drop;
+  if (!isObj(widget) || !("pinned" in widget || "unasked" in widget)) return widget;
+  const { pinned: _pinned, unasked, ...rest } = widget;
+  void _pinned;
+  void unasked;
   return rest as T;
 }
 

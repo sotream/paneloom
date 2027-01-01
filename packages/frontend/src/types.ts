@@ -233,6 +233,8 @@ export interface RunResult {
   missing?: { field: string; missing: number; total: number; /** sum_last: the used days (ISO) that have a gap. */ days?: string[] }[];
   /** Rows a cleaning filter left out as negative (`zeroToo`: 0 or less), counted under the other filters. */
   leftOut?: { field: string; count: number; zeroToo: boolean }[];
+  /** The rows that the widget's `unasked` filters leave out, of those that pass the other filters; `from` and `until` (ISO days) when the rows that stay start later or end earlier. */
+  notCounted?: { rows: number; total: number; from?: string; until?: string };
   /** Id-like columns of the widget's table that repeat (distinct below rows). Counts only, never values. */
   repeats?: { column: string; rows: number; distinct: number }[];
   /** Rows of the first avg (else sum) field that are 0 or less (negative only for a sum); only above 0. */

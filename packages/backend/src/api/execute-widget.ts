@@ -141,7 +141,7 @@ export async function executeWidget(
           const bounds = dateBounds(ran, ran.query, raw, settings.redactColumns);
           // a few more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
           const extras = opts.extras
-            ? await runExtras(countRefusedExtras(deps, adapter), conn, schema, ran, main, limits, { hidden: settings.redactColumns, widgets: d.document.widgets, deadline: started + limits.timeoutMs, ...(effective.dateRange && { dateRange: effective.dateRange }) })
+            ? await runExtras(countRefusedExtras(deps, adapter), conn, schema, ran, main, limits, { hidden: settings.redactColumns, widgets: d.document.widgets, stored: widget, deadline: started + limits.timeoutMs, ...(effective.dateRange && { dateRange: effective.dateRange }) })
             : {};
           return { result: main, facts: { ...extras, ...(bounds && { dataBounds: bounds }) } };
         });

@@ -20,6 +20,9 @@
 .pl-popover__title, .pl-popover__more, .pl-popover__note { margin: 0; }
 /* the popover of a merged value (Figma 942:20053) */
 .pl-merged .pl-popover { gap: 6px; padding: calc(var(--space-2) + 2px) var(--space-3); border-color: var(--color-border-default); border-radius: calc(var(--radius-control) * 2); }
+/* every note of a KPI card (Figma 1141:21025); the shell of the popover is the shared one, its shadow too: it floats over other widgets */
+.pl-kpi__more .pl-popover { width: 248px; max-width: 248px; overflow: auto; border-color: var(--color-border-default); }
+.pl-popover__note-line { flex: none; margin: 0; overflow-wrap: anywhere; }
 .pl-popover__more { color: var(--color-text-muted); }
 .pl-popover__note { color: var(--color-text-muted); }
 .pl-popover__note a { color: var(--color-text-default); }

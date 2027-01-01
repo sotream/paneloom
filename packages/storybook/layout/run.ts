@@ -236,8 +236,8 @@ try {
           // widget-content-fit: the body cuts nothing outside a scroll area, the notes are whole inside the box with the padding under them, and the plot or table is not under them
           const notes = [...w.querySelectorAll<HTMLElement>(".data-notes .pl-note")].map((n) => n.getBoundingClientRect());
           const main = w.querySelector<HTMLElement>(".line-chart__box, .table-fill")?.getBoundingClientRect();
-          const line = w.querySelector<HTMLElement>(".pl-kpi__line");
-          const badge = w.querySelector<HTMLElement>(".pl-kpi__badge");
+          const note = w.querySelector<HTMLElement>(".pl-kpi__note");
+          const button = w.querySelector<HTMLElement>(".pl-kpi__button");
           return {
             id: w.dataset["widgetId"]!, height: wr.height, out: out.slice(0, 3),
             bodyOver: intoPadding, who,
@@ -245,9 +245,8 @@ try {
             notesGap: notes.length ? wr.bottom - Math.max(...notes.map((n) => n.bottom)) : null,
             mainOverNotes: main && notes.length ? main.bottom - Math.min(...notes.map((n) => n.top)) : null,
             mainHeight: main?.height ?? null,
-            badge: badge ? { sw: badge.scrollWidth, cw: badge.clientWidth, line: line ? line.getBoundingClientRect().right - badge.getBoundingClientRect().right : 0 } : null,
             footerHint: !!w.querySelector(".pl-shell__footer--hint"),
-            kpiLine: line ? { text: line.textContent, oneLine: line.getBoundingClientRect().height <= 20, h: Math.round(line.getBoundingClientRect().height), cut: line.scrollWidth > line.clientWidth } : null,
+            kpiNote: note ? { text: note.textContent, h: Math.round(note.getBoundingClientRect().height), button: button?.textContent ?? null } : null,
           };
         });
         return { cols, unit, gutter, widgets };
@@ -281,9 +280,9 @@ try {
         if (w.notesGap !== null && w.notesGap < 20 - 1) problems.push(`${where} ${w.id} the last note ends ${Math.round(w.notesGap)} px above the widget's bottom edge, at least 20`);
         if (w.mainOverNotes !== null && w.mainOverNotes > 1) problems.push(`${where} ${w.id} the plot or table reaches ${Math.round(w.mainOverNotes)} px into the notes`);
         if (spec.component === "KpiCard" && w.footerHint) problems.push(`${where} ${w.id} a KPI draws the footer hint`);
-        // the badge is never cut: the notes take the ellipsis (at 800 px the card is the narrowest, about 170 px)
-        if (w.id === "kpi-low" && (!w.badge || w.badge.sw > w.badge.cw + 0.5 || w.badge.line < -0.5)) problems.push(`${where} kpi-low badge is cut: ${JSON.stringify(w.badge)}`);
-        if (w.id === "kpi-low" && (!w.kpiLine || !w.kpiLine.oneLine || !w.kpiLine.text?.startsWith("Low confidence · "))) problems.push(`${where} kpi-low line is ${JSON.stringify(w.kpiLine)}, it should be one line that starts with the badge`);
+        // the note under the change is whole lines (14 px), at most two, and the reason of low confidence is the one that shows
+        if (w.id === "kpi-low" && (!w.kpiNote || ![14, 28].includes(w.kpiNote.h) || !w.kpiNote.text?.startsWith("Low confidence · "))) problems.push(`${where} kpi-low note is ${JSON.stringify(w.kpiNote)}, it should be one or two lines that start with "Low confidence · "`);
+        if (w.id === "kpi-low" && w.kpiNote?.h === 28 && w.bodyOver > 0.5) problems.push(`${where} kpi-low two lines of note do not fit 160 px`);
         {
           // the collapse appears exactly under the minimums: 6 x 4 (body 252) has room for two notes (plot 196), 4 x 3 in low confidence (body 120) does not (one line, plot 84)
           // the numbers of the spec are of a body without the shell's two 1 px borders: 252 less 56 is 196, here 194

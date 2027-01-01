@@ -590,7 +590,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
                 const noted = (body: React.ReactNode, min: number) => <Noted notes={notes} min={min}>{body}</Noted>;
                 switch (w.component) {
                   case "KpiCard":
-                    return <KpiCard widget={w} result={result} notes={notes} lowConfidence={shellLow} drawnRows={h} />;
+                    return <KpiCard widget={w} result={result} lowConfidence={shellLow} drawnRows={h} />;
                   case "LineChart":
                     return (
                       <ViewSwap table={table}>

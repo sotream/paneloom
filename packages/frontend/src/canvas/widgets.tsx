@@ -8,9 +8,10 @@ import { allRowsSource, barChartModel, dataTableSource } from "./data-widgets.js
 import type { RunResult } from "../types.js";
 import type { FilterValue } from "./dashboard-filters.js";
 import { useDrawOnce } from "./motion.js";
-import { LOW_CONFIDENCE_HINT } from "./hint.js";
+import { LOW_CONFIDENCE_REASON } from "./hint.js";
 import { mergedLookup, useValueRules } from "../value-rules.js";
-import { unusualNotes } from "./unusual-notes.js";
+import { kpiNotes } from "./data-notes.js";
+import { storedAssumptions } from "@paneloom/catalog/reading";
 
 export type { FilterValue };
 
@@ -26,18 +27,12 @@ const num = (v: unknown) => (v === null || v === undefined || v === "" || !Numbe
 export function KpiCard({
   widget,
   result,
-  note,
-  notes,
   lowConfidence = false,
   drawnRows = widget.layout.h,
 }: {
   widget: Of<"KpiCard">;
   result: RunResult;
-  /** One note: the same as `notes` with this one text. */
-  note?: string | undefined;
-  /** Every note of the widget, in order: one line with the low-confidence badge, beside the change. */
-  notes?: readonly string[];
-  /** The widget is in the low-confidence state. */
+  /** The widget is in the low-confidence state: its notes say so, with the stored assumptions as the reason. */
   lowConfidence?: boolean;
   /** The drawn height in rows: 2 is `inline`, more is `default` (kpi-card "KpiCard grid sizes"); `props.variant` `compact` wins. */
   drawnRows?: number;
@@ -51,9 +46,7 @@ export function KpiCard({
   const comparison = kpiComparisonLabel(widget, result);
   const { value, exact } = kpiValue(widget, result);
   const short = kpiShort(widget, result);
-  // the unusual rows are said whole, on their own line; the other notes share the line beside the change
-  const unusual = unusualNotes(widget, result);
-  const beside = (notes ?? (note !== undefined ? [note] : [])).filter((n) => !unusual.includes(n));
+  const notes = kpiNotes(widget, result, lowConfidence ? storedAssumptions(widget).join(" ") || LOW_CONFIDENCE_REASON : undefined);
   return (
     <DsKpiCard
       value={value}
@@ -66,9 +59,8 @@ export function KpiCard({
       {...(comparison !== undefined && { comparison })}
       {...(values.length >= 2 && { series: values })}
       {...(values.length >= 2 && { seriesPartialEnd: kpiPartialTail(widget, result) })}
-      {...(beside.length > 0 && { notes: beside })}
-      {...(unusual.length > 0 && { footnote: unusual.join(" · ") })}
-      {...(lowConfidence && { lowConfidence, lowConfidenceHint: LOW_CONFIDENCE_HINT })}
+      notes={notes}
+      twoRows={drawnRows <= 2}
     />
   );
 }

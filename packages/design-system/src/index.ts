@@ -6,7 +6,7 @@ export { usePresence, useReducedMotion, animates, type Presence } from "./presen
 export { Tooltip, TOOLTIP_DELAY_MS, type TooltipProps } from "./Tooltip.js";
 export { ShowQuery, type ShowQueryProps } from "./ShowQuery.js";
 export { WidgetShell, Hint, ProgressBar, Skeleton, type ShellState, type WidgetShellProps } from "./WidgetShell.js";
-export { KpiCard, type KpiCardProps } from "./KpiCard.js";
+export { KpiCard, type KpiCardProps, type KpiNote } from "./KpiCard.js";
 export { WidgetDragChip, type WidgetDragChipProps } from "./WidgetDragChip.js";
 export { Delta, type DeltaProps } from "./Delta.js";
 export { Sparkline, type SparklineProps } from "./Sparkline.js";

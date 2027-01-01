@@ -1,12 +1,19 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Delta } from "./Delta.js";
 import type { Polarity } from "./kpi.js";
+import { Popover } from "./PopoverPanel.js";
 import { Sparkline } from "./Sparkline.js";
 import { Tooltip } from "./Tooltip.js";
 import { ThresholdMeter, type ThresholdMeterProps } from "./ThresholdMeter.js";
 
 type WithoutCurrent<T> = T extends unknown ? Omit<T, "current"> : never;
 export type KpiThreshold = WithoutCurrent<ThresholdMeterProps>;
+
+/**
+ * One note of a KPI card. `leftOut`: about rows left out; the leading ones show together, joined with " · ". `lowConfidence`: `text` is the reason,
+ * drawn after "Low confidence". The caller gives the notes in the order they are shown.
+ */
+export type KpiNote = string | { text: string; leftOut?: boolean; lowConfidence?: boolean };
 
 export type KpiCardProps = {
   /** The number as text, already formatted by the caller (format, unit, decimals). Never coloured. */
@@ -39,49 +46,131 @@ export type KpiCardProps = {
   series?: readonly (number | null)[];
   /** The last point of `series` (or the last N points) is a partial period: the sparkline ends dashed, in a hollow dot. */
   seriesPartialEnd?: boolean | number;
-  /** For example "no data Aug", shown beside the change. The same as `notes` with this one text. */
-  note?: string;
-  /** Every note of the widget, in order: with the badge, one line beside the change (cut with an ellipsis; a tooltip lists each on its own line). */
-  notes?: readonly string[];
-  /** A note that is always whole, on lines of its own under the change ("3 tickets dated after today excluded"). */
-  footnote?: string | undefined;
-  /** The widget is in the low-confidence state: the badge "Low confidence" comes first in the line. */
-  lowConfidence?: boolean;
-  /** The hint, the first line of the line's tooltip when there is a badge. */
-  lowConfidenceHint?: string;
+  /** Every note of the widget, the most important first: that one is under the change, all of them are in the popover of the notes button. */
+  notes?: readonly KpiNote[];
+  /** The widget is 2 grid rows high: the shell body gives the card its paddings, as it does for `inline`. */
+  twoRows?: boolean;
 };
 
-/** The badge, then the notes, as one line; a tooltip and a tab stop when it has a badge or is cut. The text is whole in the page. */
-function KpiLine({ notes, lowConfidence, hint }: { notes: readonly string[]; lowConfidence: boolean; hint: string | undefined }) {
-  const el = useRef<HTMLSpanElement>(null);
-  const noteEl = useRef<HTMLSpanElement>(null);
+const textOf = (n: KpiNote) => (typeof n === "string" ? n : n.text);
+const isLeftOut = (n: KpiNote) => typeof n !== "string" && n.leftOut === true;
+
+function NoteText({ note }: { note: KpiNote }) {
+  if (typeof note === "string" || !note.lowConfidence) return <>{textOf(note)}</>;
+  return (
+    <>
+      <span className="pl-kpi__low">Low confidence</span>
+      {` · ${note.text}`}
+    </>
+  );
+}
+
+/** Whether the note is longer than `limit` lines, whatever the number of lines it is clamped to now. */
+function isCut(el: HTMLElement, limit: number) {
+  el.style.setProperty("-webkit-line-clamp", String(limit));
+  const clamped = el.clientHeight;
+  el.classList.add("pl-kpi__note--full");
+  const full = el.scrollHeight;
+  el.classList.remove("pl-kpi__note--full");
+  el.style.removeProperty("-webkit-line-clamp");
+  return full > clamped + 1;
+}
+
+/** The note under the change and the button at the end of its row: what shows, what the button says and its popover. */
+function useKpiNotes(notes: readonly KpiNote[], limit: 1 | 2) {
+  // the leading notes about rows left out show together; any other note shows alone
+  const first = notes.findIndex((n) => !isLeftOut(n));
+  const count = notes.length === 0 ? 0 : isLeftOut(notes[0]!) ? (first === -1 ? notes.length : first) : 1;
+  const shown = notes.slice(0, count);
+  const hidden = notes.length - count;
+  const noteEl = useRef<HTMLParagraphElement>(null);
+  const more = useRef<HTMLSpanElement>(null);
   const [cut, setCut] = useState(false);
-  const text = notes.join(" · ");
+  const [below, setBelow] = useState(false);
+  const label = hidden > 0 ? `+${hidden} ${hidden === 1 ? "note" : "notes"}` : cut ? "Full note" : undefined;
+  const text = shown.map(textOf).join(" · ");
   useLayoutEffect(() => {
-    const e = el.current;
-    if (!e) return;
     const n = noteEl.current;
-    const check = () => setCut(e.scrollWidth > e.clientWidth || (n !== null && n.scrollWidth > n.clientWidth));
+    if (!n) return;
+    const check = () => {
+      setCut(isCut(n, limit));
+      // the button that does not fit beside the change is on a line of its own
+      const b = more.current;
+      const before = b?.previousElementSibling as HTMLElement | null | undefined;
+      setBelow(limit === 2 && !!b && !!before && b.offsetTop > before.offsetTop + before.offsetHeight / 2);
+    };
     check();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(check);
-    ro.observe(e);
+    ro.observe(n);
     return () => ro.disconnect();
-  }, [text, lowConfidence]);
-  const tip = lowConfidence || cut;
-  const lines = [...(lowConfidence && hint !== undefined ? [hint] : []), ...notes].join("\n");
+  }, [text, limit, label]);
+
+  const button = label !== undefined ? <NotesButton label={label} notes={notes} anchorRef={more} /> : undefined;
+  const note =
+    count > 0 ? (
+      <p className={`pl-kpi__note pl-t-caption${limit === 1 || below ? " pl-kpi__note--one" : ""}`} ref={noteEl}>
+        {shown.map((n, i) => (
+          <span key={i}>
+            {i > 0 && " · "}
+            <NoteText note={n} />
+          </span>
+        ))}
+      </p>
+    ) : undefined;
+  return { button, note };
+}
+
+/** "+2 notes" or "Full note": a press opens every note; Escape, a press outside, a second press or focus leaving closes them. */
+function NotesButton({ label, notes, anchorRef }: { label: string; notes: readonly KpiNote[]; anchorRef: RefObject<HTMLSpanElement | null> }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => {
+      if (!anchorRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open, anchorRef]);
   return (
-    <Tooltip text={tip ? lines : ""} anchor>
-      <span className={`pl-kpi__line pl-t-caption${lowConfidence ? " pl-kpi__line--badge" : ""}`} ref={el} {...(tip && { tabIndex: 0 })}>
-        {lowConfidence && <span className="pl-kpi__badge">{text !== "" ? "Low confidence · " : "Low confidence"}</span>}
-        {text !== "" && <span className="pl-kpi__note" ref={noteEl}>{text}</span>}
-      </span>
-    </Tooltip>
+    <span
+      className="pl-kpi__more"
+      ref={anchorRef}
+      // a press in here is the notes' own, not a press on the widget
+      onClick={(e) => e.stopPropagation()}
+      // a press on the text of the popover must not take the focus from the button (that would close it)
+      onMouseDown={(e) => {
+        const t = e.target as Element;
+        if (!button.current?.contains(t) && !t.classList.contains("pl-popover")) e.preventDefault();
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return;
+        e.stopPropagation();
+        setOpen(false);
+        button.current?.focus();
+      }}
+    >
+      <button ref={button} type="button" className="pl-kpi__button pl-t-label" aria-expanded={open} {...(open && { "aria-controls": id })} onClick={() => setOpen(!open)}>
+        {label}
+      </button>
+      <Popover open={open} anchor={button} label="Notes" id={id}>
+        {notes.map((n, i) => (
+          <p key={i} className="pl-popover__note-line pl-t-label">
+            <NoteText note={n} />
+          </p>
+        ))}
+      </Popover>
+    </span>
   );
 }
 
 /** The body of a WidgetShell: it fills the shell body and does not format or fetch anything. */
-export function KpiCard({ value, valueTitle, shortValue, variant = "default", current, previous, polarity, comparison, unit, threshold, series, seriesPartialEnd, note, notes, footnote, lowConfidence = false, lowConfidenceHint }: KpiCardProps) {
+export function KpiCard({ value, valueTitle, shortValue, variant = "default", current, previous, polarity, comparison, unit, threshold, series, seriesPartialEnd, notes = [], twoRows = false }: KpiCardProps) {
   if (threshold && current === undefined) throw new Error("KpiCard: threshold needs current");
   // an unseen twin of the full value is measured against the card, so the choice does not depend on which text is shown
   const box = useRef<HTMLDivElement>(null);
@@ -98,8 +187,7 @@ export function KpiCard({ value, valueTitle, shortValue, variant = "default", cu
     ro.observe(el);
     return () => ro.disconnect();
   }, [value, shortValue, variant]);
-  const all = notes ?? (note !== undefined ? [note] : []);
-  const line = all.length > 0 || lowConfidence ? <KpiLine notes={all} lowConfidence={lowConfidence} hint={lowConfidenceHint} /> : undefined;
+  const { button, note } = useKpiNotes(notes, threshold ? 1 : 2);
   const type = variant === "default" ? "pl-t-kpi-xl" : "pl-t-kpi-m";
   const shown = short && shortValue !== undefined ? shortValue : value;
   const tip = short ? (valueTitle ?? value) : valueTitle !== undefined && valueTitle !== value ? valueTitle : undefined;
@@ -116,18 +204,17 @@ export function KpiCard({ value, valueTitle, shortValue, variant = "default", cu
       )}
       {shortValue !== undefined && <span className={`pl-kpi__twin ${type}`} ref={twin} data-text={value} aria-hidden="true" />}
       {threshold && current !== undefined ? (
-        <ThresholdMeter current={current} {...threshold} line={line} />
+        <ThresholdMeter current={current} {...threshold} action={button} />
       ) : (
         <div className="pl-kpi__row">
           <Delta current={current} previous={previous} {...(polarity !== undefined && { polarity })} {...(comparison !== undefined && { comparison })} {...(unit !== undefined && { unit })} />
-          {line}
+          {button}
         </div>
       )}
-      {footnote && <p className="pl-kpi__footnote pl-t-caption">{footnote}</p>}
     </>
   );
   return (
-    <div className={`pl-kpi pl-kpi--${variant}`} ref={box}>
+    <div className={`pl-kpi pl-kpi--${variant}${twoRows ? " pl-kpi--two-rows" : ""}`} ref={box}>
       {variant === "inline" && series !== undefined && series.length > 0 ? (
         <div className="pl-kpi__inline">
           <div className="pl-kpi__main">{parts}</div>
@@ -136,6 +223,7 @@ export function KpiCard({ value, valueTitle, shortValue, variant = "default", cu
       ) : (
         parts
       )}
+      {note}
       {variant === "default" && <Sparkline values={series ?? []} partialEnd={seriesPartialEnd ?? false} />}
     </div>
   );
