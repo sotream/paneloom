@@ -127,7 +127,7 @@ export function shareText(share: number): string {
 }
 
 /** The note of a table counts the data, not the view: "15 rows", or "First 10,000 rows" when the query returned fewer rows than exist. */
-const rowsText = (result: RunResult, n: number) => (result.truncated ? `First ${grouped(result.rowCount)} rows` : `${grouped(n)} rows`);
+const rowsText = (result: RunResult, n: number) => (result.truncated ? `First ${grouped(result.rowCount)} rows` : `${grouped(n)} ${n === 1 ? "row" : "rows"}`);
 
 /** The table view of a chart, its rows made when asked for: the columns, the rows `{ length, row(i) }` (formatted only when drawn) and the note. */
 export type LazyTableModel = { columns: TableColumn[]; rows: Extract<RowSource<Record<string, CellValue>>, { row: unknown }>; summary: string };

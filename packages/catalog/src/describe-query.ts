@@ -273,7 +273,8 @@ const sentenceField = (query: QuerySpec, r: Ref): string =>
   tableKey(query, r) === "" ? inSentence(humanColumn(r.field)) : `${inSentence(humanColumn(r.field))} (${inSentence(humanField(tableKey(query, r)))})`;
 
 /** One condition of a query inside a sentence ("stage is won", "vat included is false"). */
-export const conditionText = (query: QuerySpec, f: Condition): string => conditionLine(query, f, (r) => sentenceField(query, r), readableValue);
+export const conditionText = (query: QuerySpec, f: Condition): string =>
+  conditionLine(query, f, (r) => `${sentenceField(query, r)}${f.op === "between" ? " is" : ""}`, readableValue);
 
 /** The title of an empty widget: what was asked, from the query alone ("No leads from 1 to 28 Feb 2025 where stage is won"). */
 export function emptyTitle(query: QuerySpec): string {

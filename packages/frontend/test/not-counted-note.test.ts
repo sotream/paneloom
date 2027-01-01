@@ -23,7 +23,7 @@ describe("the note for rows that are not counted", () => {
     const clean = { field: "amount", op: "gte", value: 0 };
     const period = { field: "issued_on", op: "between", value: ["2026-01-01", "2026-06-30"] };
     const w = widget("BarChart", [vat, clean, { field: "region", op: "eq", value: "North" }, { field: "stage", op: "eq", value: "won" }, period], [0, 1, 3, 4]);
-    expect(first(counted, w)).toMatch(/only rows where vat included is false and stage is won and issued on between 1 Jan 2026 and 30 Jun 2026$/);
+    expect(first(counted, w)).toMatch(/only rows where vat included is false and stage is won and issued on is between 1 Jan 2026 and 30 Jun 2026$/);
     const replaced = { dashboardFilters: { applied: [{ filterId: "f", field: "issued_on", text: "Issued is from 1 Feb 2026" }], skipped: [] } };
     expect(first(counted, w, replaced)).toMatch(/only rows where vat included is false and stage is won$/);
   });
@@ -42,6 +42,13 @@ describe("the note for rows that are not counted", () => {
     expect(line({ first: false, last: true, from: "2026-01-01", until: "2026-08-15" }, until)).toEqual(["948 of 3,044 rows are not counted · only rows where vat included is false", "Last month is partial · data until 15 Aug"]);
     expect(line({ first: false, last: false }, until)[0]).toContain("data until 15 Aug");
     expect(line({ first: false, last: true, until: "2026-08-15" }, { ...until, from: "2026-02-03" })[0]).toContain(" · data from 3 Feb · ");
+  });
+  it("writes the year when the dates it knows are of two years, or the year is still to come", () => {
+    const month = [{ field: "issued_on", alias: "m", bucket: "month" }];
+    const partialBuckets = { first: true, last: false, from: "2025-02-06", until: "2025-12-02" };
+    const line = dataNotes(widget("LineChart", [vat], [0], month), result({ partialBuckets, notCounted: { ...counted, from: "2025-02-06", until: "2026-03-03" } }));
+    expect(line[0]).toContain(" · data until 3 Mar 2026 · ");
+    expect(first({ ...counted, until: "2099-03-03" })).toContain(" · data until 3 Mar 2099 · ");
   });
   it("no fact, no note", () => {
     expect(dataNotes(widget("BarChart", [vat], [0]), result({}))).toEqual([]);
