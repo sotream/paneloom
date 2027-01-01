@@ -28,15 +28,31 @@ export function directionLines(widget: Pick<Widget, "component" | "props">): str
   return [];
 }
 
-/** The stored assumptions to show: the legacy direction sentence is left out for a KpiCard or DataTable. */
-export function storedAssumptions(widget: Pick<Widget, "component"> & { assumptions?: readonly string[] | undefined }): string[] {
+/**
+ * Whether an assumption only says that no period was named and all dates are covered (`widget-assumptions`).
+ * ponytail: matched by its start, in the model's usual words; one that goes on to say something else, or defines the measure, is kept.
+ */
+const saysAllDates = (a: string): boolean =>
+  /^\s*(?:no period|no date|all dates)/i.test(a) && /\ball\b/i.test(a) && !/[.;:]\s+\S|,\s*(?:and|but|while|with|except|excluding)\b|\b(?:sum|average|count|number|total) of\b/i.test(a);
+
+/** The stored assumptions to show: the legacy direction sentence is left out for a KpiCard or DataTable, and the "all dates" sentence when the query filters rows. */
+export function storedAssumptions(widget: Pick<Widget, "component" | "query"> & { assumptions?: readonly string[] | undefined }): string[] {
   const hide = widget.component === "KpiCard" || widget.component === "DataTable";
-  return (widget.assumptions ?? []).filter((a) => !(hide && a.trim().replace(/\.$/, "").toLowerCase() === LEGACY));
+  const filtered = widget.query.filters.length > 0;
+  return (widget.assumptions ?? []).filter((a) => !(hide && a.trim().replace(/\.$/, "").toLowerCase() === LEGACY) && !(filtered && saysAllDates(a)));
 }
 
 /** Every line of the Assumptions list: the stored ones, then the generated direction lines. */
-export function shownAssumptions(widget: Pick<Widget, "component" | "props"> & { assumptions?: readonly string[] | undefined }): string[] {
+export function shownAssumptions(widget: Pick<Widget, "component" | "props" | "query"> & { assumptions?: readonly string[] | undefined }): string[] {
   return [...storedAssumptions(widget), ...directionLines(widget)];
+}
+
+/** The filters that clean the data: `gte 0` or `gt 0` on a column that a sum, avg or sum_last measure of the query reads. */
+export function cleaningFilters(q: Widget["query"]): Widget["query"]["filters"] {
+  const table = (r: { table?: string | undefined }) => r.table ?? q.table;
+  return q.filters.filter(
+    (f) => (f.op === "gte" || f.op === "gt") && f.value === 0 && q.measures.some((m) => (m.agg === "sum" || m.agg === "avg" || m.agg === "sum_last") && m.field === f.field && table(m) === table(f)),
+  );
 }
 
 // ---- choices: everything the widget rests on, with its source
@@ -122,7 +138,7 @@ export type ChoiceRow = {
  */
 export function choiceRows(w: Choosable, options: { period?: boolean } = {}): ChoiceRow[] {
   const pinned = new Set(w.pinned ?? []);
-  const rows: ChoiceRow[] = (w.assumptions ?? []).flatMap((text, index) => (storedAssumptions({ component: w.component, assumptions: [text] }).length > 0 ? [{ kind: "assumption" as const, text, who: "ai" as const, index }] : []));
+  const rows: ChoiceRow[] = (w.assumptions ?? []).flatMap((text, index) => (storedAssumptions({ component: w.component, query: w.query, assumptions: [text] }).length > 0 ? [{ kind: "assumption" as const, text, who: "ai" as const, index }] : []));
   const lines = directionLines(w);
   if (w.component === "KpiCard") rows.push({ kind: "direction", field: "polarity", text: lines[0]!, who: pinned.has("/props/polarity") ? "you" : "ai" });
   else if (w.component === "DataTable") {
