@@ -1,3 +1,4 @@
+import { ROWS_ADDS } from "./tester-answer-coverage-lines.js";
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
@@ -166,10 +167,10 @@ describe("The eight tables", () => {
     ["joinPromptVersions", 212, 214],
     ["signalPromptVersions", 213, 215],
     ["signalJoinPromptVersions", 214, 216],
-    ["clarifyPromptVersions", 215, 217],
-    ["clarifyJoinPromptVersions", 216, 218],
-    ["clarifySignalPromptVersions", 217, 219],
-    ["clarifySignalJoinPromptVersions", 218, 220],
+    ["clarifyPromptVersions", 215, 221],
+    ["clarifyJoinPromptVersions", 216, 222],
+    ["clarifySignalPromptVersions", 217, 223],
+    ["clarifySignalJoinPromptVersions", 218, 224],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -195,7 +196,7 @@ describe("The eight tables", () => {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
         kinds.map(
           (k) =>
-            `${k}@${base[i]! - (isChat(k) ? (base === ALLOWED ? -6 : -2) : base === ALLOWED ? -4 : 0)}`,
+            `${k}@${base[i]! - (isChat(k) ? (base === ALLOWED ? -10 : -2) : base === ALLOWED ? -4 : 0)}`,
         ),
       );
     }
@@ -213,7 +214,7 @@ describe("The eight tables", () => {
     for (const id of built) {
       const [k, v] = id.split("@");
       const n = Number(v);
-      expect(isChat(k!) ? n >= 213 && n <= 220 : n >= 211 && n <= 218, id).toBe(true);
+      expect(isChat(k!) ? (n >= 213 && n <= 216) || (n >= 221 && n <= 224) : n >= 211 && n <= 218, id).toBe(true);
     }
   });
 });
@@ -357,13 +358,13 @@ describe("Lengths and bounds", () => {
   };
   it("the measured lengths with a question allowed", () => {
     expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([10889, 12591, 12212, 13914].map((n) => n + SNAPSHOT_ADDS));
-    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS));
+    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS + ROWS_ADDS));
   });
   it("+155 for generate, +12 for chat (readable names, the chat room cut, full-run-prompt-fixes)", () => {
     expect(before.generate!.map((n) => n + 155 + 49 + 199 + 330 + 1010 + SNAPSHOT_ADDS)).toEqual(
       FAMS.map((f) => sys("generate", f, 0).length),
     );
-    expect(before.chat!.map((n) => n + 12 + 82 + 10 + 330 + 98 + 1010 + SNAPSHOT_ADDS)).toEqual(
+    expect(before.chat!.map((n) => n + 12 + 82 + 10 + 330 + 98 + 1010 + SNAPSHOT_ADDS + ROWS_ADDS)).toEqual(
       FAMS.map((f) => sys("chat", f, 0).length),
     );
   });
@@ -441,7 +442,7 @@ describe("Lengths and bounds", () => {
   it("the longest are 101.52 % (generate, plain) and 97.30 % (scoped chat, plain)", () => {
     const pct = (s: string, f: string, i: number) => (100 * sys(s, f, 0).length) / B[s]![0]![i]!;
     expect(pct("generate", "plain", 0)).toBeCloseTo(101.52, 2);
-    expect(pct("chat-scoped", "plain", 0)).toBeCloseTo(97.30, 2);
+    expect(pct("chat-scoped", "plain", 0)).toBeCloseTo((100 * (14454 + ROWS_ADDS)) / 14855, 2);
   });
   it("promptLimits are unchanged", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

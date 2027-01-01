@@ -1,3 +1,4 @@
+import { ROWS_ADDS } from "./tester-answer-coverage-lines.js";
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
@@ -153,10 +154,10 @@ describe("ids", () => {
     ["joinPromptVersions", 212, 214],
     ["signalPromptVersions", 213, 215],
     ["signalJoinPromptVersions", 214, 216],
-    ["clarifyPromptVersions", 215, 217],
-    ["clarifyJoinPromptVersions", 216, 218],
-    ["clarifySignalPromptVersions", 217, 219],
-    ["clarifySignalJoinPromptVersions", 218, 220],
+    ["clarifyPromptVersions", 215, 221],
+    ["clarifyJoinPromptVersions", 216, 222],
+    ["clarifySignalPromptVersions", 217, 223],
+    ["clarifySignalJoinPromptVersions", 218, 224],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -174,7 +175,7 @@ describe("ids", () => {
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(
-        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [211, 212, 213, 214][o]!}`),
+        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 10 : 4) + [211, 212, 213, 214][o]!}`),
       );
       expect(b.every((x) => x.clarificationAllowed)).toBe(true);
     }
@@ -205,7 +206,7 @@ describe("size bounds 105 % (snapshot-measures; 93.5 % before value-rules-in-pro
   it("measured lengths", () => {
     const f = Object.keys(FAM);
     expect(f.map((x) => sys("generate", x, 0).length)).toEqual([10889, 12591, 12212, 13914].map((n) => n + SNAPSHOT_ADDS));
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS));
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS + ROWS_ADDS));
   });
   // Lengths before prompt-diet (design "Context" table), question allowed then none, for plain, relations, checks, both.
   const B: Record<string, number[][]> = {

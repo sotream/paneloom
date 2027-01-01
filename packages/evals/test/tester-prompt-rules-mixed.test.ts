@@ -19,9 +19,9 @@ const run = async (check: Record<string, unknown>, o: EvalOutcome) =>
   (await evaluateCheck(check as never, o, {})).status;
 
 describe("case set", () => {
-  it("141 cases (keep-money-and-mixed-bases adds 3, filter-rule-and-case-fixes one, real-schema-adventureworks 12, value-rules-in-prompt 8, snapshot-measures 12), 116 in the simple tier, shop 18, categories unchanged in number", () => {
-    expect(evalCases).toHaveLength(141);
-    expect(evalCases.filter((c) => tierOf(c.dataset) === "simple")).toHaveLength(116);
+  it("144 cases (answer-coverage adds 3, keep-money-and-mixed-bases adds 3, filter-rule-and-case-fixes one, real-schema-adventureworks 12, value-rules-in-prompt 8, snapshot-measures 12), 119 in the simple tier, shop 18, categories unchanged in number", () => {
+    expect(evalCases).toHaveLength(144);
+    expect(evalCases.filter((c) => tierOf(c.dataset) === "simple")).toHaveLength(119);
     expect(evalCases.filter((c) => c.dataset === "shop")).toHaveLength(18);
   });
   it("infra-average-value-per-host keeps its checks and gains options_among after them", () => {
@@ -102,10 +102,10 @@ describe("offline", () => {
     })) as Any;
     expect(r.summary.passed).toBe(1);
   });
-  it("the whole set passes offline; simple tier 116 with no select@3 and no selection key", async () => {
+  it("the whole set passes offline; simple tier 119 with no select@3 and no selection key", async () => {
     const r = (await runEvals({ cases: evalCases, provider: scriptedProviderForCase })) as Any;
-    expect(r.summary).toMatchObject({ total: 141, passed: 141 });
-    expect(r.summary.byTier.simple).toEqual({ total: 116, passed: 116 });
+    expect(r.summary).toMatchObject({ total: 144, passed: 144 });
+    expect(r.summary.byTier.simple).toEqual({ total: 119, passed: 119 });
     expect(r.summary.byTier.heavy).toMatchObject({ total: 7, passed: 7 });
     for (const c of r.cases.filter((x: Any) => tierOf(byId(x.id).dataset) === "simple"))
       expect(c, c.id).not.toHaveProperty("selection");

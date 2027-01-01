@@ -1,3 +1,4 @@
+import { ROWS_ADDS, undoCoverage } from "./tester-answer-coverage-lines.js";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { MAX_JOIN_DEPTH } from "@paneloom/catalog";
@@ -240,7 +241,7 @@ describe("the three join lines", () => {
       // full-run2-prompt-fixes: put its phrases back to the earlier text
       // filter-line-build-first: the generate filter-only line and the assumptions phrase are put back to the earlier text too
       const back = (t: string) =>
-        undoRows(undoValueRules(undoSnapshot(t)))
+        undoRows(undoValueRules(undoSnapshot(undoCoverage(t))))
           .replace(NEW_TITLE_SENTENCE, OLD_TITLE_SENTENCE)
           .replace(NEW_GEN_LINE, OLD_GEN_LINE)
           .replace('"confidence", "assumptions" }', '"confidence" }')
@@ -272,10 +273,10 @@ describe("ids", () => {
     ["joinPromptVersions", 212, 214],
     ["signalPromptVersions", 213, 215],
     ["signalJoinPromptVersions", 214, 216],
-    ["clarifyPromptVersions", 215, 217],
-    ["clarifyJoinPromptVersions", 216, 218],
-    ["clarifySignalPromptVersions", 217, 219],
-    ["clarifySignalJoinPromptVersions", 218, 220],
+    ["clarifyPromptVersions", 215, 221],
+    ["clarifyJoinPromptVersions", 216, 222],
+    ["clarifySignalPromptVersions", 217, 223],
+    ["clarifySignalJoinPromptVersions", 218, 224],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -296,7 +297,7 @@ describe("ids", () => {
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(
-        kinds.map((k) => `${k}@${allowed - (k.startsWith("chat") ? -6 : -4)}`),
+        kinds.map((k) => `${k}@${allowed - (k.startsWith("chat") ? -10 : -4)}`),
       );
       expect(b.every((x) => x.clarificationAllowed)).toBe(true);
     }
@@ -370,9 +371,9 @@ describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
     expect(f.map((x) => sys("generate", x, 0).length)).toEqual([10889, 12591, 12212, 13914].map((n) => n + SNAPSHOT_ADDS));
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS));
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS + ROWS_ADDS));
     expect(sys("edit", "relations", 0).length).toBe(11001 + 34 + 199 + 330 + 1010 + SNAPSHOT_ADDS);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS + ROWS_ADDS);
   });
   it("bounds (+1 010 of value-rules-in-prompt, + the line of snapshot-measures): generate relations 10 994, both 12 322, edit relations 10 992, chat relations 14 198", () => {
     expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(
@@ -380,7 +381,7 @@ describe("lengths and bounds", () => {
     );
     expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12339 + 49 + 199 + 330 + 1010 + SNAPSHOT_ADDS);
     expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(11009 + 34 + 199 + 330 + 1010 + SNAPSHOT_ADDS);
-    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14084 + 82 + 10 + 330 + 1010 + SNAPSHOT_ADDS);
+    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14084 + 82 + 10 + 330 + 1010 + SNAPSHOT_ADDS + ROWS_ADDS);
   });
   it.each(SHAPES.flatMap((s) => ["relations", "both"].map((f) => [s, f] as const)))(
     "%s / %s: the relation message is the plain one plus its rows, 1 shorter than the empty-group length",

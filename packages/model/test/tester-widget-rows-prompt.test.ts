@@ -1,3 +1,4 @@
+import { ROWS_ADDS } from "./tester-answer-coverage-lines.js";
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
@@ -139,10 +140,10 @@ describe("prompt versions of widget-rows", () => {
     ["joinPromptVersions", 212, 214],
     ["signalPromptVersions", 213, 215],
     ["signalJoinPromptVersions", 214, 216],
-    ["clarifyPromptVersions", 215, 217],
-    ["clarifyJoinPromptVersions", 216, 218],
-    ["clarifySignalPromptVersions", 217, 219],
-    ["clarifySignalJoinPromptVersions", 218, 220],
+    ["clarifyPromptVersions", 215, 221],
+    ["clarifyJoinPromptVersions", 216, 222],
+    ["clarifySignalPromptVersions", 217, 223],
+    ["clarifySignalJoinPromptVersions", 218, 224],
   ];
   it.each(T)("the eight tables: %s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -158,8 +159,8 @@ describe("prompt versions of widget-rows", () => {
     const i = FAMS.indexOf(f);
     for (const p of [0, 1]) {
       for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${215 + i}`);
-      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${217 + i}`);
-      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${217 + i}`);
+      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${221 + i}`);
+      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${221 + i}`);
     }
     for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${211 + i}`);
     expect(build("chat", f, 2).id).toBe(`chat@${213 + i}`);
@@ -221,13 +222,13 @@ describe("size bounds after widget-rows", () => {
     chat: [13716, 15448, 15039, 16771],
   };
   // snapshot-measures: every message is longer by the one line
-  const L: Record<string, number[]> = Object.fromEntries(Object.entries(L0).map(([k, v]) => [k, v.map((n) => n + SNAPSHOT_ADDS)]));
+  const L: Record<string, number[]> = Object.fromEntries(Object.entries(L0).map(([k, v]) => [k, v.map((n) => n + SNAPSHOT_ADDS + (k === "chat" ? ROWS_ADDS : 0))]));
   it.each(Object.keys(L))(
     "%s lengths, each 330 (+1 010 of value-rules-in-prompt, + the line of snapshot-measures) longer than after filter-line-scope",
     (s) => {
       for (const p of [0, 1]) expect(FAMS.map((f) => sys(s, f, p).length)).toEqual(L[s]);
       expect(sys("generate", "plain", 0).length - 330 - 1010 - SNAPSHOT_ADDS).toBe(9549);
-      expect(sys("chat-scoped", "plain", 0).length - 330 - 1010 - SNAPSHOT_ADDS).toBe(12081);
+      expect(sys("chat-scoped", "plain", 0).length - 330 - 1010 - SNAPSHOT_ADDS - ROWS_ADDS).toBe(12081);
     },
   );
   const B: Record<string, number[][]> = {
@@ -268,9 +269,9 @@ describe("size bounds after widget-rows", () => {
   );
   it("records the room: generate plain 11 922, scoped chat plain 14 454", () => {
     expect(sys("generate", "plain", 0).length).toBe(10889 + SNAPSHOT_ADDS);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS + ROWS_ADDS);
     expect(Math.floor(1.05 * 11743) - (10889 + SNAPSHOT_ADDS)).toBe(408);
-    expect(Math.floor(1.05 * 14855) - (13421 + SNAPSHOT_ADDS)).toBe(1143);
+    expect(Math.floor(1.05 * 14855) + ROWS_ADDS - (13421 + SNAPSHOT_ADDS + ROWS_ADDS)).toBe(1143);
   });
   it("promptLimits are unchanged", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

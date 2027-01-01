@@ -205,10 +205,10 @@ describe("ids and sizes", () => {
     ["joinPromptVersions", 212, 214],
     ["signalPromptVersions", 213, 215],
     ["signalJoinPromptVersions", 214, 216],
-    ["clarifyPromptVersions", 215, 217],
-    ["clarifyJoinPromptVersions", 216, 218],
-    ["clarifySignalPromptVersions", 217, 219],
-    ["clarifySignalJoinPromptVersions", 218, 220],
+    ["clarifyPromptVersions", 215, 221],
+    ["clarifyJoinPromptVersions", 216, 222],
+    ["clarifySignalPromptVersions", 217, 223],
+    ["clarifySignalJoinPromptVersions", 218, 224],
   ];
   it.each(T)("the table %s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -233,7 +233,7 @@ describe("ids and sizes", () => {
       for (const s of SHAPES)
         for (const p of [0, 1, 2]) built.add(Number(build(s, schema, p).id.split("@")[1]));
     for (let n = 123; n <= 194; n++) expect(built.has(n), `${n}`).toBe(false);
-    for (const n of built) expect(n >= 211 && n <= 220, `${n}`).toBe(true);
+    for (const n of built) expect((n >= 211 && n <= 218) || (n >= 221 && n <= 224), `${n}`).toBe(true);
   });
   it("promptLimits stay 24 500", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

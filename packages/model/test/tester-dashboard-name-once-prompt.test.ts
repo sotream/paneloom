@@ -1,3 +1,4 @@
+import { ROWS_ADDS } from "./tester-answer-coverage-lines.js";
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
@@ -110,10 +111,10 @@ describe("prompt versions of dashboard-name-once", () => {
     ["joinPromptVersions", 212, 214],
     ["signalPromptVersions", 213, 215],
     ["signalJoinPromptVersions", 214, 216],
-    ["clarifyPromptVersions", 215, 217],
-    ["clarifyJoinPromptVersions", 216, 218],
-    ["clarifySignalPromptVersions", 217, 219],
-    ["clarifySignalJoinPromptVersions", 218, 220],
+    ["clarifyPromptVersions", 215, 221],
+    ["clarifyJoinPromptVersions", 216, 222],
+    ["clarifySignalPromptVersions", 217, 223],
+    ["clarifySignalJoinPromptVersions", 218, 224],
   ];
   it.each(T)(
     "%s: generate, repair, edit, edit-repair stay, chat and chat-repair move by 8",
@@ -133,9 +134,9 @@ describe("prompt versions of dashboard-name-once", () => {
     (f) => {
       const i = FAMS.indexOf(f);
       for (const p of [0, 1]) {
-        expect(build("chat", f, p).id).toBe(`chat@${217 + i}`);
-        expect(build("chat-scoped", f, p).id).toBe(`chat@${217 + i}`);
-        expect(build("chat-repair", f, p).id).toBe(`chat-repair@${217 + i}`);
+        expect(build("chat", f, p).id).toBe(`chat@${221 + i}`);
+        expect(build("chat-scoped", f, p).id).toBe(`chat@${221 + i}`);
+        expect(build("chat-repair", f, p).id).toBe(`chat-repair@${221 + i}`);
         expect(build("generate", f, p).id).toBe(`generate@${215 + i}`);
       }
       expect(build("chat", f, 2).id).toBe(`chat@${213 + i}`);
@@ -154,9 +155,9 @@ describe("prompt versions of dashboard-name-once", () => {
 describe("the room bound moves by the length of the difference only", () => {
   it("the unscoped chat messages are longer by the difference of the two sentences, the others by nothing", () => {
     expect(NEW.length - OLD.length).toBe(98);
-    expect(sys("chat", "plain", 0).length).toBe(13716 + SNAPSHOT_ADDS);
-    expect(sys("chat-repair", "plain", 0).length).toBe(12380 + SNAPSHOT_ADDS);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS);
+    expect(sys("chat", "plain", 0).length).toBe(13716 + SNAPSHOT_ADDS + ROWS_ADDS);
+    expect(sys("chat-repair", "plain", 0).length).toBe(12380 + SNAPSHOT_ADDS + ROWS_ADDS);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS + ROWS_ADDS);
     expect(sys("generate", "plain", 0).length).toBe(10889 + SNAPSHOT_ADDS);
   });
 });
