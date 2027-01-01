@@ -227,6 +227,18 @@ describe("review fixes (#982)", () => {
     expect(grows()).toEqual(drawn);
   });
 
+  it("a press on a gutter reaches the document, so an open popover or menu closes on it", () => {
+    const api = fakeApi();
+    answerAll(api);
+    renderCanvas(api, { dashboard: ROWS });
+    const away = vi.fn();
+    document.addEventListener("pointerdown", away);
+    fireEvent.pointerDown(screen.getByRole("separator", { name: "Height of row 1" }), { button: 0, pointerType: "mouse" });
+    fireEvent.pointerUp(window);
+    document.removeEventListener("pointerdown", away);
+    expect(away).toHaveBeenCalledTimes(1);
+  });
+
   it("a press on a gutter with no movement is a click: it clears the selection as the empty canvas does", async () => {
     const api = fakeApi();
     answerAll(api);

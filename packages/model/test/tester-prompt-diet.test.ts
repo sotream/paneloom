@@ -1,3 +1,4 @@
+import { ROWS_ADDS, ROWS_LINE } from "./tester-answer-coverage-lines.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as model from "../src/index.js";
@@ -199,6 +200,12 @@ function expected(shape: Shape, family: string, prior: number): string {
     l.startsWith('- Example from another domain: "the ten latest loans'),
   );
   out.splice(tableEnd + 1, 0, DATA_LINE, KEY_LINE, SNAPSHOT_LINE); // snapshot-measures: one more line right after the two
+  // answer-coverage: one line right after the one on the size of a question, in the chat kinds with a question allowed
+  if (ask && isChat(shape)) {
+    const size = out.findIndex((l) => l.startsWith("- A question is at most 200 characters"));
+    if (size < 0) throw new Error("no size line");
+    out.splice(size + 1, 0, ROWS_LINE);
+  }
   return out.join("\n");
 }
 
@@ -311,7 +318,8 @@ describe("only the identifier line and the empty-group sentence changed: each sy
         330 +
         (isChat(s) && s !== "chat-scoped" ? 98 : 0) +
         1010 +
-        SNAPSHOT_ADDS,
+        SNAPSHOT_ADDS +
+        (isChat(s) && p === "0" ? ROWS_ADDS : 0),
     ); // snapshot-measures: + the one line (SNAPSHOT_ADDS); dashboard-name-once: +98 in the unscoped chat kinds (the title sentence); widget-rows: +330 in every message (the layout line and the row sizes of the catalog description) // filter-line-scope: +65 more in the generate kinds with a question; filter-line-build-first: +10 everywhere, +124 more in the generate kinds with a question; full-run2-prompt-fixes: +49 generate/repair, +34 edit, chat +82 with a question allowed and +49 with none; full-run-prompt-fixes: +17 generate kinds, +18 chat kinds with a question allowed; count-unique-wording: 1 shorter in the data-check families; readable-names-model: +138 (chat kinds +126 with no question, -6 with one)
     expect(ID.length + 1).toBe(151);
     expect(count(t, ID)).toBe(1);
@@ -620,7 +628,7 @@ describe("every system message is shorter, by kind", () => {
   );
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
     expect(fam.map((f) => system("generate", f, 0).length)).toEqual([10889, 12591, 12212, 13914].map((n) => n + SNAPSHOT_ADDS));
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS));
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS + ROWS_ADDS));
   });
 });
 
@@ -630,10 +638,10 @@ describe("ids", () => {
     ["joinPromptVersions", 212, 214],
     ["signalPromptVersions", 213, 215],
     ["signalJoinPromptVersions", 214, 216],
-    ["clarifyPromptVersions", 215, 217],
-    ["clarifyJoinPromptVersions", 216, 218],
-    ["clarifySignalPromptVersions", 217, 219],
-    ["clarifySignalJoinPromptVersions", 218, 220],
+    ["clarifyPromptVersions", 215, 221],
+    ["clarifyJoinPromptVersions", 216, 222],
+    ["clarifySignalPromptVersions", 217, 223],
+    ["clarifySignalJoinPromptVersions", 218, 224],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({
@@ -652,7 +660,7 @@ describe("ids", () => {
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
       expect(b.map((x) => x.id)).toEqual(
-        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [211, 212, 213, 214][o]!}`),
+        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 10 : 4) + [211, 212, 213, 214][o]!}`),
       );
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
@@ -680,7 +688,7 @@ describe("ids", () => {
           const m = n;
           expect(
             (isChat(k as Shape)
-              ? [213, 214, 215, 216, 217, 218, 219, 220]
+              ? [213, 214, 215, 216, 221, 222, 223, 224]
               : [211, 212, 213, 214, 215, 216, 217, 218]
             ).includes(m),
             `${k}@${v}`,

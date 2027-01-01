@@ -4,6 +4,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+- **Added (chat):** when the answers to a question of Ask AI cover different rows, each one says what it covers before you pick ("2,096 of 3,044 rows, Jan–Aug"). The rows are counted by the service, never by the model (#1305).
 - **Changed (model):** negative money (returns, refunds) stays in a sum or average unless you ask to leave it out; the model asks when one column mixes amounts with and without tax or in two currencies, and marks a mix it builds anyway as low confidence; it no longer says "all" for a filtered query; a column that only gives the unit is grouped by instead of asked about, and an assumption names the table taken when another could answer too (#1259).
 - **Fixed (model):** an assumption that says values are shown as stored names its column in `spellings`, and no sentence is written when nothing is left out.
 - **Fixed (image labels):** the label `licenses` says `Apache-2.0` instead of `NOASSERTION`, and `base.name` names the base image without a digest that went stale.

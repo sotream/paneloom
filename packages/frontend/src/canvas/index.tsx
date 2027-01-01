@@ -412,8 +412,8 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   // ---- resizing by the corner and the gutters: whole columns and rows, the rows follow the pointer, Escape cancels, the release saves
   function startResize(id: string, e: ReactPointerEvent<HTMLElement>, by: "corner" | "w" | "h") {
     if (!arrange || !fine || e.button !== 0 || e.pointerType === "touch") return;
+    // not stopped: an open menu or popover closes on this press
     e.preventDefault();
-    e.stopPropagation();
     const [x0, y0] = [e.clientX, e.clientY];
     const start = rows;
     const r = start.find((x) => x.ids.includes(id))!;
@@ -553,6 +553,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
               highlight={changed[w.id] ?? 0}
               covered={covered === true}
               style={style}
+              drawnRows={h}
               placeholder={drag?.id === w.id}
               hand={
                 arrange
@@ -590,7 +591,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
                 const noted = (body: React.ReactNode, min: number) => <Noted notes={notes} min={min}>{body}</Noted>;
                 switch (w.component) {
                   case "KpiCard":
-                    return <KpiCard widget={w} result={result} notes={notes} lowConfidence={shellLow} drawnRows={h} />;
+                    return <KpiCard widget={w} result={result} lowConfidence={shellLow} drawnRows={h} />;
                   case "LineChart":
                     return (
                       <ViewSwap table={table}>
@@ -683,6 +684,7 @@ function WidgetFrame({
   highlight,
   covered,
   style,
+  drawnRows,
   placeholder,
   hand,
   selected,
@@ -709,6 +711,8 @@ function WidgetFrame({
   highlight: number;
   covered: boolean;
   style: CSSProperties;
+  /** The height the widget is drawn at, which can differ from its stored one. */
+  drawnRows: number;
   /** The widget is being moved: its place stays as an empty box. */
   placeholder?: boolean;
   /** Moving and resizing by hand (an editor on a canvas of 600 px or more): the props of the shell's grip and corner. */
@@ -819,7 +823,7 @@ function WidgetFrame({
         onRetry={onRetry}
         onCancel={onCancel}
         {...((failure?.code === "E_QUERY_TOO_EXPENSIVE" || column) && { errorAction: editor ? { label: "Ask AI to fix", onClick: () => onFix(fixRequest(column ? state?.columnProblem : undefined)) } : null })}
-        {...(failure && !column && { ...(widget.layout.h > 2 && { errorCode: failure.code }), errorMessage: failure.sentence })}
+        {...(failure && !column && { ...(widget.layout.h > 2 && drawnRows > 2 && { errorCode: failure.code }), errorMessage: failure.sentence })}
         {...(column && { errorTitle: column.title, errorMessage: column.text })}
         {...(cancelled && { emptyTitle: QUERY_CANCELLED, emptyDetail: cancelledDetail(state?.elapsedMs), emptyCentred: true, emptyAction: { label: "Retry", onClick: onRetry } })}
         {...(empty && { emptyTitle: outside ? PERIOD_OUTSIDE_DATA : emptyTitle(shown.query) })}

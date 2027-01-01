@@ -1,4 +1,5 @@
 import type { Dashboard } from "@paneloom/catalog";
+import type { ClarificationRows } from "@paneloom/model";
 import type { Check } from "./cases.js";
 
 export type CheckResult = {
@@ -12,7 +13,7 @@ export type EvalOutcome = {
   status: "ok" | "partial" | "clarification" | "failed";
   dashboard?: Dashboard;
   widgets?: { status: "ok" | "error" }[];
-  clarification?: { options: string[] };
+  clarification?: { options: string[]; rows?: ClarificationRows };
   /** A chat case: what the turn did. `before` is the dashboard it started from; `dashboard` above is the one after it. */
   /** How the tables of the model's step 2 were chosen; present only when table selection ran. */
   selection?: { via: string; tables: string[]; total: number; chosen?: string[] };
@@ -91,6 +92,14 @@ const filterValues = (f: W["query"]["filters"][number]): unknown[] => {
   return Array.isArray(v) ? v : v === undefined ? [] : [v];
 };
 
+/** One condition of an option as a comparable text: the base table's name is left out, and a yes/no column has one way to say a value (`neq true` and `in [false]` are `eq false`). */
+function conditionKey(table: string, f: { field: string; op: string; value?: unknown; table?: unknown }): string {
+  let { op, value } = f;
+  if (op === "in" && Array.isArray(value) && value.length === 1) [op, value] = ["eq", value[0]];
+  if (op === "neq" && typeof value === "boolean") [op, value] = ["eq", !value];
+  return JSON.stringify([f.table === undefined || f.table === table ? null : f.table, f.field, op, value ?? null]);
+}
+
 export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksContext): Promise<CheckResult> {
   const type = String(check.type);
   const widgets: W[] = o.dashboard?.widgets ?? [];
@@ -144,6 +153,24 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const cols = values.map(norm);
       const bad = (o.clarification?.options ?? []).find((x) => !cols.some((c) => norm(x).includes(c)));
       return bad === undefined ? pass(type) : fail(type, `the option "${bad}" is not a column of the table or a label for one`);
+    }
+    case "option_rows": {
+      // answer-coverage: `none` passes only without `rows`; else every list of `lists` is the filter of one option, in any order, and any other option keeps every row
+      const c = o.clarification;
+      if (check["none"] === true) return c?.rows === undefined ? pass(type) : fail(type, "the question has rows");
+      if (!c?.rows) return fail(type, c ? "the question has no rows" : "the result is not a clarification");
+      if (c.rows.table !== check["table"]) return fail(type, `the rows are of ${c.rows.table}, expected ${String(check["table"])}`);
+      const { table } = c.rows;
+      const keyOf = (l: ClarificationRows["filters"][number]) => l.map((f) => conditionKey(table, f)).sort().join(" and ");
+      const wanted = (check["lists"] as ClarificationRows["filters"]).map(keyOf);
+      const got = c.rows.filters.map(keyOf);
+      const missing = wanted.find((w) => got.filter((g) => g === w).length !== 1);
+      if (missing !== undefined) return fail(type, `not exactly one option keeps ${missing}`);
+      const other = got.find((g) => g !== "" && !wanted.includes(g));
+      if (other !== undefined) return fail(type, `an option keeps ${other}`);
+      // the app counts: no option of these questions has a reason for a digit
+      const counted = c.options.find((x) => /\d/.test(x));
+      return counted === undefined ? pass(type) : fail(type, `the option "${counted}" holds a number`);
     }
     case "any_of": {
       // `of` is a list of alternatives, each a list of checks; the check passes when every check of one alternative passes

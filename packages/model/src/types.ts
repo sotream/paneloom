@@ -51,7 +51,9 @@ export type SchemaTableInput = { name: string; kind?: string; /** Row count; `ro
 /** `relations`: the foreign keys a join may use, for the validator and for the join prompts (which list `from` and `to`, and the name only where a pair needs a `via`); a relation names no column. */
 export type SchemaInput = { namespace?: string; tables: SchemaTableInput[]; truncated?: boolean; relations?: { name: string; from: string; to: string }[] };
 
-export type Clarification = { question: string; options: string[] };
+export type Clarification = { question: string; options: string[]; /** A chat question only: what each option would filter, as the model wrote it (not checked against the schema). */ rows?: ClarificationRows };
+/** One list of query conditions per option, in the order of the options, on columns of `table`; an empty list keeps every row. */
+export type ClarificationRows = { table: string; filters: { field: string; op: string; value?: unknown }[][] };
 export type Capabilities = { aggregations: string[]; operators: string[]; buckets: string[] };
 
 export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | "chat@1" | "chat-repair@1" | "chat@2" | "chat-repair@2" | "chat@3" | "chat-repair@3" | "chat@4" | "chat-repair@4"
@@ -346,7 +348,11 @@ export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | 
   | "generate@215" | "repair@215" | "edit@215" | "edit-repair@215" | "chat@217" | "chat-repair@217"
   | "generate@216" | "repair@216" | "edit@216" | "edit-repair@216" | "chat@218" | "chat-repair@218"
   | "generate@217" | "repair@217" | "edit@217" | "edit-repair@217" | "chat@219" | "chat-repair@219"
-  | "generate@218" | "repair@218" | "edit@218" | "edit-repair@218" | "chat@220" | "chat-repair@220";
+  | "generate@218" | "repair@218" | "edit@218" | "edit-repair@218" | "chat@220" | "chat-repair@220"
+  | "chat@221" | "chat-repair@221"
+  | "chat@222" | "chat-repair@222"
+  | "chat@223" | "chat-repair@223"
+  | "chat@224" | "chat-repair@224";
 
 export type WidgetOutcome = {
   index: number;

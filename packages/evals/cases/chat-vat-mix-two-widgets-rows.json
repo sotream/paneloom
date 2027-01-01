@@ -1,0 +1,55 @@
+{
+  "id": "chat-vat-mix-two-widgets-rows",
+  "dataset": "billing",
+  "category": "chat",
+  "title": "Two widgets on amounts with and without VAT: one question, each option has its filter",
+  "prompt": "Total sales and sales by month",
+  "chat": {
+    "dashboard": {
+      "version": 2,
+      "title": "New dashboard",
+      "widgets": []
+    }
+  },
+  "checks": [
+    {
+      "type": "status",
+      "equals": "clarification"
+    },
+    {
+      "type": "chat_outcome",
+      "equals": "clarify"
+    },
+    {
+      "type": "clarification",
+      "minOptions": 2,
+      "maxOptions": 3
+    },
+    {
+      "type": "option_rows",
+      "table": "invoices",
+      "lists": [
+        [
+          {
+            "field": "vat_included",
+            "op": "eq",
+            "value": true
+          }
+        ],
+        [
+          {
+            "field": "vat_included",
+            "op": "eq",
+            "value": false
+          }
+        ]
+      ]
+    }
+  ],
+  "rule": {
+    "quote": "would mix two bases",
+    "names": [
+      "invoices.vat_included"
+    ]
+  }
+}

@@ -1,6 +1,7 @@
-import { singularNoun } from "@paneloom/catalog/describe-query";
+import { dataCoversText, singularNoun } from "@paneloom/catalog/describe-query";
 import { formatDay, formatDayTime, formatTime, isoDayOf } from "@paneloom/catalog/date-format";
 import { ApiError } from "./api.js";
+import type { AnswerCoverage } from "./types.js";
 import { tooExpensiveSentence, words, type TooExpensive } from "./canvas/error-codes.js";
 
 export const GENERIC = "Something went wrong. Try again.";
@@ -314,6 +315,18 @@ export const missingNote = (missing: number, total: number, label: string, days:
     : `${rowsOf(missing)} on ${days.length === 1 ? days[0] : `${grouped(days.length)} days`} ${has(missing)} no ${label}`;
 /** "54 rows with a negative amount left out", "1 row with amount of 0 or less left out". */
 export const leftOutNote = (count: number, label: string, zeroToo: boolean) => `${rowsOf(count)} with ${zeroToo ? `${label} of 0 or less` : `a negative ${label}`} excluded`;
+/** "948 of 3,044 rows are not counted · data until 31 Aug · only rows where vat included is false". `from` and `until` are written by the caller, `conditions` in words. */
+export const notCountedNote = (rows: number, total: number, dates: { from?: string | undefined; until?: string | undefined }, conditions: readonly string[]) => {
+  const { from, until } = dates;
+  const data = from && until ? `data ${from} – ${until}` : until ? `data until ${until}` : from ? `data from ${from}` : undefined;
+  return [`${grouped(rows)} of ${rowsOf(total)} ${rows === 1 ? "is" : "are"} not counted`, ...(data ? [data] : []), ...(conditions.length > 0 ? [`only rows where ${conditions.join(" and ")}`] : [])].join(" · ");
+};
+/** "2,096 of 3,044 rows, Jan–Aug", "All 3,044 rows, mixed": the second line of an answer. `years`: a month is shown with its year. */
+export const coverageText = ({ rows, total, mixed, from, until }: AnswerCoverage, years = false) => {
+  const all = rows === total ? `All ${rowsOf(total)}` : `${grouped(rows)} of ${rowsOf(total)}`;
+  const span = from && until ? dataCoversText(from, until) : undefined;
+  return [all, ...(span ? [years ? span : span.replace(/ \d{4}/g, "")] : []), ...(mixed ? ["mixed"] : [])].join(", ");
+};
 const spaced = (field: string) => field.replace(/_/g, " ");
 /** "Ticket no repeats: 400 rows, 380 distinct". */
 export const repeatsNote = (column: string, rows: number, distinct: number) => {

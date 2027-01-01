@@ -56,6 +56,20 @@ export function useTopLayer(popup: RefObject<HTMLElement | null>, anchor: RefObj
       el.style.left = `${Math.max(margin, Math.min(left, window.innerWidth - w - margin))}px`;
     };
     place();
+    // the anchor also moves with no scroll or resize of its own (the page lays out again after a window resize): it is followed frame by frame while open
+    const boxOf = () => {
+      const t = anchor.current?.getBoundingClientRect();
+      return t ? `${t.left},${t.top},${t.width},${t.height}` : "";
+    };
+    let seen = boxOf();
+    let frame = requestAnimationFrame(function follow() {
+      const now = boxOf();
+      if (now !== seen) {
+        seen = now;
+        place();
+      }
+      frame = requestAnimationFrame(follow);
+    });
     // a scroll inside the popup (its own list) must not place it again: that resets its max-height and the list loses its scroll position
     const onScroll = (e: Event) => {
       if (!(e.target instanceof Node && el.contains(e.target))) place();
@@ -66,6 +80,7 @@ export function useTopLayer(popup: RefObject<HTMLElement | null>, anchor: RefObj
     const vv = pin ? window.visualViewport : null;
     vv?.addEventListener("resize", place);
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", place);
       vv?.removeEventListener("resize", place);

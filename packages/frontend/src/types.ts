@@ -233,6 +233,8 @@ export interface RunResult {
   missing?: { field: string; missing: number; total: number; /** sum_last: the used days (ISO) that have a gap. */ days?: string[] }[];
   /** Rows a cleaning filter left out as negative (`zeroToo`: 0 or less), counted under the other filters. */
   leftOut?: { field: string; count: number; zeroToo: boolean }[];
+  /** The rows that the widget's `unasked` filters leave out, of those that pass the other filters; `from` and `until` (ISO days) when the rows that stay start later or end earlier. */
+  notCounted?: { rows: number; total: number; from?: string; until?: string };
   /** Id-like columns of the widget's table that repeat (distinct below rows). Counts only, never values. */
   repeats?: { column: string; rows: number; distinct: number }[];
   /** Rows of the first avg (else sum) field that are 0 or less (negative only for a sum); only above 0. */
@@ -257,6 +259,8 @@ export interface Selection {
   total: number;
 }
 
+/** The rows of an answer and of its table; the first and last day (YYYY-MM-DD) when they are not the table's; `mixed`: an answer with no filter. */
+export type AnswerCoverage = { rows: number; total: number; mixed?: true; from?: string; until?: string };
 export type ChatOutcome = "changes" | "clarify" | "message" | "propose_remove" | "propose_merge" | "merged" | "propose_rows" | "rows_decided";
 
 /** One group of spellings of a finding (`value-merge-chat`): what a merge of it would make. */
@@ -384,6 +388,10 @@ export interface ChatMessageView {
     room?: number;
     restored?: { widgetId: string; paths: string[] }[];
     options?: string[];
+    /** `clarify` whose options keep different rows: what each covers, in the order of the options, counted by the server. */
+    coverage?: AnswerCoverage[];
+    /** The dates of the table cross a calendar year: a month of `coverage` is shown with its year. */
+    coverageYears?: true;
     widgets?: { id: string; title: string; type?: string }[];
     /** The tables the model looked at on a large source (`table-selection`). */
     selection?: Selection;

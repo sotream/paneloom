@@ -1,3 +1,4 @@
+import { ROWS_ADDS } from "./tester-answer-coverage-lines.js";
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
@@ -92,10 +93,10 @@ describe("the eight tables", () => {
     ["joinPromptVersions", 212, 214],
     ["signalPromptVersions", 213, 215],
     ["signalJoinPromptVersions", 214, 216],
-    ["clarifyPromptVersions", 215, 217],
-    ["clarifyJoinPromptVersions", 216, 218],
-    ["clarifySignalPromptVersions", 217, 219],
-    ["clarifySignalJoinPromptVersions", 218, 220],
+    ["clarifyPromptVersions", 215, 221],
+    ["clarifyJoinPromptVersions", 216, 222],
+    ["clarifySignalPromptVersions", 217, 223],
+    ["clarifySignalJoinPromptVersions", 218, 224],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -120,7 +121,7 @@ describe("the eight tables", () => {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
         kinds.map(
           (k) =>
-            `${k}@${base[i]! - (k.startsWith("chat") ? (base === ALLOWED ? -6 : -2) : base === ALLOWED ? -4 : 0)}`,
+            `${k}@${base[i]! - (k.startsWith("chat") ? (base === ALLOWED ? -10 : -2) : base === ALLOWED ? -4 : 0)}`,
         ),
       );
     }
@@ -193,7 +194,7 @@ describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
     expect(f.map((x) => system("generate", x, 0).length)).toEqual([10889, 12591, 12212, 13914].map((n) => n + SNAPSHOT_ADDS));
-    expect(f.map((x) => system("chat", x, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS));
+    expect(f.map((x) => system("chat", x, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS + ROWS_ADDS));
   });
   it("the bounds of the data-check families", () => {
     expect(system("generate", "checks", 0).length).toBeLessThanOrEqual(

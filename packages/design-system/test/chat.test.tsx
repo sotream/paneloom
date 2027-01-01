@@ -392,6 +392,17 @@ describe("the conversation parts", () => {
     expect(pick).toHaveBeenCalledWith("channel");
   });
 
+  it("with notes every option is a ChatOption: two lines in its name, and the pick is the first", async () => {
+    const pick = vi.fn();
+    const { container } = render(<ChatOptions options={["Only without VAT", "Add them as stored"]} notes={["2,096 of 3,044 rows, Jan–Aug", "All 3,044 rows, mixed"]} onPick={pick} />);
+    expect(container.querySelectorAll(".pl-options > .pl-chat-option")).toHaveLength(2);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Only without VAT 2,096 of 3,044 rows, Jan–Aug" }));
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(pick.mock.calls).toEqual([["Only without VAT"], ["Add them as stored"]]);
+  });
+
   it("the scope chip names the widget and clears it", async () => {
     const clear = vi.fn();
     render(<ScopeChip title="Sales by category" onClear={clear} />);

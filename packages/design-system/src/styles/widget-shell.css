@@ -35,6 +35,8 @@
 
 .pl-shell__body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; overflow: clip; box-sizing: border-box; padding: var(--space-2) var(--layout-widget-padding) var(--layout-widget-padding); }
 .pl-shell__body--with-footer { padding-bottom: var(--space-3); }
+/* A KPI 2 rows high (160 px): no padding above the value and space-3 below, so the value, the change and two lines of note (or a meter and one) fit. */
+.pl-shell__body:has(> .pl-shell__slot > :is(.pl-kpi--inline, .pl-kpi--two-rows)) { padding-top: 0; padding-bottom: var(--space-3); }
 /* An error is two lines of reason under its title and a footer: it must fit a widget 2 rows high (160 px: 56 header, 62 body, 40 footer: 4 + 20 title + 4 + 32 reason). */
 .pl-shell__body--error { padding-top: var(--space-1); }
 .pl-shell__body--error.pl-shell__body--with-footer { padding-bottom: 0; }

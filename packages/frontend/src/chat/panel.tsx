@@ -9,7 +9,7 @@ import { FindingRowsDialog, rowCardText, rowCardTitle } from "./row-finding.js";
 import { layoutOf, nameError, type FindingBlock, type FindingButton } from "./findings.js";
 import { useIdeasMenu } from "./ideas-menu.js";
 import { SourceTrigger } from "./source-picker.js";
-import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_PICK_FAILED, CHAT_PLACEHOLDER, CHAT_PLACEHOLDER_NEW, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, readFailures, serverTokenName, sourceErrors, roomLine } from "../messages.js";
+import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_PICK_FAILED, CHAT_PLACEHOLDER, CHAT_PLACEHOLDER_NEW, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, coverageText, errorText, readFailures, serverTokenName, sourceErrors, roomLine } from "../messages.js";
 import type { ChatMessageView, Dashboard, FindingDetailView, RowFindingDetailView, SourceView } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
@@ -730,7 +730,7 @@ export function AskAi(p: AskAiProps) {
         {m.outcome === "clarify" && m.id !== dropped && last?.m.id === m.id && !turn && p.editor && (
           // the model's own options win; with none, up to three ideas of the source that the dashboard does not show yet, and "More ideas" opens the menu
           (m.detail?.options?.length ?? 0) > 0
-            ? <ChatOptions options={m.detail?.options ?? []} onPick={(o) => void send(o, version, undefined, false, true)} />
+            ? <ChatOptions options={m.detail?.options ?? []} notes={m.detail?.coverage?.map((c) => coverageText(c, m.detail?.coverageYears))} onPick={(o) => void send(o, version, undefined, false, true)} />
             : <ChatOptions options={suggested.state === "ok" ? dataIdeas(suggested.data.suggestions, widgets.map(canvasTitle)) : []} onPick={(o) => void send(o, version, undefined, false, true)} onMoreIdeas={menu.open} />
         )}
         {m.outcome === "message" && last?.m.id === m.id && !turn && ideas.length > 0 && <ChatOptions options={ideas} onPick={(o) => void send(o, version, undefined, false, true)} />}

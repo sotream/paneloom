@@ -313,11 +313,15 @@ export function inSentence(name: string): string {
 const sentenceField = (query: QuerySpec, r: Ref): string =>
   tableKey(query, r) === "" ? inSentence(humanColumn(r.field)) : `${inSentence(humanColumn(r.field))} (${inSentence(humanField(tableKey(query, r)))})`;
 
+/** One condition of a query inside a sentence ("stage is won", "vat included is false"). */
+export const conditionText = (query: QuerySpec, f: Condition): string =>
+  conditionLine(query, f, (r) => `${sentenceField(query, r)}${f.op === "between" ? " is" : ""}`, readableValue);
+
 /** The title of an empty widget: what was asked, from the query alone ("No leads from 1 to 28 Feb 2025 where stage is won"). */
 export function emptyTitle(query: QuerySpec): string {
   const period = periodOf(query);
   const periodAt = new Set(periodFilterIndexes(query));
-  const others = query.filters.filter((_, i) => !periodAt.has(i)).map((f) => conditionLine(query, f, (r) => sentenceField(query, r), readableValue));
+  const others = query.filters.filter((_, i) => !periodAt.has(i)).map((f) => conditionText(query, f));
   let title = `No ${tableNoun(query.table)}`;
   if (period) title += ` ${shortDateRange(period.from, period.to)}`;
   others.slice(0, 2).forEach((c, i) => (title += `${i === 0 ? " where " : " and "}${c}`));

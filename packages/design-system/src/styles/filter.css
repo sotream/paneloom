@@ -56,6 +56,11 @@
 .pl-filter-bar__filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); flex: 1 1 auto; min-width: 0; }
 .pl-filter-bar__end { display: flex; align-items: center; gap: var(--space-3); flex: none; }
 .pl-filter-bar__note { color: var(--color-text-muted); }
+/* a narrow window: "Applies to" and "Reset" take their own line under the filters */
+@media (max-width: 599px) {
+  .pl-filter-bar { flex-wrap: wrap; }
+  .pl-filter-bar__end { margin-left: auto; }
+}
 
 /* Quiet (the Dashboards toolbar's Source and Sort): no fill and no border at rest (the border is transparent so the size stays), surface-hover on hover and while open. */
 .pl-filter-trigger--quiet { min-width: 0; max-width: 280px; gap: 6px; padding-right: var(--space-2); background: transparent; border-color: transparent; }

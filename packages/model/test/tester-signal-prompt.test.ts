@@ -139,8 +139,8 @@ describe("ids", () => {
       "repair@217",
       "edit@217",
       "edit-repair@217",
-      "chat@219",
-      "chat-repair@219",
+      "chat@223",
+      "chat-repair@223",
     ]);
   });
   it("data checks and a relation", () => {
@@ -149,8 +149,8 @@ describe("ids", () => {
       "repair@218",
       "edit@218",
       "edit-repair@218",
-      "chat@220",
-      "chat-repair@220",
+      "chat@224",
+      "chat-repair@224",
     ]);
   });
   it("no data checks keeps the old ids", () => {
@@ -159,16 +159,16 @@ describe("ids", () => {
       "repair@215",
       "edit@215",
       "edit-repair@215",
-      "chat@217",
-      "chat-repair@217",
+      "chat@221",
+      "chat-repair@221",
     ]);
     expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual([
       "generate@216",
       "repair@216",
       "edit@216",
       "edit-repair@216",
-      "chat@218",
-      "chat-repair@218",
+      "chat@222",
+      "chat-repair@222",
     ]);
   });
 });

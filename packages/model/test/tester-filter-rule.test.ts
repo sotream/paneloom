@@ -106,10 +106,10 @@ describe("version tables", () => {
     ["joinPromptVersions", 212, 214],
     ["signalPromptVersions", 213, 215],
     ["signalJoinPromptVersions", 214, 216],
-    ["clarifyPromptVersions", 215, 217],
-    ["clarifyJoinPromptVersions", 216, 218],
-    ["clarifySignalPromptVersions", 217, 219],
-    ["clarifySignalJoinPromptVersions", 218, 220],
+    ["clarifyPromptVersions", 215, 221],
+    ["clarifyJoinPromptVersions", 216, 222],
+    ["clarifySignalPromptVersions", 217, 223],
+    ["clarifySignalJoinPromptVersions", 218, 224],
   ];
   it.each(T)("%s", (name, g, c) => {
     expect(M[name]).toEqual({
@@ -127,7 +127,7 @@ describe("ids", () => {
   it.each(FAMILIES)("%s: question allowed gives @75(chat -2)", (_n, schema, fam) => {
     const b = kinds.map((k) => build(k, schema, 0));
     expect(b.map((x) => x.id)).toEqual(
-      kinds.map((k) => `${k}@${[211, 212, 213, 214][fam]! - (isChat(k) ? -6 : -4)}`),
+      kinds.map((k) => `${k}@${[211, 212, 213, 214][fam]! - (isChat(k) ? -10 : -4)}`),
     );
     expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
   });

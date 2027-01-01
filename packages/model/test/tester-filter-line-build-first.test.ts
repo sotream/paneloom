@@ -1,3 +1,4 @@
+import { ROWS_ADDS } from "./tester-answer-coverage-lines.js";
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
@@ -209,10 +210,10 @@ describe("the eight tables and the ids", () => {
     ["joinPromptVersions", 212, 214],
     ["signalPromptVersions", 213, 215],
     ["signalJoinPromptVersions", 214, 216],
-    ["clarifyPromptVersions", 215, 217],
-    ["clarifyJoinPromptVersions", 216, 218],
-    ["clarifySignalPromptVersions", 217, 219],
-    ["clarifySignalJoinPromptVersions", 218, 220],
+    ["clarifyPromptVersions", 215, 221],
+    ["clarifyJoinPromptVersions", 216, 222],
+    ["clarifySignalPromptVersions", 217, 223],
+    ["clarifySignalJoinPromptVersions", 218, 224],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -235,7 +236,7 @@ describe("the eight tables and the ids", () => {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
         kinds.map(
           (k) =>
-            `${k}@${isChat(k) ? (prior === 2 ? base[i]! + 2 : [217, 218, 219, 220][i]!) : base[i]!}`,
+            `${k}@${isChat(k) ? (prior === 2 ? base[i]! + 2 : [221, 222, 223, 224][i]!) : base[i]!}`,
         ),
       );
     }
@@ -333,7 +334,7 @@ describe("lengths and bounds", () => {
   // with a question allowed: plain / relations / checks / both
   it("generate 9 879, 11 581, 11 202, 12 904 and unscoped chat 12 608, 14 340, 13 931, 15 663", () => {
     expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([10889, 12591, 12212, 13914].map((n) => n + SNAPSHOT_ADDS));
-    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS));
+    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS + ROWS_ADDS));
   });
   it("growth: +529 with a question (330 of widget-rows on top of 199) (134 of filter-line-build-first and 65 of filter-line-scope) and +340 with none for the generate kinds, +340 for every chat kind (from the lengths after full-run2-prompt-fixes)", () => {
     // plain lengths after full-run2-prompt-fixes, question allowed / none (tester-full-run2-prompt-fixes.test.ts: raw + 151 + readable-names + full-run-prompt-fixes + its own growth)
@@ -352,7 +353,7 @@ describe("lengths and bounds", () => {
       const afterN =
         n + 151 + (isChat(s) ? 126 : 138) + (isChat(s) ? 49 : EDITS.includes(s) ? 34 : 49);
       expect(sys(s, "plain", 0).length - afterA, `${s} allowed`).toBe(
-        isChat(s) ? 340 + 1010 + SNAPSHOT_ADDS + (s === "chat-scoped" ? 0 : 98) : 529 + 1010 + SNAPSHOT_ADDS,
+        isChat(s) ? ROWS_ADDS + 340 + 1010 + SNAPSHOT_ADDS + (s === "chat-scoped" ? 0 : 98) : 529 + 1010 + SNAPSHOT_ADDS,
       );
       expect(sys(s, "plain", 2).length - afterN, `${s} none`).toBe(
         340 + 1010 + SNAPSHOT_ADDS + (isChat(s) && s !== "chat-scoped" ? 98 : 0),
@@ -406,8 +407,8 @@ describe("lengths and bounds", () => {
     expect(sys("edit", "plain", 0).length).toBe(10872 + SNAPSHOT_ADDS);
     expect((100 * (10872 + SNAPSHOT_ADDS)) / 11741).toBeCloseTo(101.40, 2);
     expect(Math.floor(1.05 * 11741)).toBe(12328);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS);
-    expect((100 * (13421 + SNAPSHOT_ADDS)) / 14855).toBeCloseTo(97.30, 2);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS + ROWS_ADDS);
+    expect((100 * (13421 + SNAPSHOT_ADDS + ROWS_ADDS)) / 14855).toBeCloseTo((100 * (14454 + ROWS_ADDS)) / 14855, 2);
     expect(Math.floor(1.05 * 14855)).toBe(15597);
   });
   it("the old 80 % bound no longer holds for the longest generate kinds (so a higher bound is needed)", () => {

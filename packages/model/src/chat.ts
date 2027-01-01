@@ -90,8 +90,9 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
   // the full schema did not fit: choose the tables once, then build every prompt on them. Scoped: the selected widget's tables first, then the
   // dashboard's others. Unscoped: the model's picks first, then the dashboard's tables.
   const clarifyResult = (clarification: Clarification, trace: Trace): ChatResult => {
+    const { question, rows } = clarification;
     const options = clarification.options.slice(0, 3);
-    return { status: "ok", outcome: "clarify", text: clarification.question, clarification: { question: clarification.question, options }, trace };
+    return { status: "ok", outcome: "clarify", text: question, clarification: { question, options, ...(rows && { rows: { ...rows, filters: rows.filters.slice(0, 3) } }) }, trace };
   };
   let schemaIn = input.schema;
   let ran: Extract<SelectionRun, { type: "schema" }> | undefined;

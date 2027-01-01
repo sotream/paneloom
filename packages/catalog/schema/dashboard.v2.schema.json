@@ -609,6 +609,15 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "unasked": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
               }
             },
             "required": [
@@ -1190,6 +1199,15 @@
                     "column"
                   ],
                   "additionalProperties": false
+                }
+              },
+              "unasked": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 }
               }
             },
@@ -1777,6 +1795,15 @@
                     "column"
                   ],
                   "additionalProperties": false
+                }
+              },
+              "unasked": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 }
               }
             },
@@ -2453,6 +2480,15 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "unasked": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
               }
             },
             "required": [
@@ -3043,6 +3079,15 @@
                     "column"
                   ],
                   "additionalProperties": false
+                }
+              },
+              "unasked": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
                 }
               }
             },

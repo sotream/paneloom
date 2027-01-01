@@ -74,8 +74,8 @@ describe("tier and byTier.real", () => {
 });
 
 describe("the 12 aw-* cases", () => {
-  it("exist with these ids, dataset adventureworks, none offlineOnly; the set is 141 (138 and the 3 of keep-money-and-mixed-bases)", () => {
-    expect(evalCases).toHaveLength(141);
+  it("exist with these ids, dataset adventureworks, none offlineOnly; the set is 144 (141 and the 3 of answer-coverage)", () => {
+    expect(evalCases).toHaveLength(144);
     expect(aw.map((c) => c.id).sort()).toEqual([...IDS].sort());
     for (const c of aw) expect((c as { offlineOnly?: boolean }).offlineOnly, c.id).not.toBe(true);
   });

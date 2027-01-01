@@ -88,12 +88,17 @@ A widget SHALL show for each `repeats` entry "<Column> repeats: <rows> rows, <di
 
 ### Requirement: Order and cap of the data-quality notes
 
-At most 2 data-quality notes SHALL show. Left-out notes come first. Then: non-positive, missing, repeats when `nonPositive` is for an `avg`; otherwise missing, repeats, non-positive. The partial note does not count and stays first. A `KpiCard` shows all of them in its one line.
+On a chart or a table at most 2 data-quality notes SHALL show. Left-out notes come first. Then: non-positive, missing, repeats when `nonPositive` is for an `avg`; otherwise missing, repeats, non-positive. The partial note does not count and stays first. A `KpiCard` has no such limit: it lists all of them, in "The order of a KPI's notes".
 
 #### Scenario: Left out and missing
 
-- **WHEN** an average has a left-out fact, a missing fact and a non-positive fact
+- **WHEN** an average on a chart has a left-out fact, a missing fact and a non-positive fact
 - **THEN** the left-out note and the non-positive note show
+
+#### Scenario: The same facts on a KPI
+
+- **WHEN** a `KpiCard` has the same three facts
+- **THEN** the left-out note shows, the button is "+2 notes", and the popover lists all three
 
 ### Requirement: Missing notes for one row and for days
 
@@ -106,7 +111,7 @@ A missing note for one row SHALL read "1 of <total> rows has no <label>". An ent
 
 ### Requirement: Notes for unusual rows
 
-For each `unusual` entry a widget SHALL show a note: "<count> <noun> are dated after today", or "<count> values of <value> raise the averages" (`agg` `avg`) or "… raise the total" (`sum`), digits grouped, singular for 1. The noun is the table name. It SHALL NOT call the rows errors or change the widget's confidence. These notes follow the partial-buckets note and are outside the limit of two data-quality notes. A KPI card shows them whole on their own line under the change, never cut.
+For each `unusual` entry a widget SHALL show a note: "<count> <noun> are dated after today", or "<count> values of <value> raise the averages" (`agg` `avg`) or "… raise the total" (`sum`), digits grouped, singular for 1. The noun is the table name. It SHALL NOT call the rows errors or change the widget's confidence. These notes follow the partial-buckets note and are outside the limit of two data-quality notes. On a KPI card they are notes like the others (`kpi-card`).
 
 #### Scenario: Future tickets
 
@@ -120,8 +125,8 @@ For each `unusual` entry a widget SHALL show a note: "<count> <noun> are dated a
 
 #### Scenario: A KPI before a decision
 
-- **GIVEN** a KPI card 3 columns wide and 3 future tickets with no decision
-- **THEN** "3 tickets are dated after today" is whole on its own line under the change, where the note after Exclude stands, with no ellipsis and no tooltip
+- **GIVEN** a KPI card 3 columns wide whose only note is about 3 future tickets with no decision
+- **THEN** "3 tickets are dated after today" is whole under the change, with no button
 
 ### Requirement: Repeated ids are noted on totals too
 
@@ -135,7 +140,7 @@ The "<Column> repeats" note SHALL also be produced for a widget with a `sum` or 
 
 ### Requirement: Notes for left-out rows
 
-A widget whose query had rows left out SHALL show "<n> <noun> dated after today excluded" or "<n> values of <value> excluded", with `n` counted under the widget's own filters, in place of that finding's unusual-row note. With `n` 0 there is no note. It does not count toward the limit of two data-quality notes. A KPI card shows it whole on its own line under the change.
+A widget whose query had rows left out SHALL show "<n> <noun> dated after today excluded" or "<n> values of <value> excluded", with `n` counted under the widget's own filters, in place of that finding's unusual-row note. With `n` 0 there is no note. It does not count toward the limit of two data-quality notes. On a KPI card it is one of the notes about rows left out, which come first.
 
 #### Scenario: After Exclude
 
@@ -151,3 +156,50 @@ A widget whose query had rows left out SHALL show "<n> <noun> dated after today 
 
 - **WHEN** an editor presses `Keep`
 - **THEN** the note "3 tickets are dated after today" stays
+
+### Requirement: The order of a KPI's notes
+
+A `KpiCard` SHALL order its notes: rows left out (the left-out notes and the excluded unusual rows), low confidence, partial period, unusual rows, missing values, repeated records. The note of rows that are 0 or less SHALL come before missing for an `avg` and last otherwise. Notes about rows left out SHALL show together, joined with " · ", and count as shown. Each SHALL start with its number of rows or values. Other widgets keep their order.
+
+#### Scenario: Rows left out first
+
+- **GIVEN** a KPI with low confidence, 52 missing values and 3 future tickets excluded
+- **THEN** the order is "3 tickets dated after today excluded", low confidence, missing values
+
+#### Scenario: Two notes about rows left out
+
+- **GIVEN** a KPI with "54 rows with a negative amount excluded", "4 values of 99,999 excluded" and a partial period
+- **THEN** the card shows the first two joined with " · ", and the button is "+1 note"
+
+#### Scenario: Unusual rows before a decision
+
+- **GIVEN** a KPI with a partial period and 3 future tickets with no decision
+- **THEN** the partial note comes before "3 tickets are dated after today"
+
+### Requirement: The note for rows that are not counted
+
+A widget whose result has `notCounted` SHALL show one note: "<rows> of <total> rows are not counted", then " · data until <until>", " · data from <from>" or " · data <from> – <until>" when those dates are there, then " · only rows where <condition>", the conditions joined with " and " in the words of the empty widget's title. Digits are grouped and dates are written as in the partial note. For one row it reads "is not counted".
+
+#### Scenario: Without VAT
+
+- **WHEN** 948 of 3,044 rows are left out by `vat_included` `eq` false and the rest end on 31 August
+- **THEN** the note reads "948 of 3,044 rows are not counted · data until 31 Aug · only rows where vat included is false"
+
+#### Scenario: All dates stay
+
+- **WHEN** the rows that stay have the dates of the whole table
+- **THEN** the note has no date part
+
+### Requirement: The place of the not-counted note
+
+The not-counted note SHALL stand before every other note of a chart or table, the partial note included, and outside the limit of two data-quality notes. On a `KpiCard` it belongs to the notes about rows left out. When the partial note of the same widget gives the same date, the not-counted note SHALL leave its date part out. Everyone who can open the dashboard sees it.
+
+#### Scenario: With two other notes
+
+- **WHEN** a bar chart has a not-counted fact, a missing fact and a repeats fact
+- **THEN** all three notes show, the not-counted one first
+
+#### Scenario: A viewer
+
+- **WHEN** a viewer opens the dashboard a week later
+- **THEN** the note is on the widget

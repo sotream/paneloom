@@ -462,17 +462,17 @@ describe("The report shows errored runs", () => {
     ]);
   });
 
-  it("nothing errored: scripted stdout and report.md are byte for byte what main wrote (json and md hashes recorded again by keep-money-and-mixed-bases (141 cases, ids @203-@210 / chat @205-@212, step2Chars moved by the new wording), before by snapshot-measures (138 cases: the 12 sd-* cases of the saas-daily seed, ids @195-@202 / chat @197-@204, +1033 step2Chars), before by value-rules-in-prompt (126 cases, ids @163-@170 / chat @165-@196, +1 010 step2Chars), before by dashboard-name-once (chat ids @125-@132 and +98 step2Chars of the unscoped chat prompts), before by widget-rows (ids @123-@130 / chat @117-@124 and step2Chars of every prompt, +330 where the schema is not cut by the budget), filter-line-scope (ids @119-@122 in the report), filter-line-build-first and full-run2-prompt-fixes (ids and step2Chars moved again), by full-run-prompt-fixes (ids and step2Chars of the chat cases moved) and before by readable-names-model: only the ids and the step2Chars of the chat cases moved (+138 generate kinds; chat -132 with the room cut))", async () => {
+  it("nothing errored: scripted stdout and report.md are byte for byte what main wrote (json and md hashes recorded again by answer-coverage (144 cases; against the tree before it: 3 more rows and +676 step2Chars on 3 chat cases), before by keep-money-and-mixed-bases (141 cases, ids @203-@210 / chat @205-@212, step2Chars moved by the new wording), before by snapshot-measures (138 cases: the 12 sd-* cases of the saas-daily seed, ids @195-@202 / chat @197-@204, +1033 step2Chars), before by value-rules-in-prompt (126 cases, ids @163-@170 / chat @165-@196, +1 010 step2Chars), before by dashboard-name-once (chat ids @125-@132 and +98 step2Chars of the unscoped chat prompts), before by widget-rows (ids @123-@130 / chat @117-@124 and step2Chars of every prompt, +330 where the schema is not cut by the budget), filter-line-scope (ids @119-@122 in the report), filter-line-build-first and full-run2-prompt-fixes (ids and step2Chars moved again), by full-run-prompt-fixes (ids and step2Chars of the chat cases moved) and before by readable-names-model: only the ids and the step2Chars of the chat cases moved (+138 generate kinds; chat -132 with the room cut))", async () => {
     const dir = tmp();
     const r = await cli(["run", "--out", dir]);
     expect(r.code).toBe(0);
-    expect(sha(r.out)).toBe("81abc482011822b1228f3af5f59c69e9f0beb1ba088cc13a749ac8e2c07d3b0f");
+    expect(sha(r.out)).toBe("f073d2e79e097ea4f9129cf6ed161d5e51f945a36fdb1af57d3b910d23ea7465");
     const md = readFileSync(join(dir, "report.md"), "utf8");
     expect(md).not.toContain("errored");
-    expect(sha(md)).toBe("a6c3f1433ce40cca40978a902c52488ea8ecf6d6c6b7b14eb0be896ec16d5ece");
+    expect(sha(md)).toBe("877235d81cb6cbc28049839ff12daadf88244cd3eee1b85ae3eb998beaf7cf53");
     const json = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
     expect(sha(JSON.stringify(strip(json)))).toBe(
-      "ede40134c89650e9fc9a84d5bde8a01a09eb293911c810b4646f01856ad20139",
+      "f8858f49878f04fcb7abade6c77c20556f5cf6fced68720dd311f8471bb9db28",
     );
     expect(json.summary.erroredRuns).toBeUndefined();
   });

@@ -157,3 +157,20 @@ describe("the chat checks", () => {
     expect(await run({ type: "added_groups_by", field: "owner" }, ok())).toBe("failed");
   });
 });
+
+describe("option_rows (answer-coverage)", () => {
+  const on = (value: unknown, op = "eq", more = {}) => [{ field: "vat", op, value, ...more }];
+  const check = { type: "option_rows", table: "bills", lists: [on(true), on(false)] };
+  const q = (filters: unknown[][] | undefined, options = ["Only with", "Only without", "As stored"], table = "bills"): EvalOutcome => ({ status: "clarification", clarification: { options, ...(filters && { rows: { table, filters } as never }) } });
+  it("the lists in any order, with an option that keeps every row or without; an equivalent condition is the same", async () => {
+    for (const f of [[on(true), on(false), []], [[], on(false), on(true)], [on(false), on(true)], [on([true], "in"), on(true, "neq", { table: "bills" })]]) expect(await run(check, q(f)), JSON.stringify(f)).toBe("passed");
+  });
+  it("a list that is missing, doubled or unexpected, another table, a number in an option, no rows, no question: failed", async () => {
+    for (const o of [q([on(true), []]), q([on(true), on(true), on(false)]), q([on(true), on(false), [{ field: "amount", op: "gt", value: 0 }]]), q([on(true), on(false)], undefined, "other"), q([on(true), on(false)], ["Only 50 rows with", "Only without"]), q(undefined), ok()])
+      expect(await run(check, o)).toBe("failed");
+  });
+  it("none: passes only with no rows", async () => {
+    expect(await run({ type: "option_rows", none: true }, q(undefined))).toBe("passed");
+    expect(await run({ type: "option_rows", none: true }, q([on(true), on(false)]))).toBe("failed");
+  });
+});

@@ -1,3 +1,4 @@
+import { ROWS_ADDS } from "./tester-answer-coverage-lines.js";
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
@@ -162,10 +163,10 @@ describe("the eight tables and the ids", () => {
     ["joinPromptVersions", 212, 214],
     ["signalPromptVersions", 213, 215],
     ["signalJoinPromptVersions", 214, 216],
-    ["clarifyPromptVersions", 215, 217],
-    ["clarifyJoinPromptVersions", 216, 218],
-    ["clarifySignalPromptVersions", 217, 219],
-    ["clarifySignalJoinPromptVersions", 218, 220],
+    ["clarifyPromptVersions", 215, 221],
+    ["clarifyJoinPromptVersions", 216, 222],
+    ["clarifySignalPromptVersions", 217, 223],
+    ["clarifySignalJoinPromptVersions", 218, 224],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -187,7 +188,7 @@ describe("the eight tables and the ids", () => {
     ] as const) {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
         kinds.map(
-          (k) => `${k}@${base[i]! - (isChat(k) ? (prior === 2 ? -2 : -6) : prior === 2 ? 0 : -4)}`,
+          (k) => `${k}@${base[i]! - (isChat(k) ? (prior === 2 ? -2 : -10) : prior === 2 ? 0 : -4)}`,
         ),
       );
     }
@@ -262,11 +263,11 @@ describe("lengths and bounds", () => {
   const before = { generate: [9284, 10986, 10607, 12309], chat: [12168, 13900, 13491, 15223] };
   it("generate kinds +17 and chat kinds +18 here, then +49 and +82 of full-run2-prompt-fixes, then +134 and +10 of filter-line-build-first, +65 of filter-line-scope, +330 of widget-rows: 9 879, 11 581, 11 202, 12 904 and 12 608, 14 340, 13 931, 15 663", () => {
     expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([10889, 12591, 12212, 13914].map((n) => n + SNAPSHOT_ADDS));
-    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS));
+    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS + ROWS_ADDS));
     expect(before.generate.map((n) => n + 17 + 49 + 199 + 330 + 1010 + SNAPSHOT_ADDS)).toEqual(
       FAMS.map((f) => sys("generate", f, 0).length),
     );
-    expect(before.chat.map((n) => n + 18 + 82 + 10 + 330 + 98 + 1010 + SNAPSHOT_ADDS)).toEqual(
+    expect(before.chat.map((n) => ROWS_ADDS + n + 18 + 82 + 10 + 330 + 98 + 1010 + SNAPSHOT_ADDS)).toEqual(
       FAMS.map((f) => sys("chat", f, 0).length),
     );
   });
@@ -292,9 +293,9 @@ describe("lengths and bounds", () => {
   it("the longest are 84.13 % (generate, plain; 9 879, bound 9 981) and 83.55 % (scoped chat, plain, 12 411; bound 12 626)", () => {
     expect(sys("generate", "plain", 0).length).toBeLessThanOrEqual(12330);
     expect((100 * sys("generate", "plain", 0).length) / 11743).toBeCloseTo(101.52, 2);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS);
-    expect(sys("chat-scoped", "plain", 0).length).toBeLessThanOrEqual(15597);
-    expect((100 * (13421 + SNAPSHOT_ADDS)) / 14855).toBeCloseTo(97.30, 2);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS + ROWS_ADDS);
+    expect(sys("chat-scoped", "plain", 0).length).toBeLessThanOrEqual(15597 + ROWS_ADDS);
+    expect((100 * (13421 + SNAPSHOT_ADDS + ROWS_ADDS)) / 14855).toBeCloseTo((100 * (14454 + ROWS_ADDS)) / 14855, 2);
   });
   it("promptLimits are unchanged", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

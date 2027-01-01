@@ -1,3 +1,4 @@
+import { ROWS_ADDS } from "./tester-answer-coverage-lines.js";
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
@@ -266,10 +267,10 @@ describe("the eight tables and the ids", () => {
     ["joinPromptVersions", 212, 214],
     ["signalPromptVersions", 213, 215],
     ["signalJoinPromptVersions", 214, 216],
-    ["clarifyPromptVersions", 215, 217],
-    ["clarifyJoinPromptVersions", 216, 218],
-    ["clarifySignalPromptVersions", 217, 219],
-    ["clarifySignalJoinPromptVersions", 218, 220],
+    ["clarifyPromptVersions", 215, 221],
+    ["clarifyJoinPromptVersions", 216, 222],
+    ["clarifySignalPromptVersions", 217, 223],
+    ["clarifySignalJoinPromptVersions", 218, 224],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -291,7 +292,7 @@ describe("the eight tables and the ids", () => {
     ] as const) {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
         kinds.map(
-          (k) => `${k}@${base[i]! - (isChat(k) ? (prior === 2 ? -2 : -6) : prior === 2 ? 0 : -4)}`,
+          (k) => `${k}@${base[i]! - (isChat(k) ? (prior === 2 ? -2 : -10) : prior === 2 ? 0 : -4)}`,
         ),
       );
     }
@@ -398,7 +399,7 @@ describe("lengths and bounds", () => {
   // with a question allowed: plain / relations / checks / both
   it("generate 9 879, 11 581, 11 202, 12 904 and unscoped chat 12 608, 14 340, 13 931, 15 663", () => {
     expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([10889, 12591, 12212, 13914].map((n) => n + SNAPSHOT_ADDS));
-    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS));
+    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS + ROWS_ADDS));
   });
   it("growth: +183 generate and repair, +168 edit kinds, +92 chat with a question; +59 generate and repair, +44 edit kinds, +59 chat with none (from the lengths after full-run-prompt-fixes; filter-line-build-first added +134 / +10)", () => {
     // plain family before group-by-identifier (question allowed / none), then +151 (identifier line), readable-names-model (+138; chat +126 with none, -6 with a question),
@@ -424,13 +425,13 @@ describe("lengths and bounds", () => {
             ? [168 + 65 + 330, 44 + 330]
             : [183 + 65 + 330, 59 + 330]
       ).map((x) => x + 1010 + SNAPSHOT_ADDS); // value-rules-in-prompt: +1 010 in every message; snapshot-measures: the one line
-      expect(sys(s, "plain", 0).length - afterA, `${s} allowed`).toBe(add[0]);
+      expect(sys(s, "plain", 0).length - afterA, `${s} allowed`).toBe(add[0]! + (isChat(s) ? ROWS_ADDS : 0));
       expect(sys(s, "plain", 2).length - afterN, `${s} none`).toBe(add[1]);
     }
   });
   it("the two question-allowed messages differ from the none ones by the same as before (generate 2 768 after filter-line-scope, chat 4 133 in the plain family)", () => {
     expect(sys("generate", "plain", 0).length - sys("generate", "plain", 2).length).toBe(2703 + 65);
-    expect(sys("chat", "plain", 0).length - sys("chat", "plain", 2).length).toBe(4133);
+    expect(sys("chat", "plain", 0).length - sys("chat", "plain", 2).length).toBe(4133 + ROWS_ADDS);
   });
   it("one earlier clarification is the question-allowed message", () => {
     for (const [s, f] of rows(SHAPES, [0])) expect(sys(s, f, 1)).toBe(sys(s, f, 0));
@@ -440,8 +441,8 @@ describe("lengths and bounds", () => {
     expect((100 * (10889 + SNAPSHOT_ADDS)) / 11743).toBeCloseTo(101.52, 2);
     expect(sys("edit", "plain", 0).length).toBe(10872 + SNAPSHOT_ADDS);
     expect((100 * (10872 + SNAPSHOT_ADDS)) / 11741).toBeCloseTo(101.40, 2);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS);
-    expect((100 * (13421 + SNAPSHOT_ADDS)) / 14855).toBeCloseTo(97.30, 2);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS + ROWS_ADDS);
+    expect((100 * (13421 + SNAPSHOT_ADDS + ROWS_ADDS)) / 14855).toBeCloseTo((100 * (14454 + ROWS_ADDS)) / 14855, 2);
     expect(sys("generate", "plain", 0).length).toBeLessThanOrEqual(Math.floor(1.05 * 11743));
     expect(sys("edit", "plain", 0).length).toBeLessThanOrEqual(Math.floor(1.05 * 11741));
     expect(sys("chat-scoped", "plain", 0).length).toBeLessThanOrEqual(Math.floor(1.05 * 14855));

@@ -17,6 +17,6 @@ export { editWidget, type EditInput } from "./edit.js";
 export { chatTurn, DASHBOARD_FULL, type ChatInput, type ChatResult, type ChatChange, type ChatRestored } from "./chat.js";
 export { suggestPrompts, type Suggestion, type SuggestionType } from "./suggestions.js";
 export type {
-  ChatMessage, ChatRequest, ChatResponse, StreamEvent, CallOptions, ProviderCapabilities, Egress, ModelProvider, SchemaInput, Clarification,
+  ChatMessage, ChatRequest, ChatResponse, StreamEvent, CallOptions, ProviderCapabilities, Egress, ModelProvider, SchemaInput, Clarification, ClarificationRows,
   PromptId, Selection, TraceSelection, GenerationResult, EditResult, WidgetOutcome, Trace, TraceAttempt, GenerationEvent, Capabilities,
 } from "./types.js";

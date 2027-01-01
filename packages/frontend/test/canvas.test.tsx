@@ -260,6 +260,17 @@ describe("progressive loading", () => {
     expect(alert.textContent).not.toContain("whatever");
   });
 
+  it("a widget stored 3 rows high and drawn 2 shows no error code", async () => {
+    const api = fakeApi();
+    api.on("POST", run("leads-total"), { status: 500, body: {} });
+    const kpi = D.widgets.find((x) => x.id === "leads-total")!;
+    const at = (id: string, col: number, h: number) => ({ ...kpi, id, layout: { col, row: 0, w: 6, h } });
+    // two heights in one row: both are drawn at the default, 2 rows
+    renderCanvas(api, { dashboard: withWidgets([{ ...at("other", 0, 2), props: { title: "Other" } } as typeof kpi, at("leads-total", 6, 3)]) });
+    const alert = await within(section("Leads")).findByRole("alert");
+    expect(alert.querySelector(".pl-state__code")).toBeNull();
+  });
+
   it("an error never shows raw text, only a code and a sentence", async () => {
     const api = fakeApi();
     answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
@@ -356,9 +367,9 @@ describe("progressive loading", () => {
     widgets[0]!.confidence = 0.5;
     widgets[1]!.confidence = 0.6;
     renderCanvas(api, { dashboard: withWidgets(widgets) });
-    // a KPI has the badge in its one line and no footer hint (its tooltip holds the hint); every other widget keeps the footer hint
+    // a KPI has low confidence in its note, with the reason, and no footer hint; every other widget keeps the footer hint
     const cue = await within(section("Leads")).findByText(/Low confidence/);
-    expect(cue.closest(".pl-kpi__line")).not.toBeNull();
+    expect(cue.closest(".pl-kpi__note")).not.toBeNull();
     expect(section("Leads").querySelector(".pl-shell__footer--hint")).toBeNull();
     expect(section("Leads").querySelector("[data-state]")?.getAttribute("data-state")).toBe("low_confidence");
     expect(section("Leads per month").querySelector("[data-state]")?.getAttribute("data-state")).not.toBe("low_confidence");
@@ -374,7 +385,7 @@ describe("progressive loading", () => {
     api.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, rows: [], rowCount: 1 } });
     renderCanvas(api, { dashboard: withWidgets(widgets) });
     expect(await within(section("Leads")).findByText("No data for this widget.")).toBeTruthy();
-    expect(section("Leads").querySelector(".pl-kpi__line")).toBeNull();
+    expect(section("Leads").querySelector(".pl-kpi__note")).toBeNull();
     expect(section("Leads").querySelector(".pl-shell__footer--hint")?.textContent).toContain("The model was unsure about this widget");
   });
 

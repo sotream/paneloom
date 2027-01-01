@@ -1,0 +1,36 @@
+{
+  "id": "chat-top-plans-no-rows",
+  "dataset": "saas-daily",
+  "category": "chat",
+  "title": "A question about the measure has no rows",
+  "prompt": "Show the top plans.",
+  "chat": {
+    "dashboard": {
+      "version": 2,
+      "title": "New dashboard",
+      "widgets": []
+    }
+  },
+  "checks": [
+    {
+      "type": "status",
+      "equals": "clarification"
+    },
+    {
+      "type": "chat_outcome",
+      "equals": "clarify"
+    },
+    {
+      "type": "clarification",
+      "minOptions": 2,
+      "maxOptions": 3
+    },
+    {
+      "type": "option_rows",
+      "none": true
+    }
+  ],
+  "rule": {
+    "quote": "names no measure"
+  }
+}

@@ -19,10 +19,10 @@ const answer = (agg: object, assumptions: string[], extra: Record<string, unknow
 const verdict = async (check: Record<string, unknown>, o: EvalOutcome, ctx: object = {}) => (await evaluateCheck(check as never, o, ctx)).status;
 
 describe("the cases", () => {
-  it("12 cases of the dataset saas-daily, all in the simple tier, none offline-only, ids start with sd-", () => {
-    expect(sd).toHaveLength(12);
+  it("the 12 sd-* cases and chat-top-plans-no-rows (answer-coverage) of the dataset saas-daily, all in the simple tier, none offline-only", () => {
+    expect(sd).toHaveLength(13);
+    expect(sd.filter((c) => !c.id.startsWith("sd-")).map((c) => c.id)).toEqual(["chat-top-plans-no-rows"]);
     for (const c of sd) {
-      expect(c.id.startsWith("sd-"), c.id).toBe(true);
       expect(tierOf(c.dataset), c.id).toBe("simple");
       expect(c.offlineOnly, c.id).not.toBe(true);
     }
@@ -48,8 +48,8 @@ describe("the cases", () => {
   });
   it("every case passes with the scripted provider, offline", async () => {
     const r = (await runEvals({ cases: sd, provider: scriptedProviderForCase })) as Any;
-    expect(r.summary).toMatchObject({ total: 12, passed: 12, failed: 0, errored: 0 });
-    expect(r.summary.byDataset["saas-daily"]).toEqual({ total: 12, passed: 12 });
+    expect(r.summary).toMatchObject({ total: 13, passed: 13, failed: 0, errored: 0 });
+    expect(r.summary.byDataset["saas-daily"]).toEqual({ total: 13, passed: 13 });
     for (const c of r.cases) {
       expect(c.outcome, c.id).toBe("passed");
       // offline, result_series has no database and is skipped, not failed

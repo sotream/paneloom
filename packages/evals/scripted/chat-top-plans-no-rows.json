@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"outcome\":\"clarification\",\"clarification\":{\"question\":\"Top by which measure?\",\"options\":[\"MRR\",\"Signups\",\"Revenue booked\"]}}"
+  ]
+}
