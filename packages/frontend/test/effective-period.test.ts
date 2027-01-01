@@ -23,6 +23,11 @@ describe("the widget as the run saw it", () => {
     expect(withAppliedPeriod(w, result([{ n: 1 }]))).toBe(w);
     expect(withAppliedPeriod(w, result([{ n: 1 }], { dashboardFilters: { applied: [applied()], skipped: [] } }))).toBe(w);
   });
+  it("both bounds of a stored period are replaced", () => {
+    const two = kpi([], [{ field: "created_at", op: "gte", value: "2025-10-01" }, { field: "created_at", op: "lt", value: "2026-01-01" }]) as unknown as Widget;
+    const r = result([{ n: 1 }], { dashboardFilters: { applied: [applied({ field: "created_at", from: "2026-03-01", to: "2026-03-31" })], skipped: [] } });
+    expect(withAppliedPeriod(two, r).query.filters).toEqual([{ field: "created_at", op: "between", value: ["2026-03-01", "2026-03-31"] }]);
+  });
   it("a widget with no period gets the range as one", () => {
     const bare = kpi() as unknown as Widget;
     const r = result([{ n: 1 }], { dashboardFilters: { applied: [applied({ field: "created_at", from: "2026-03-01", to: "2026-03-31" })], skipped: [] } });

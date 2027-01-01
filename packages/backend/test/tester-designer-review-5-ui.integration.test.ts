@@ -305,11 +305,13 @@ describe("designer-review-5 group 4", () => {
 
     const AGO = (label: string) => new RegExp(`${label} (25|26) min ago`);
     it("cards and the dashboard header read by the rule: just now, min ago, days ago, a date, and the future", async () => {
+      const updatedYear = new Date().getFullYear(); // read before the update, which may precede New Year
       const d = await newDash(`Rel ${++n}`);
       const meta = async (o: { offsetMs: number }, hash = "#/dashboards") => {
         const { page, context } = await open(hash, o);
         await page.waitForTimeout(600);
-        const t = await text(page.getByRole("main"));
+        // what is on screen only: a card's hidden description carries the full time, year included
+        const t = (await page.getByRole("main").innerText()).replace(/\s+/g, " ").trim();
         await context.close();
         return t;
       };
@@ -327,8 +329,7 @@ describe("designer-review-5 group 4", () => {
       // one-date-format: the year only when it is not this year (the test's own dates decide)
       // the page's clock runs 40 days ahead of the update time
       const viewerNow = new Date(Date.now() + 40 * 86_400_000);
-      // a full "d Mon yyyy, HH:MM" is the hover label, which always has the year; the card's own text has none
-      expect(/Updated \d{1,2} [A-Z][a-z]{2} \d{4}(?![\d,])/.test(old), old).toBe(viewerNow.getFullYear() !== new Date().getFullYear());
+      expect(/Updated \d{1,2} [A-Z][a-z]{2} \d{4}(?!\d)/.test(old), old).toBe(viewerNow.getFullYear() !== updatedYear);
       expect(await meta({ offsetMs: 25 * 60_000 }, `#/dashboards/${d.id}`), "the header").toMatch(AGO("Updated"));
       expect(await meta({ offsetMs: 0 }, `#/dashboards/${d.id}`)).toMatch(/Updated just now/);
       void cardText;
