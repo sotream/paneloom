@@ -562,18 +562,20 @@ describe("restore-once: the dialog", () => {
 
   it("the replaced restore row names the version of the last restore, with its date and time", async () => {
     const id = await dash(5);
+    // one-date-format: the year is written when it is not this year
+    const Y = new Date().getFullYear() === 2026 ? "" : " 2026";
     await q("UPDATE dashboard_versions SET created_at = '2026-11-15T14:02:00Z' WHERE dashboard_id = $1 AND version = 2", [id]);
     await q("UPDATE dashboard_versions SET created_at = '2026-11-16T09:30:00Z' WHERE dashboard_id = $1 AND version = 3", [id]);
     const { page, context } = await open(id);
     const d = await openHistory(page);
     await pressRestore(page, d, 2); // v3
-    await d.getByText("Restored the version from 16 Nov, 09:30").waitFor();
+    await d.getByText(`Restored the version from 16 Nov${Y}, 09:30`).waitFor();
     await settle(page);
     const rows = await rowsOf(d);
     await pressRestore(page, d, rows.length - 2); // v2
-    await d.getByText("Restored the version from 15 Nov, 14:02").waitFor();
+    await d.getByText(`Restored the version from 15 Nov${Y}, 14:02`).waitFor();
     await settle(page);
-    expect(await d.getByText("Restored the version from 16 Nov, 09:30").count(), "the first restore row is gone").toBe(0);
+    expect(await d.getByText(`Restored the version from 16 Nov${Y}, 09:30`).count(), "the first restore row is gone").toBe(0);
     await context.close();
   });
 
