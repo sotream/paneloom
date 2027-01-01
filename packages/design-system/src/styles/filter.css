@@ -59,7 +59,6 @@
 /* a narrow window: "Applies to" and "Reset" take their own line under the filters */
 @media (max-width: 599px) {
   .pl-filter-bar { flex-wrap: wrap; }
-  .pl-filter-bar__filters { flex-basis: 100%; }
   .pl-filter-bar__end { margin-left: auto; }
 }
 
