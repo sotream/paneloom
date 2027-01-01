@@ -23,3 +23,17 @@ In a chat turn the clarification MAY have a third key `rows`: `{ "table", "filte
 
 - **WHEN** a `generate` answer has the key
 - **THEN** it is `invalid_clarification`, as today
+
+### Requirement: Rows beside the clarification
+
+In a chat turn, an answer with `rows` next to `clarification`, with or without `outcome` `"clarification"`, SHALL be read as if `rows` were inside it; a valid `rows` inside wins. A `rows` of any other shape SHALL be dropped there too, with no issue and no repair. This extends "exactly the keys `outcome` and `clarification`" of "A chat question that carries its outcome"; any other extra key SHALL be read as before.
+
+#### Scenario: The form of the billed screen
+
+- **WHEN** a chat turn gets `{"outcome":"clarification","clarification":{"question":"Which?","options":["A","B"]},"rows":{"table":"bills","filters":[[{"field":"paid","op":"eq","value":true}],[]]}}`
+- **THEN** the turn ends with `outcome` `"clarify"` and `rows`, after one provider call
+
+#### Scenario: A bad list beside it
+
+- **WHEN** the same answer has one list for two options
+- **THEN** the result is the question with its options and no `rows`, after one provider call

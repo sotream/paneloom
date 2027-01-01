@@ -55,6 +55,12 @@ describe("the four outcomes", () => {
     const list = (v: string) => [{ field: "stage", op: "eq", value: v }];
     const rows = await turn(scripted(json({ clarification: { question: "Which?", options: ["a", "b", "c", "d"], rows: { table: "leads", filters: [list("a"), list("b"), list("c"), []] } } })));
     expect(rows).toMatchObject({ outcome: "clarify", clarification: { options: ["a", "b", "c"], rows: { table: "leads", filters: [list("a"), list("b"), list("c")] } } });
+    // `rows` beside the clarification: the same question, one call (a repair turned it into words or failed the turn)
+    for (const filters of [[list("a"), []], [list("a")]]) {
+      const beside = await turn(scripted(json({ outcome: "clarification", clarification: { question: "Which?", options: ["a", "b"] }, rows: { table: "leads", filters } })));
+      expect(beside).toMatchObject({ outcome: "clarify", clarification: filters.length === 2 ? { rows: { table: "leads", filters } } : { options: ["a", "b"] } });
+      expect(beside.trace.attempts).toHaveLength(1);
+    }
   });
 
   it("a question with no outcome key is a clarify; one next to another outcome is not", async () => {

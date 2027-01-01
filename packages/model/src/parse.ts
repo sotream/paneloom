@@ -189,8 +189,9 @@ function rowsOf(r: unknown, n: number): ClarificationRows | undefined {
 
 /** An invalid clarification names its cause (a count or a place, never a piece of the text), so the repair can fix it. */
 function clarificationOf(obj: Record<string, unknown>, wrapped = false): ParseResult | undefined {
-  const keys = Object.keys(obj);
-  // a chat turn also reads { "outcome": "clarification", "clarification": ... } (exactly these two keys) as the plain form
+  // models often close "clarification" before `rows`: a chat turn reads `rows` beside it as if it were inside
+  const keys = Object.keys(obj).filter((k) => !(wrapped && k === "rows"));
+  // a chat turn also reads { "outcome": "clarification", "clarification": ... } (exactly these two keys, `rows` aside) as the plain form
   const wraps = wrapped && keys.length === 2 && obj["outcome"] === "clarification" && keys.includes("clarification");
   if (!wraps && (keys.length !== 1 || keys[0] !== "clarification")) return undefined;
   const c = obj["clarification"];
@@ -219,7 +220,7 @@ function clarificationOf(obj: Record<string, unknown>, wrapped = false): ParseRe
     if (options.includes(t)) return bad(`option ${n} repeats an earlier option`);
     options.push(t);
   }
-  const rows = wrapped ? rowsOf(c["rows"], options.length) : undefined;
+  const rows = wrapped ? rowsOf(c["rows"], options.length) ?? rowsOf(obj["rows"], options.length) : undefined;
   return { ok: true, kind: "clarification", clarification: { question, options, ...(rows && { rows }) } };
 }
 

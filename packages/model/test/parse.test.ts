@@ -218,6 +218,18 @@ describe("the rows of a chat question (output-parsing, A chat question can carry
     for (const rows of [null, 5, [], {}, { table: "bills" }, { table: 1, filters }, { table: "bills", filters: filters.slice(1) }, { table: "bills", filters: [...filters, []] }, { table: "bills", filters: [[], [], {}] }, { table: "bills", filters: [[], [], [5]] }, { table: "bills", filters: [[], [], [{ op: "eq" }]] }, { table: "bills", filters, more: 1 }])
       expect(chat(body(rows)), JSON.stringify(rows)).toEqual({ ok: true, kind: "clarification", clarification: question });
   });
+  it("beside the clarification are read as if inside it, and dropped there when they have another shape", () => {
+    const rows = { table: "bills", filters };
+    const beside = (r: unknown, extra: object = {}) => parseModelOutput(JSON.stringify({ clarification: question, rows: r, ...extra }), { wrapped: true });
+    for (const extra of [{}, { outcome: "clarification" }]) {
+      expect(beside(rows, extra)).toEqual({ ok: true, kind: "clarification", clarification: { ...question, rows } });
+      expect(beside({ table: "bills" }, extra)).toEqual({ ok: true, kind: "clarification", clarification: question });
+    }
+    // any other key beside it, another outcome, and every prompt but the chat read it as before
+    expect(beside(rows, { outcome: "clarification", text: "x" })).toMatchObject({ kind: "json" });
+    expect(beside(rows, { outcome: "message" })).toMatchObject({ kind: "json" });
+    expect(parseModelOutput(JSON.stringify({ clarification: question, rows }))).toMatchObject({ kind: "json" });
+  });
   it("do not excuse another key, and are refused outside the chat", () => {
     expect(chat(body({ table: "bills", filters }, { more: 1 }))).toMatchObject({ ok: false, error: { code: "invalid_clarification" } });
     expect(parseModelOutput(JSON.stringify({ clarification: body({ table: "bills", filters }) }))).toMatchObject({ ok: false, error: { code: "invalid_clarification" } });
