@@ -308,6 +308,8 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
     if (!isObject(c) || !lists.every((k) => Array.isArray(c[k]) && (c[k] as unknown[]).every((x) => typeof x === "string"))) throw invalid("capabilities must hold the lists aggregations, operators and buckets.");
     capabilities = c as unknown as Capabilities;
   }
+  // the code's own mark on a widget (`asked-filters`) is never sent
+  const unmarked = (w: Record<string, unknown>) => Object.fromEntries(Object.entries(w).filter(([k]) => k !== "unasked"));
   let widgetJson = "";
   let othersJson = "";
   // a chat turn with a widget is scoped to it; the widget and the others are given as an edit gives them
@@ -315,8 +317,8 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
   if (scoped) {
     if (!isObject(input.widget) || typeof input.widget["id"] !== "string") throw invalid("widget must be an object with a string id.");
     if (!Array.isArray(input.others) || !input.others.every(isObject)) throw invalid("others must be an array of objects.");
-    widgetJson = escapeJson(input.widget);
-    othersJson = escapeJson(input.others);
+    widgetJson = escapeJson(unmarked(input.widget));
+    othersJson = escapeJson(input.others.map(unmarked));
   }
   let historyJson = "";
   let history: HistoryTurn[] = [];
@@ -329,7 +331,7 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
     historyJson = escapeJson(history);
     if (!scoped) {
       if (typeof input.dashboardTitle !== "string" || !Array.isArray(input.widgets) || !input.widgets.every(isObject)) throw invalid("dashboardTitle and widgets are needed for an unscoped chat turn.");
-      const full = escapeJson({ title: input.dashboardTitle, widgets: input.widgets });
+      const full = escapeJson({ title: input.dashboardTitle, widgets: input.widgets.map(unmarked) });
       // a big dashboard goes in short: what each widget is, where it is and what it asks, not its props
       dashboardJson =
         full.length <= promptLimits.dashboardChars
